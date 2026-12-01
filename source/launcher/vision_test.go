@@ -162,6 +162,20 @@ func TestVisionRoutes(t *testing.T) {
 	if !on || p != a.visionPath(v) || on2 || p2 != "" {
 		t.Errorf("visionToLoad: %q %v; E2B: %q %v", p, on, p2, on2)
 	}
+	// "off" (the ⏏ menu, 1.4): pictures and speech are not wanted in this run — the engine would start without the
+	// file (it is not running here: nothing restarts); "on" turns them on again
+	if code, j := call("POST", "/api/vision", `{"action":"off"}`); code != 200 || j["restarting"] != false || a.visionOn {
+		t.Errorf("off: %d %v %v", code, j, a.visionOn)
+	}
+	a.mu.Lock()
+	_, onOff := a.visionToLoad(a.findModel("g4-e4b"))
+	a.mu.Unlock()
+	if onOff {
+		t.Error("off: the engine would still load the picture file")
+	}
+	if code, j := call("POST", "/api/vision", `{"action":"on"}`); code != 200 || j["present"] != true || !a.visionOn {
+		t.Errorf("on again: %d %v", code, j)
+	}
 	files := st()["files"].([]map[string]any)
 	if len(files) != 2 || files[1]["present"] != true || files[0]["present"] != false {
 		t.Errorf("files: %v", files)

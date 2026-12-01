@@ -17,6 +17,8 @@
 #     (canned) transcribes, the question stays in the chat, the answer is read aloud sentence by sentence while it is
 #     written; purple frame and spinning icon while the model listens and thinks; «Стоп» stops the voice, 🎤 during an
 #     answer interrupts, Esc cancels a recording; the language of the conversation; no voice — text only; «Обновить»;
+#     «Копировать текст» under a question asked by voice; the ⏏ menu (the author's wish of 01.12.2026): unload and load
+#     the speech and picture module in advance, unload the model, load it again with the module;
 #   - the conversation test (the author's proposal of 25.11.2026): the voice says a phrase, a stand-in microphone hears
 #     the sound of the page itself (50 dB quieter with echo cancellation); step 1 — the microphone hears the speakers,
 #     the phrase is recognized; step 2 — with echo cancellation the program hardly hears itself; step 3 — the model
@@ -286,6 +288,9 @@ with sync_playwright() as pw:
        'while the model listened and thought: purple frame, spinning icon, what is done; now not: %s' % seen)
     um = page.inner_text('#askLog .msg.user')
     ok(voice_q in um and re.search(r'🎤 Речь \d+,\d с → текст за \d+,\d с', um), 'the question stays in the chat, with the time of the speech and of its recognition: ' + um.replace('\n', ' | '))
+    page.evaluate("() => { window.__copied = null; navigator.clipboard.writeText = async (x) => { window.__copied = x; }; }")
+    page.click('#askLog .msg.user .msg-meta button[title="Копировать текст"]')
+    ok(wait(lambda: page.evaluate('window.__copied') == voice_q, 5), '«Копировать текст» under the question asked by voice copies it: %r' % page.evaluate('window.__copied'))
     bmeta = page.inner_text('#askLog .msg.bot .msg-meta')
     ok(re.search(r'голос через \d+,\d с', bmeta), 'under the answer — «голос через …»: ' + bmeta)
     ac = audio_calls()
@@ -339,6 +344,40 @@ with sync_playwright() as pw:
     page.click('#askReset')
     ok(page.locator('#askLog .msg').count() == 0 and page.is_visible('#askEmpty') and page.is_hidden('#askVoiceNote')
        and not page.evaluate("document.querySelector('#askBox').classList.contains('working')"), '«Обновить»: the chat and the note are erased')
+
+    # ================= the ⏏ menu (the author's wish of 01.12.2026): load the speech and picture module in advance, unload
+    # it, unload the model, load it again with the module
+    def pop_items():
+        page.wait_for_selector('#popMenu:not([hidden]) .mi', timeout=5000)
+        return page.locator('#popMenu .mi > span:first-child').all_inner_texts()
+    def pick(label):
+        page.locator('#popMenu .mi', has_text=label).first.click()
+    vis = lambda: page.evaluate('STATE && STATE.vision && STATE.vision.loaded')
+    ready = lambda: page.evaluate('document.body.dataset.model') == 'ready'
+    ok(page.get_attribute('#unloadBtn', 'title') == 'Память: модель и модуль речи и картинок — загрузить или выгрузить', 'the ⏏ button of a model with the speech module: a memory menu')
+    page.click('#unloadBtn')
+    items = pop_items()
+    ok(items == ['Выгрузить модуль речи и картинок', 'Выгрузить модель из памяти'] and page.inner_text('#popMenu .title') == 'Память', 'the ⏏ menu (the module is loaded): %s' % items)
+    page.screenshot(path=os.path.join(shots, '4d-memory-menu.png'))
+    pick('Выгрузить модуль речи и картинок')
+    ok(wait(lambda: vis() is False and ready(), 90), 'the module is unloaded: the model works without it')
+    page.click('#unloadBtn')
+    items = pop_items()
+    ok(items == ['Загрузить модуль речи и картинок', 'Выгрузить модель из памяти'], 'the ⏏ menu (the module is not loaded): %s' % items)
+    pick('Загрузить модуль речи и картинок')
+    ok(wait(lambda: vis() is True and ready(), 90), 'the module is loaded in advance: 🎤 starts at once')
+    page.click('#unloadBtn'); pop_items(); pick('Выгрузить модель из памяти')
+    page.wait_for_selector('body[data-model="unloaded"]', timeout=30000)
+    page.click('#unloadBtn')
+    items = pop_items()
+    ok(items == ['Загрузить модель в память', 'Загрузить модель с модулем речи и картинок'], 'the ⏏ menu (the model is unloaded): %s' % items)
+    pick('Загрузить модель с модулем речи и картинок')
+    ok(wait(lambda: ready() and vis() is True, 120), 'the model is loaded again, with the module')
+    # while the module downloads: progress (the model menu has «Отмена»), and the model can still be unloaded
+    page.evaluate("() => { STATE.vision.download = { active: true, name: STATE.vision.current, done: 1, total: 4 }; unloadAction(document.querySelector('#unloadBtn')); }")
+    items = pop_items()
+    ok(items == ['Скачивается модуль речи и картинок', 'Выгрузить модель из памяти'] and 'скачивается: 25 %' in page.inner_text('#popMenu'), 'the ⏏ menu while the module downloads: %s' % items)
+    page.keyboard.press('Escape'); page.evaluate('refreshState()')
 
     phrases = page.evaluate('LISTEN_TEST')
     ok(len(phrases) == 15 and all(len(v) == 4 for v in phrases.values()), 'LISTEN_TEST: four phrases in each of the 15 languages')

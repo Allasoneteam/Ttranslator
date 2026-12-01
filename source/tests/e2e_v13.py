@@ -153,7 +153,8 @@ with sync_playwright() as pw:
         post('/api/voice-speaker', {'speaker': sid})
         code, _, xv, body = tts('The train leaves early in the morning and arrives in London in the evening.', 'en')
         f[sid] = pitch(*wav(body)) if code == 200 else 0
-    ok(f[0] > 140 and f[5] < 140 and f[0] > f[5] + 30, 'F1 speaks higher than M1: %.0f Hz and %.0f Hz' % (f[0], f[5]))
+    # measured: F1 179…182 Hz, M1 119…144 Hz (the voice is not quite the same from run to run; CI 25.11.2026: 181 and 144)
+    ok(f[0] > 150 and f[5] < 165 and f[0] > f[5] + 25, 'F1 speaks higher than M1: %.0f Hz and %.0f Hz' % (f[0], f[5]))
     post('/api/voice-speaker', {'speaker': 0})
     ok(cfg().get('supertonic_speaker') == 0 and state()['tts']['supertonic']['speaker'] == 0, 'F1 (0) is stored: %s' % cfg().get('supertonic_speaker'))
     ok(post('/api/voice-speaker', {'speaker': 10})[0] == 400, 'speaker 10 is refused')

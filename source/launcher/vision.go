@@ -259,7 +259,9 @@ func (a *App) restartForVision() bool {
 func (a *App) visionRoutes(mux *http.ServeMux) {
 	// {"action": "on"} — read pictures in this run: the engine restarts with the picture file of the model (if it
 	// is there); "download" — download it (and then read pictures); "download" with "id" — download that file only
-	// (the model menu: pictures are not asked for yet); "cancel" — stop the download.
+	// (the model menu: pictures are not asked for yet); "cancel" — stop the download; "off" (the ⏏ menu, 1.4) — stop
+	// reading pictures and speech in this run: the engine restarts without the file (less memory; 🎤 or a picture
+	// turns it on again).
 	mux.HandleFunc("/api/vision", a.post(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Action string `json:"action"`
@@ -280,6 +282,12 @@ func (a *App) visionRoutes(mux *http.ServeMux) {
 			}
 			a.mu.Unlock()
 			writeJSON(w, 200, map[string]any{"ok": true})
+			return
+		case "off":
+			a.mu.Lock()
+			a.visionOn = false
+			a.mu.Unlock()
+			writeJSON(w, 200, map[string]any{"ok": true, "restarting": a.restartForVision()})
 			return
 		case "on", "download":
 		default:

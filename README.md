@@ -24,7 +24,7 @@ and translates documents page by page — pictures and scans, PDFs, Word and Lib
   sentence by sentence while it is still writing; speech recordings (MP3, WAV, M4A, OGG — a voice message, for
   example) open with “File”. Speech is recognized by the Gemma 4 model itself, with the same file as for pictures, in
   all 15 languages; the Speech test and the Conversation test show how accurately and how fast it listens on your
-  device.
+  device. The ⏏ button menu loads this file in advance (🎤 then starts at once) or unloads it to free memory.
 - **Several variants at once:** neutral first, then the styles you choose (scientific, business, casual, concise or
   your own description), with optional context; another variant, back translation and “why like this?” for each.
 - **Editing in the same language:** a corrected version with the changes highlighted, rephrasings and remarks.
