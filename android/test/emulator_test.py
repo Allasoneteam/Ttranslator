@@ -647,6 +647,9 @@ def check_tts():
             f.write(body)
     else:
         info('reply: %s' % body[:300])
+    # 1.5: libttranslator-tts.so keeps the voice in memory (sherpa-onnx-offline-tts only when it fails)
+    loaded = api('/api/state')['tts'].get('loaded')
+    ok(loaded == 'en-ljspeech', 'the voice stays in memory (libttranslator-tts.so): %r' % loaded)
 
 
 def check_supertonic():
@@ -679,6 +682,8 @@ def check_supertonic():
                 f.write(body)
         else:
             info('reply: %s' % body[:300])
+    loaded = api('/api/state')['tts'].get('loaded')
+    ok(loaded == 'supertonic-ja', 'one program for both languages of Supertonic, the voice in memory: %r' % loaded)
 
 
 def check_background():

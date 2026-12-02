@@ -204,6 +204,10 @@ else
   echo "answer $code: $(head -c 600 "$OUT/voice-$ARCH.wav")"; mv "$OUT/voice-$ARCH.wav" "$OUT/voice-error-$ARCH.txt"
   fail "the voice did not read the phrase on macOS $MACOS"
 fi
+# 1.5: the phrase was read by ttranslator-tts with the voice kept in memory (sherpa-onnx-offline-tts only when it fails)
+grep -E "tts program|in memory|reads the phrase" "$DATA/data/logs/launcher.log" | tail -5
+grep -q "tts en-ljspeech: .* (in memory)" "$DATA/data/logs/launcher.log"
+check $? "ttranslator-tts read it with the voice in memory (Contents/MacOS/ttranslator-tts and the sherpa-onnx library)"
 # «Открыть папку данных» (settings, model menu): Finder shows the data folder
 curl -s -m 10 -o /dev/null -X POST -H "Origin: $U" -H 'Content-Type: application/json' -d '{"what": "root"}' "$U/api/open"
 sleep 3; swift "$W/windows.swift" > "$W/windows-after-open.txt" 2>&1
