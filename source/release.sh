@@ -11,7 +11,7 @@
 #
 #   sh source/release.sh [out-dir]          (after sh source/build.sh; out-dir: dist/ in the program folder)
 #
-# BIN_DIR: where the four built programs are (default: the program folder); ENGINE_CACHE: where the engine archives
+# BIN_DIR: where the six built programs are (default: the program folder); ENGINE_CACHE: where the engine archives
 # are kept (default: <out-dir>/cache; run_all.sh passes its mirror folder). The engine archives are the ones of
 # main.go (enginePackageFor: name, size, SHA-256 — read through the test TestDumpReleaseInfo) from github.com.
 # Needs: go, python3, curl, zip, unzip, tar, sha256sum.
@@ -23,7 +23,7 @@ OUT=$(cd "${1:-dist}" && pwd)
 BIN=${BIN_DIR:-$APP}
 CACHE=${ENGINE_CACHE:-$OUT/cache}
 mkdir -p "$CACHE"
-for f in Ttranslator.exe ttranslator-linux ttranslator-window.exe ttranslator-window-linux; do
+for f in Ttranslator.exe ttranslator-linux ttranslator-window.exe ttranslator-window-linux ttranslator-tts.exe ttranslator-tts-linux; do
   [ -s "$BIN/$f" ] || { echo "ERROR: $BIN/$f is missing — build first (sh source/build.sh)"; exit 1; }
 done
 STAGE=$(mktemp -d)
@@ -89,6 +89,10 @@ text = [
     "   full text: ui/djvu/LICENSE). The Rust crates compiled into it with WebAssembly (MIT; unicode-ident — also",
     "   the Unicode licence v3) and their licence texts: ui/djvu/THIRD_PARTY_NOTICES.",
     "",
+    "7. The header c-api.h of sherpa-onnx v1.13.7 (Apache License 2.0, Xiaomi Corporation) — compiled into",
+    "   ttranslator-tts (source/tts): the declarations of the sherpa-onnx library it calls; sherpa-onnx itself is",
+    "   downloaded with the first voice (below).",
+    "",
     "Downloaded only when you ask for them (not in this archive):",
     "- models: Gemma 4 (Google, Apache 2.0) and their picture files (mmproj, ggml-org, Apache 2.0); your own",
     "  .gguf files have their own licences;",
@@ -112,7 +116,7 @@ engine_into() {   # folder platform archive server-name: unpacked as the program
 
 # Windows
 W="$STAGE/windows/Ttranslator"; mkdir -p "$W"
-cp "$BIN/Ttranslator.exe" "$BIN/ttranslator-window.exe" start.bat "$W/"
+cp "$BIN/Ttranslator.exe" "$BIN/ttranslator-window.exe" "$BIN/ttranslator-tts.exe" start.bat "$W/"
 common "$W"
 engine_into "$W" windows-amd64 "$WIN_ENGINE" llama-server.exe
 WZIP="Ttranslator-$VERSION-windows-x64.zip"
@@ -121,8 +125,8 @@ rm -f "$OUT/$WZIP"
 
 # Linux
 L="$STAGE/linux/Ttranslator"; mkdir -p "$L"
-cp "$BIN/ttranslator-linux" "$BIN/ttranslator-window-linux" start.sh "$L/"
-chmod 755 "$L/ttranslator-linux" "$L/ttranslator-window-linux" "$L/start.sh"
+cp "$BIN/ttranslator-linux" "$BIN/ttranslator-window-linux" "$BIN/ttranslator-tts-linux" start.sh "$L/"
+chmod 755 "$L/ttranslator-linux" "$L/ttranslator-window-linux" "$L/ttranslator-tts-linux" "$L/start.sh"
 common "$L"
 engine_into "$L" linux-amd64 "$LINUX_ENGINE" llama-server
 chmod 755 "$L/engine/linux-amd64/$server"

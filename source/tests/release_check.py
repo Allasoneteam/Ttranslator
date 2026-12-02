@@ -48,13 +48,13 @@ def check(files, read, isexec, plat, progs, server_name, start):
 if wz:
     z = zipfile.ZipFile(os.path.join(DIST, wz[0]))
     files = [i.filename for i in z.infolist() if not i.is_dir()]
-    check(files, z.read, None, 'windows-amd64', ['Ttranslator.exe', 'ttranslator-window.exe'], 'llama-server.exe', 'start.bat')
+    check(files, z.read, None, 'windows-amd64', ['Ttranslator.exe', 'ttranslator-window.exe', 'ttranslator-tts.exe'], 'llama-server.exe', 'start.bat')
 if lt:
     t = tarfile.open(os.path.join(DIST, lt[0]))
     mem = {m.name: m for m in t.getmembers()}
     files = [n for n, m in mem.items() if m.isfile() or m.issym()]
     check(files, lambda n: t.extractfile(mem[n]).read(), lambda n: bool(mem[n].mode & 0o111), 'linux-amd64',
-          ['ttranslator-linux', 'ttranslator-window-linux'], 'llama-server', 'start.sh')
+          ['ttranslator-linux', 'ttranslator-window-linux', 'ttranslator-tts-linux'], 'llama-server', 'start.sh')
 
     # ================= the Linux archive in a fresh folder: no engine download
     root = os.path.join(W, 'release-run')

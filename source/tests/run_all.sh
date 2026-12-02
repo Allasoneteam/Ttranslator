@@ -26,7 +26,7 @@ SUMMARY=""; FAILED=0; PIDS=""
 
 say() { printf '\n=== %s\n' "$*"; }
 cleanup() {
-  for p in 18771 18772 18773 18774 18775 18776 18777 18778 18780 18781 18782 18783 18785 18786 18787 18788 18789 18791 18792 18793 18794; do curl -s -m 1 -o /dev/null -X POST -H "Origin: http://127.0.0.1:$p" "http://127.0.0.1:$p/api/quit"; done
+  for p in 18771 18772 18773 18774 18775 18776 18777 18778 18780 18781 18782 18783 18785 18786 18787 18788 18789 18791 18792 18793 18794 18795; do curl -s -m 1 -o /dev/null -X POST -H "Origin: http://127.0.0.1:$p" "http://127.0.0.1:$p/api/quit"; done
   [ -n "$PIDS" ] && kill $PIDS 2>/dev/null
 }
 trap cleanup EXIT
@@ -72,6 +72,8 @@ cp "$UI/index.html" "$UI/tests.txt" "$SRC/launcher/ui_fallback/" && cp -R "$UI/p
    && CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -o /dev/null . \
    && CGO_ENABLED=0 go build -trimpath -o "$W/ttranslator" . \
    && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o "$W/ttranslator.exe" .) || { echo "ERROR: build failed"; exit 1; }
+# 1.5: the reading-aloud program with the voice in memory (source/tts) for Linux; the Windows one — with the window program
+OUT="$W" sh "$SRC/tts/build.sh" linux > "$W/tts-build.log" 2>&1 || { echo "ERROR: ttranslator-tts build"; cat "$W/tts-build.log"; exit 1; }
 
 say "fixtures: stand-in models, official engine archive, local mirror"
 python3 -c "import gguf, numpy, playwright, pefile, PIL" 2>/dev/null || pip install --break-system-packages -q gguf numpy playwright pefile pillow
@@ -320,6 +322,16 @@ make_ready 18794
 run "e2e 1.5: a long text as a document; the history of translations" \
   python3 "$T/e2e_v15.py" "$W" http://127.0.0.1:18794/ "$W/r21"
 
+# 1.5 (the author's choice of 02.12.2026, option A): reading aloud with the voice in memory — ttranslator-tts (source/tts)
+# with sherpa-onnx and the voices of the mirror: one program for many phrases and languages, English names in a Russian
+# text, the menu «Память», the idle time (8 s here), another voice, a voice deleted, sherpa-onnx-offline-tts when the
+# program is broken
+XENV="TDOC_TTS_URL=http://127.0.0.1:$MIRROR/$TTS TDOC_TEST_VOICES=$W/voices13.json TDOC_TTS_IDLE=8" start_launcher "$W/r22" 18795
+cp "$W/ttranslator-tts-linux" "$W/r22/"
+make_ready 18795
+run "e2e 1.5: reading aloud with the voice in memory (ttranslator-tts), English names, «Память», idle time" \
+  env TDOC_TTS_IDLE_TEST=8 python3 "$T/e2e_v15_voice.py" "$W" http://127.0.0.1:18795/ "$W/r22"
+
 # v0.9.1–0.9.3: the app window (ttranslator-window, source/window): the Windows program builds and needs only system
 # DLLs; the Linux program on WebKitGTK under a virtual screen (with openbox, if there is one: the maximized start) —
 # the launcher with it, then its functions for the page
@@ -328,6 +340,11 @@ if command -v x86_64-w64-mingw32-g++ >/dev/null; then
     OUT="$1" sh "$2/window/build.sh" windows > "$1/window-build-win.log" 2>&1 || { echo "ERROR: build"; tail -20 "$1/window-build-win.log"; exit; }
     dlls=$(x86_64-w64-mingw32-objdump -p "$1/ttranslator-window.exe" | sed -n "s/.*DLL Name: //p" | tr "A-Z" "a-z" | sort | tr "\n" " ")
     want="advapi32.dll comdlg32.dll kernel32.dll msvcrt.dll ole32.dll shell32.dll shlwapi.dll user32.dll "
+    if [ "$dlls" = "$want" ]; then echo "OK   imports: $dlls"; else echo "FAIL imports: $dlls"; fi' sh "$W" "$SRC"
+  run "reading-aloud program for Windows (1.5): builds, only system DLLs" sh -c '
+    OUT="$1" sh "$2/tts/build.sh" windows > "$1/tts-build-win.log" 2>&1 || { echo "ERROR: build"; tail -20 "$1/tts-build-win.log"; exit; }
+    dlls=$(x86_64-w64-mingw32-objdump -p "$1/ttranslator-tts.exe" | sed -n "s/.*DLL Name: //p" | tr "A-Z" "a-z" | sort | tr "\n" " ")
+    want="kernel32.dll msvcrt.dll shell32.dll "
     if [ "$dlls" = "$want" ]; then echo "OK   imports: $dlls"; else echo "FAIL imports: $dlls"; fi' sh "$W" "$SRC"
 else SUMMARY="$SUMMARY\n  skip  window program for Windows (no g++-mingw-w64-x86-64)"; fi
 if pkg-config --exists gtk+-3.0 webkit2gtk-4.1 2>/dev/null && command -v xvfb-run >/dev/null; then
@@ -343,10 +360,10 @@ else SUMMARY="$SUMMARY\n  skip  app window (no libwebkit2gtk-4.1-dev or xvfb-run
 
 # release archives (source/release.sh) from the programs built here: what is inside, and the Linux archive starts
 # without downloading the engine (its address is a dead one). The window programs come from the suites above.
-if [ -s "$W/ttranslator-window-linux" ] && [ -s "$W/ttranslator-window.exe" ] && command -v zip >/dev/null && command -v unzip >/dev/null; then
+if [ -s "$W/ttranslator-window-linux" ] && [ -s "$W/ttranslator-window.exe" ] && [ -s "$W/ttranslator-tts.exe" ] && command -v zip >/dev/null && command -v unzip >/dev/null; then
   B="$W/release-bin"; rm -rf "$B" "$W/dist"; mkdir -p "$B"
   cp "$W/ttranslator.exe" "$B/Ttranslator.exe"; cp "$W/ttranslator" "$B/ttranslator-linux"
-  cp "$W/ttranslator-window.exe" "$W/ttranslator-window-linux" "$B/"
+  cp "$W/ttranslator-window.exe" "$W/ttranslator-window-linux" "$W/ttranslator-tts.exe" "$W/ttranslator-tts-linux" "$B/"
   if BIN_DIR="$B" ENGINE_CACHE="$W/mirror" sh "$SRC/release.sh" "$W/dist" > "$W/release.log" 2>&1; then
     run "release archives: contents, licences; the Linux archive starts without downloading the engine" \
       python3 "$T/release_check.py" "$W" "$W/dist" "$B" "$W/models.json" 18787

@@ -10,6 +10,7 @@
 #   Contents/Info.plist                        source/macos/Info.plist with the version (appVersion)
 #   Contents/MacOS/Ttranslator                 the launcher (Go)
 #   Contents/MacOS/ttranslator-window          the own window (source/window: Cocoa and WKWebView)
+#   Contents/MacOS/ttranslator-tts             reading aloud with the voice in memory (source/tts, 1.5)
 #   Contents/Resources/Ttranslator.icns        the icon (source/launcher/make_icon.go)
 #   Contents/Resources/ui/                     index.html, tests.txt, pdfjs/, djvu/
 #   Contents/Resources/engine/darwin-<arch>/   the official llama.cpp engine, unpacked as the program itself does it
@@ -72,6 +73,8 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
   || { echo "ERROR: the launcher"; exit 1; }
 ARCH=$CARCH OUT="$APP/Contents/MacOS" sh source/window/build.sh macos > "$STAGE/window.log" 2>&1 \
   || { cat "$STAGE/window.log"; echo "ERROR: the window program"; exit 1; }
+ARCH=$CARCH OUT="$APP/Contents/MacOS" sh source/tts/build.sh macos > "$STAGE/tts.log" 2>&1 \
+  || { cat "$STAGE/tts.log"; echo "ERROR: the reading-aloud program"; exit 1; }
 cp source/launcher/Ttranslator.icns "$APP/Contents/Resources/"
 cp ui/index.html ui/tests.txt "$APP/Contents/Resources/ui/" && cp -R ui/pdfjs ui/djvu "$APP/Contents/Resources/ui/"
 E=$APP/Contents/Resources/engine/$PLATFORM
@@ -106,6 +109,10 @@ text = [
     "5. djvu-rs 0.46.0 — in Ttranslator.app/Contents/Resources/ui/djvu, opens DjVu files in the window (MIT licence,",
     "   Lev Matyushkin; the full text: ui/djvu/LICENSE there). The Rust crates compiled into it with WebAssembly",
     "   (MIT; unicode-ident — also the Unicode licence v3) and their licence texts: ui/djvu/THIRD_PARTY_NOTICES.",
+    "",
+    "6. The header c-api.h of sherpa-onnx v1.13.7 (Apache License 2.0, Xiaomi Corporation) — compiled into",
+    "   Ttranslator.app/Contents/MacOS/ttranslator-tts: the declarations of the sherpa-onnx library it calls;",
+    "   sherpa-onnx itself is downloaded with the first voice (below).",
     "",
     "Downloaded only when you ask for them (not in this archive):",
     "- models: Gemma 4 (Google, Apache 2.0) and their picture files (mmproj, ggml-org, Apache 2.0); your own",

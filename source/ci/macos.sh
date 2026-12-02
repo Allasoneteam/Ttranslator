@@ -94,7 +94,8 @@ ditto -x -k "$OUT/$ZIP" "$W/plain"
 APP=$W/plain/Ttranslator/Ttranslator.app
 ls "$W/plain/Ttranslator"
 for f in README.txt LICENSE.txt THIRD-PARTY.txt Ttranslator.app/Contents/Info.plist Ttranslator.app/Contents/MacOS/Ttranslator \
-         Ttranslator.app/Contents/MacOS/ttranslator-window Ttranslator.app/Contents/Resources/Ttranslator.icns \
+         Ttranslator.app/Contents/MacOS/ttranslator-window Ttranslator.app/Contents/MacOS/ttranslator-tts \
+         Ttranslator.app/Contents/Resources/Ttranslator.icns \
          Ttranslator.app/Contents/Resources/ui/index.html Ttranslator.app/Contents/Resources/ui/tests.txt \
          Ttranslator.app/Contents/Resources/ui/pdfjs/pdf.min.mjs Ttranslator.app/Contents/Resources/ui/pdfjs/pdf.worker.min.mjs \
          Ttranslator.app/Contents/Resources/ui/djvu/djvu_rs.js Ttranslator.app/Contents/Resources/ui/djvu/simd128/djvu_rs_bg.wasm; do

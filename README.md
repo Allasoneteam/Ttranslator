@@ -36,7 +36,9 @@ and translates documents page by page — pictures and scans, PDFs, DjVu, Word a
   13 languages — all but Chinese and Latin — with ten voices to choose from) and Piper voices for Russian, English,
   German, French, Spanish, Italian, Portuguese (Brazil), Chinese and Swedish; Latin is read by the Italian voice Paola
   with the church or the classical pronunciation (your choice; the voice is downloaded once), the stress marked by the
-  rules of Latin.
+  rules of Latin. Since 1.5 the voice stays in memory while you listen (its own small program over the sherpa-onnx
+  library), so the next sentences start without a delay; English names in a Russian, Greek, Arabic, Hindi, Japanese
+  or Korean text — Python, C++, Windows — are read in English.
 - **Saved translations** in plain files, import and export (TSV, TXT).
 - A built-in **test** that checks a model on your computer and writes a report: a quick one (two Latin sayings,
   *Audentes fortuna iuvat* and *Cogito, ergo sum*, into the interface language and back — about a minute) and a full

@@ -10,6 +10,9 @@
 /ttranslator-window.exe
 /ttranslator-window-linux
 /ttranslator-window
+/ttranslator-tts.exe
+/ttranslator-tts-linux
+/ttranslator-tts
 
 # Build and test leftovers (dist/: archives of source/release.sh)
 /source/launcher/ui_fallback/

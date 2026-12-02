@@ -12,6 +12,7 @@
 #   libllama-server.so + libs      llama-server of llama.cpp b11435: arm64 — the official release for Android
 #                                  (llama-<tag>-bin-android-arm64.tar.gz); x86_64 — built here from the same tag (no
 #                                  official build for it; only for the emulator)
+#   libttranslator-tts.so          1.5: reading aloud with the voice in memory (source/tts/ttranslator-tts.c)
 #   libsherpa-onnx-offline-tts.so  the reading-aloud program: android/native/tts-cli.c over the C API of the official
 #   + libsherpa-onnx-c-api.so,     sherpa-onnx v1.13.7 libraries for Android (sherpa-onnx-<ver>-android.tar.bz2: they
 #     libonnxruntime.so            have no such program)
@@ -184,6 +185,10 @@ for abi in $ABIS; do
   say "reading-aloud program for $abi"
   "$TC/$triple$API-clang" -O2 -Wall -Wextra -Werror -I"$CACHE/sherpa-include" -o "$JNI/$abi/libsherpa-onnx-offline-tts.so" \
     "$HERE/native/tts-cli.c" -L"$JNI/$abi" -lsherpa-onnx-c-api -Wl,-rpath,'$ORIGIN'
+  # 1.5: the same with the voice kept in memory (source/tts/ttranslator-tts.c; it loads libsherpa-onnx-c-api.so of
+  # this folder while it runs)
+  "$TC/$triple$API-clang" -std=c11 -O2 -Wall -Wextra -Werror -I"$CACHE/sherpa-include" -o "$JNI/$abi/libttranslator-tts.so" \
+    "$REPO/source/tts/ttranslator-tts.c" -ldl
   # the official files keep their debug information (llama.cpp: about 250 MB): stripped they are about 30 MB
   for f in "$JNI/$abi"/*.so; do
     [ "$(basename "$f")" = libttranslator.so ] || "$TC/llvm-strip" "$f"

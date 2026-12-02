@@ -437,6 +437,8 @@ type App struct {
 	lastSavedID int64      // last id given to a saved row (milliseconds), under savedMu
 	glossMu     sync.Mutex
 	ttsMu       sync.Mutex // one phrase is spoken at a time
+	ttsSrv      *ttsServer // the reading-aloud program with its voice in memory (ttsserver.go), under ttsMu
+	ttsLoaded   string     // ...its voice, for the menu «Память» (under mu)
 	uiURL       string
 	quit        chan struct{}
 	quitOnce    sync.Once
@@ -568,6 +570,7 @@ func main() {
 	}
 	a.closeOwnWindow()
 	a.stopEngine()
+	a.unloadVoice("exit")
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(ctx)

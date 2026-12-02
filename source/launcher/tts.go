@@ -324,6 +324,9 @@ var ttsURLOverride string
 
 func applyTTSTestOverrides() {
 	ttsURLOverride = os.Getenv("TDOC_TTS_URL")
+	if n, err := strconv.Atoi(os.Getenv("TDOC_TTS_IDLE")); err == nil && n > 0 { // seconds (ttsserver.go)
+		ttsIdleOverride = time.Duration(n) * time.Second
+	}
 	if p := os.Getenv("TDOC_TEST_VOICES"); p != "" {
 		b, err := os.ReadFile(p)
 		var vs []VoiceSpec
@@ -564,6 +567,7 @@ func (a *App) ttsStateJSON() map[string]any {
 		},
 		"voices":     voices,
 		"voices_dir": a.voicesDir(),
+		"loaded":     a.ttsLoaded, // 1.5: the voice in memory (ttsserver.go), "" — none
 		"download":   a.vdl,
 		"supertonic": map[string]any{"speaker": speaker, "speakers": supertonicSpeakers},
 	}
@@ -846,6 +850,19 @@ func (a *App) synthesize(ctx context.Context, exe string, v *VoiceSpec, text str
 		c.Model = name
 		v = &c
 	}
+	// 1.5: the program that keeps the voice in memory (ttsserver.go); sherpa-onnx-offline-tts when it is missing or fails
+	if prog, lib := a.ttsServerProgram(exe); prog != "" {
+		t0 := time.Now()
+		wav, err := a.speakServer(ctx, prog, lib, v, text, speed)
+		if err == nil {
+			logger.Printf("tts %s: %d characters in %d ms (in memory)", v.ID, utf8.RuneCountInString(text), time.Since(t0).Milliseconds())
+			return wav, nil
+		}
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		logger.Printf("tts %s: the program with the voice in memory failed (%v); sherpa-onnx-offline-tts reads the phrase", v.ID, err)
+	}
 	dir := a.voicesDir()
 	out := fmt.Sprintf("tts-%d-%d.wav", os.Getpid(), ttsSeq.Add(1))
 	defer os.Remove(filepath.Join(dir, out))
@@ -1123,7 +1140,8 @@ func (a *App) ttsRoutes(mux *http.ServeMux) {
 			jsonError(w, 409, tr("этот голос сейчас скачивается"))
 			return
 		}
-		a.ttsMu.Lock() // not while it speaks
+		a.ttsMu.Lock()                        // not while it speaks
+		a.stopTTSServer("a voice is deleted") // 1.5: the program may hold the voice's files open (Windows)
 		err := os.RemoveAll(a.voiceDir(v))
 		a.ttsMu.Unlock()
 		if err != nil {
@@ -1148,6 +1166,11 @@ func (a *App) ttsRoutes(mux *http.ServeMux) {
 		writeJSON(w, 200, map[string]any{"ok": true})
 	})
 	// speak a text in a language with the voice chosen for it; the answer is a WAV file
+	// 1.5: the menu «Память» — the voice leaves the memory now (it is loaded again with the next phrase)
+	mux.HandleFunc("/api/tts-unload", a.post(func(w http.ResponseWriter, r *http.Request) {
+		a.unloadVoice("the menu «Память»")
+		writeJSON(w, 200, map[string]any{"ok": true})
+	}))
 	mux.HandleFunc("/api/tts", a.post(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Lang  string  `json:"lang"`
