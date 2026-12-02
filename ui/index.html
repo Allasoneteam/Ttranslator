@@ -552,7 +552,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
     <div>
       <textarea id="src" dir="auto" placeholder="Введите или вставьте текст (до 1000 знаков)" aria-label="Исходный текст"></textarea>
       <div id="langHint" class="hint lang-hint" hidden><span class="txt"></span><button type="button"></button></div>
-      <div id="srcTools" class="row small src-tools"><button id="randomBtn" class="ghost needs-model" type="button" title="Попросить модель придумать случайную пословицу, поговорку или устойчивое выражение на языке текста"><span id="randomIcon"></span><span id="randomLabel">Случайно</span></button><button id="lessonBtn" class="ghost needs-model" type="button" title="Попросить модель придумать короткий учебный пример на языке текста: правило, упражнение, «найдите ошибку» или два слова, которые легко перепутать. Маленькие модели иногда ошибаются в правилах — проверяйте."><span id="lessonIcon"></span><span id="lessonLabel">Учебный пример</span></button><button id="lessonMore" class="ghost" type="button" title="Учебный пример: уровень, тема и упражнение в «Спросить модель» (вы отвечаете — модель проверяет)" aria-label="Учебный пример: уровень, тема и упражнение в «Спросить модель» (вы отвечаете — модель проверяет)"></button><button id="fileBtn" class="ghost" type="button" title="Открыть файл: картинку (скан, фото страницы, снимок экрана), PDF, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG) — перевод встанет рядом с оригиналом. Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V)"><span id="fileIcon"></span><span id="fileLabel">Файл</span></button><input id="fileInput" type="file" accept="image/*,.pdf,application/pdf,.docx,.odt,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/msword,.txt,.tex,.md,text/plain,audio/*,video/*,.wav,.mp3,.m4a,.aac,.ogg,.oga,.opus,.flac,.weba,.webm,.mp4,.m4v,.mov" hidden><span id="cleanNote" class="muted"></span><span class="spacer"></span><button id="micBtn" class="icon mic needs-model" type="button" title="Диктовка: нажмите и говорите (до 30 секунд), нажмите ещё раз — текст появится в поле" aria-label="Диктовка"></button><button id="srcSpeak" class="icon speak" type="button" title="Прочитать вслух" aria-label="Прочитать вслух"></button><span id="counter" class="muted">0 из 1000</span></div>
+      <div id="srcTools" class="row small src-tools"><button id="randomBtn" class="ghost needs-model" type="button" title="Попросить модель придумать случайную пословицу, поговорку или устойчивое выражение на языке текста"><span id="randomIcon"></span><span id="randomLabel">Случайно</span></button><button id="lessonBtn" class="ghost needs-model" type="button" title="Попросить модель придумать короткий учебный пример на языке текста: правило, упражнение, «найдите ошибку» или два слова, которые легко перепутать. Маленькие модели иногда ошибаются в правилах — проверяйте."><span id="lessonIcon"></span><span id="lessonLabel">Учебный пример</span></button><button id="lessonMore" class="ghost" type="button" title="Учебный пример: уровень, тема и упражнение в «Спросить модель» (вы отвечаете — модель проверяет)" aria-label="Учебный пример: уровень, тема и упражнение в «Спросить модель» (вы отвечаете — модель проверяет)"></button><button id="fileBtn" class="ghost" type="button" title="Открыть файл: картинку (скан, фото страницы, снимок экрана), PDF, DjVu, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG) — перевод встанет рядом с оригиналом. Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V)"><span id="fileIcon"></span><span id="fileLabel">Файл</span></button><input id="fileInput" type="file" accept="image/*,.pdf,application/pdf,.djvu,.djv,image/vnd.djvu,image/x-djvu,.docx,.odt,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/msword,.txt,.tex,.md,text/plain,audio/*,video/*,.wav,.mp3,.m4a,.aac,.ogg,.oga,.opus,.flac,.weba,.webm,.mp4,.m4v,.mov" hidden><span id="cleanNote" class="muted"></span><span class="spacer"></span><button id="micBtn" class="icon mic needs-model" type="button" title="Диктовка: нажмите и говорите (до 30 секунд), нажмите ещё раз — текст появится в поле" aria-label="Диктовка"></button><button id="srcSpeak" class="icon speak" type="button" title="Прочитать вслух" aria-label="Прочитать вслух"></button><span id="counter" class="muted">0 из 1000</span></div>
     </div>
     <div class="label" id="chipsLabel">Стили вариантов</div>
     <div id="chips" class="chips"></div>
@@ -949,11 +949,11 @@ const QUICK_TEST = {
 };
 // Документ (1.3): картинка, PDF или текстовый файл — текст страниц и перевод рядом (кнопка «Файл»).
 const DOCS = {
-  maxPages: 500,          // страниц PDF — не больше
+  maxPages: 500,          // страниц PDF и DjVu — не больше
   maxTextChars: 300000,   // текстовый файл — не длиннее (около 150 страниц)
   textPage: 3000,         // текстовый файл делится на «страницы» примерно по столько знаков (по абзацам)
-  pdfTextMin: 40,
-  maxOfficeBytes: 64 << 20,  // DOCX и ODT: файл целиком (с картинками внутри) — его читает программа запуска         // на странице PDF столько букв и больше — берётся её текст; меньше — это скан (картинка)
+  pdfTextMin: 40,         // на странице PDF или DjVu столько букв и больше — берётся её текст; меньше — это скан (картинка)
+  maxOfficeBytes: 64 << 20,  // DOCX и ODT: файл целиком (с картинками внутри) — его читает программа запуска
   imageSide: 1600,        // длинная сторона картинки для модели, пикселей (модель читает её как 1120 токенов)
   jpegQuality: 0.88,
   thumbSide: 320,         // маленькая картинка страницы
@@ -1438,7 +1438,7 @@ const ABOUT = {
     support: 'Создатели будут рады любой поддержке через GitHub Sponsors:',
     thanks: 'Особая благодарность Ивану Гоноскову и Claude Opus 5.5 (Anthropic).',
     license: 'Лицензия: MIT, © 2026 Allasoneteam and Ttranslator authors (файл LICENSE.txt в папке программы).',
-    credits: 'Используются: движок llama.cpp (лицензия MIT) и модели Gemma 4 (Google, лицензия Apache 2.0); для чтения вслух — программа sherpa-onnx (лицензия Apache 2.0, внутри — espeak-ng, лицензия GPL-3.0) и голоса Supertonic и Piper (лицензия каждого голоса указана в меню моделей); файлы PDF открывает библиотека PDF.js (Mozilla, лицензия Apache 2.0); окно приложения — библиотека webview (лицензия MIT), в Windows — Microsoft Edge WebView2.',
+    credits: 'Используются: движок llama.cpp (лицензия MIT) и модели Gemma 4 (Google, лицензия Apache 2.0); для чтения вслух — программа sherpa-onnx (лицензия Apache 2.0, внутри — espeak-ng, лицензия GPL-3.0) и голоса Supertonic и Piper (лицензия каждого голоса указана в меню моделей); файлы PDF открывает библиотека PDF.js (Mozilla, лицензия Apache 2.0), файлы DjVu — библиотека djvu-rs (лицензия MIT); окно приложения — библиотека webview (лицензия MIT), в Windows — Microsoft Edge WebView2.',
   },
   en: {
     intro: 'Meet Ttranslator, a free, open-source, multifunctional offline translator. Its features:',
@@ -1453,7 +1453,7 @@ const ABOUT = {
     support: 'The creators will be glad of any support via GitHub Sponsors:',
     thanks: 'Special thanks to Ivan Gonoskov and Claude Opus 5.5 (Anthropic).',
     license: 'Licence: MIT, © 2026 Allasoneteam and Ttranslator authors (the file LICENSE.txt in the program folder).',
-    credits: 'Built with the llama.cpp engine (MIT licence) and the Gemma 4 models (Google, Apache 2.0 licence); reading aloud uses the sherpa-onnx program (Apache 2.0 licence, with espeak-ng inside, GPL-3.0 licence) and Supertonic and Piper voices (the licence of each voice is shown in the model menu); PDF files are opened by the PDF.js library (Mozilla, Apache 2.0 licence); the app window uses the webview library (MIT licence) and, on Windows, Microsoft Edge WebView2.',
+    credits: 'Built with the llama.cpp engine (MIT licence) and the Gemma 4 models (Google, Apache 2.0 licence); reading aloud uses the sherpa-onnx program (Apache 2.0 licence, with espeak-ng inside, GPL-3.0 licence) and Supertonic and Piper voices (the licence of each voice is shown in the model menu); PDF files are opened by the PDF.js library (Mozilla, Apache 2.0 licence), DjVu files by the djvu-rs library (MIT licence); the app window uses the webview library (MIT licence) and, on Windows, Microsoft Edge WebView2.',
   },
   de: {
     intro: 'Wir stellen Ihnen Ttranslator vor – einen kostenlosen multifunktionalen Offline-Übersetzer mit offenem Quellcode. Seine Funktionen:',
@@ -1468,7 +1468,7 @@ const ABOUT = {
     support: 'Die Entwickler freuen sich über jede Unterstützung über GitHub Sponsors:',
     thanks: 'Besonderer Dank an Ivan Gonoskov und Claude Opus 5.5 (Anthropic).',
     license: 'Lizenz: MIT, © 2026 Allasoneteam and Ttranslator authors (Datei LICENSE.txt im Programmordner).',
-    credits: 'Verwendet werden die Engine llama.cpp (MIT-Lizenz) und die Modelle Gemma 4 (Google, Apache-2.0-Lizenz); zum Vorlesen das Programm sherpa-onnx (Apache-2.0-Lizenz, darin espeak-ng, GPL-3.0-Lizenz) und Supertonic- und Piper-Stimmen (die Lizenz jeder Stimme steht im Modellmenü); PDF-Dateien öffnet die Bibliothek PDF.js (Mozilla, Apache-2.0-Lizenz); das App-Fenster nutzt die Bibliothek webview (MIT-Lizenz) und unter Windows Microsoft Edge WebView2.',
+    credits: 'Verwendet werden die Engine llama.cpp (MIT-Lizenz) und die Modelle Gemma 4 (Google, Apache-2.0-Lizenz); zum Vorlesen das Programm sherpa-onnx (Apache-2.0-Lizenz, darin espeak-ng, GPL-3.0-Lizenz) und Supertonic- und Piper-Stimmen (die Lizenz jeder Stimme steht im Modellmenü); PDF-Dateien öffnet die Bibliothek PDF.js (Mozilla, Apache-2.0-Lizenz), DjVu-Dateien die Bibliothek djvu-rs (MIT-Lizenz); das App-Fenster nutzt die Bibliothek webview (MIT-Lizenz) und unter Windows Microsoft Edge WebView2.',
   },
   es: {
     intro: 'Le presentamos Ttranslator, un traductor multifuncional sin conexión, gratuito y de código abierto. Sus funciones:',
@@ -1483,7 +1483,7 @@ const ABOUT = {
     support: 'Los creadores agradecerán cualquier apoyo a través de GitHub Sponsors:',
     thanks: 'Agradecimiento especial a Ivan Gonoskov y Claude Opus 5.5 (Anthropic).',
     license: 'Licencia: MIT, © 2026 Allasoneteam and Ttranslator authors (archivo LICENSE.txt en la carpeta del programa).',
-    credits: 'Se utilizan el motor llama.cpp (licencia MIT) y los modelos Gemma 4 (Google, licencia Apache 2.0); para la lectura en voz alta, el programa sherpa-onnx (licencia Apache 2.0, con espeak-ng dentro, licencia GPL-3.0) y voces de Supertonic y Piper (la licencia de cada voz se indica en el menú de modelos); los archivos PDF los abre la biblioteca PDF.js (Mozilla, licencia Apache 2.0); la ventana de la aplicación usa la biblioteca webview (licencia MIT) y, en Windows, Microsoft Edge WebView2.',
+    credits: 'Se utilizan el motor llama.cpp (licencia MIT) y los modelos Gemma 4 (Google, licencia Apache 2.0); para la lectura en voz alta, el programa sherpa-onnx (licencia Apache 2.0, con espeak-ng dentro, licencia GPL-3.0) y voces de Supertonic y Piper (la licencia de cada voz se indica en el menú de modelos); los archivos PDF los abre la biblioteca PDF.js (Mozilla, licencia Apache 2.0), y los DjVu, la biblioteca djvu-rs (licencia MIT); la ventana de la aplicación usa la biblioteca webview (licencia MIT) y, en Windows, Microsoft Edge WebView2.',
   },
   zh: {
     intro: '向您介绍 Ttranslator——一款免费、离线、开源的多功能翻译器。它的功能：',
@@ -1498,7 +1498,7 @@ const ABOUT = {
     support: '创作者欢迎您通过 GitHub Sponsors 给予任何支持：',
     thanks: '特别感谢 Ivan Gonoskov 和 Claude Opus 5.5（Anthropic）。',
     license: '许可证：MIT，© 2026 Allasoneteam and Ttranslator authors（程序文件夹中的 LICENSE.txt 文件）。',
-    credits: '使用了 llama.cpp 引擎（MIT 许可证）和 Gemma 4 模型（Google，Apache 2.0 许可证）；朗读使用 sherpa-onnx 程序（Apache 2.0 许可证，内含 espeak-ng，GPL-3.0 许可证）和 Supertonic、Piper 语音（每个语音的许可证见模型菜单）；PDF 文件由 PDF.js 库打开（Mozilla，Apache 2.0 许可证）；应用窗口使用 webview 库（MIT 许可证），在 Windows 上使用 Microsoft Edge WebView2。',
+    credits: '使用了 llama.cpp 引擎（MIT 许可证）和 Gemma 4 模型（Google，Apache 2.0 许可证）；朗读使用 sherpa-onnx 程序（Apache 2.0 许可证，内含 espeak-ng，GPL-3.0 许可证）和 Supertonic、Piper 语音（每个语音的许可证见模型菜单）；PDF 文件由 PDF.js 库打开（Mozilla，Apache 2.0 许可证），DjVu 文件由 djvu-rs 库打开（MIT 许可证）；应用窗口使用 webview 库（MIT 许可证），在 Windows 上使用 Microsoft Edge WebView2。',
   },
 };
 
@@ -1565,9 +1565,10 @@ const HELP = {
       'Закладка у варианта сохраняет перевод в выбранный файл (папка data\\saved). В панели «Сохранённые»: выбор файла, поиск, «В поле» — вернуть текст записи в поле перевода; меню «⋯» — новый файл, копия, импорт, экспорт в таблицу (.tsv) или в текст (.txt).',
       '- История переводов (по желанию): «Настройки» → «Вести историю переводов» (или окно приветствия). Тогда последние 300 переводов и документов записываются на этом компьютере (папка data/history); кнопка «История» вверху показывает их: поиск, «Перевести снова» (текст — в поле, и сразу перевод), «Все варианты», у документа — «Открыть» (текст и перевод, без картинок). Значок корзины удаляет запись, «Стереть всё» — всю историю (например, после конфиденциального документа). По умолчанию история не ведётся.'],
     ['Файлы: картинки, PDF, документы',
-      'Кнопка «Файл» под полем текста открывает картинку (скан, фото страницы, снимок экрана), PDF, документ Word или LibreOffice (.docx, .odt) или текстовый файл (.txt, .tex). Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V). Откроется окно документа: у каждой страницы — картинка, текст и перевод рядом.',
+      'Кнопка «Файл» под полем текста открывает картинку (скан, фото страницы, снимок экрана), PDF, DjVu, документ Word или LibreOffice (.docx, .odt) или текстовый файл (.txt, .tex). Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V). Откроется окно документа: у каждой страницы — картинка, текст и перевод рядом.',
       '- «Распознать»: модель Gemma 4 читает текст страниц-картинок (сканов, фото). Для этого ей нужен ещё один файл — около 0,6 ГБ на размер модели (E2B или E4B); программа предложит скачать его при первом распознавании (его можно скачать и в меню моделей). Пока читаются картинки, модель занимает в памяти примерно на 0,6 ГБ больше. На компьютере страница распознаётся за одну–три минуты: сначала модель около минуты смотрит на страницу — крутится фиолетовый значок и идёт время, — потом пишет её текст.',
       '- В PDF с текстом (большинство статей и документов) текст страниц берётся как есть, без модели; распознаются только страницы-сканы. PDF открывает библиотека PDF.js прямо в окне, без интернета.',
+      '- DjVu (сканы книг и статей): страницы со слоем текста (его оставляет программа, которая распознала скан) берутся как есть, без модели, остальные — картинками, их распознаёт модель. DjVu открывает библиотека djvu-rs прямо в окне, без интернета; книгу, разделённую на несколько файлов, не открыть — нужен один файл.',
       '- Документы .docx и .odt: текст по абзацам, таблицы — строка за строкой (ячейки через «|»), списки — с номерами, сноски — в конце текста, формулы — в LaTeX между знаками $ (перевод их не меняет). Страницы — как в файле, если он их помнит. Старый формат .doc не читается — сохраните файл в Word или LibreOffice как .docx. Картинки внутри документа (например, вставленные сканы) — отдельными страницами сразу после своей: их текст распознаёт модель; мелкие значки пропускаются, картинки WMF и EMF показать нельзя.',
       '- «Распознать и перевести всё» делает всё сразу, страница за страницей: модель распознаёт страницу-картинку и тут же переводит её, потом берётся за следующую; у страницы в работе — значок и часы, в строке вверху — номер страницы и общее время, «Стоп» останавливает. На телефоне экран в это время не гаснет. В конце программа напомнит сохранить перевод.',
       '- Распознанный текст можно поправить перед переводом. «Перевести» переводит страницы по абзацам на язык результата вверху — со словарём и формулами, как в рабочем окне. Если поправить текст после перевода, перевод помечается устаревшим; «Перевести» обновит его. Под текстом страницы и под переводом — кнопки 🔊 (прочитать вслух) и «Копировать».',
@@ -1640,9 +1641,10 @@ const HELP = {
       'The bookmark on a variant saves the translation to the chosen file (folder data\\saved). The “Saved” panel offers file choice, search and “To field” to put the entry’s text back into the input field; the “⋯” menu offers a new file, a copy, import, and export to a table (.tsv) or text (.txt).',
       '- Translation history (optional): Settings → “Keep a history of translations” (or the welcome window). Then the latest 300 translations and documents are recorded on this computer (the data/history folder); the “History” button at the top shows them: search, “Translate again” (the text goes into the field and is translated at once), “All variants”, and “Open” for a document (text and translation, without pictures). The bin icon deletes an entry, “Erase all” the whole history (for example after a confidential document). By default no history is kept.'],
     ['Files: pictures, PDF, documents',
-      'The “File” button under the text field opens a picture (a scan, a photo of a page, a screenshot), a PDF, a Word or LibreOffice document (.docx, .odt) or a text file (.txt, .tex). A file can also be dragged into the window, and a picture pasted (Ctrl+V). The document window opens: each page shows its picture, its text and the translation side by side.',
+      'The “File” button under the text field opens a picture (a scan, a photo of a page, a screenshot), a PDF, a DjVu, a Word or LibreOffice document (.docx, .odt) or a text file (.txt, .tex). A file can also be dragged into the window, and a picture pasted (Ctrl+V). The document window opens: each page shows its picture, its text and the translation side by side.',
       '- “Recognize”: Gemma 4 reads the text of picture pages (scans, photos). For this it needs one more file, about 0.6 GB per model size (E2B or E4B); the program offers to download it the first time (it can also be downloaded in the model menu). While it reads pictures, the model takes about 0.6 GB more memory. On a computer a page takes one to three minutes: first the model looks at the page for about a minute (a purple icon spins and the time runs), then it writes out its text.',
       '- In PDFs with text (most papers and documents) the text of the pages is taken as it is, without the model; only scanned pages are recognized. PDFs are opened by the PDF.js library right in the window, without the internet.',
+      '- DjVu (scanned books and papers): pages with a text layer (left by the program that recognized the scan) are taken as they are, without the model; the others are pictures for the model to recognize. DjVu files are opened by the djvu-rs library right in the window, without the internet; a book split into several files cannot be opened: one file is needed.',
       '- .docx and .odt documents: the text by paragraphs, tables row by row (cells divided by “|”), lists with their numbers, footnotes at the end of the text, formulas in LaTeX between $ signs (the translation does not change them). The pages are those of the file if it remembers them. The old .doc format cannot be read: save the file in Word or LibreOffice as .docx. Pictures inside the document (inserted scans, for example) become pages of their own right after theirs: the model recognizes their text; small icons are skipped, WMF and EMF pictures cannot be shown.',
       '- “Recognize and translate all” does everything at once, page by page: the model recognizes a picture page and translates it right away, then moves on to the next one; the page at work shows a spinner and a clock, the line at the top shows the page number and the total time, “Stop” stops. On a phone the screen stays on meanwhile. At the end the program reminds you to save the translation.',
       '- You can correct the recognized text before translating. “Translate” translates the pages paragraph by paragraph into the result language at the top, with the glossary and formulas as in the main window. If you change the text after translating, the translation is marked out of date; “Translate” updates it. Under the text of a page and under its translation there are the 🔊 (read aloud) and “Copy” buttons.',
@@ -1715,9 +1717,10 @@ const HELP = {
       'Das Lesezeichen an einer Variante speichert die Übersetzung in der gewählten Datei (Ordner data\\saved). Der Bereich „Gespeichert“ bietet Dateiauswahl, Suche und „Ins Feld“ – den Text des Eintrags zurück ins Eingabefeld; das Menü „⋯“ bietet eine neue Datei, eine Kopie, Import sowie Export als Tabelle (.tsv) oder Text (.txt).',
       '- Übersetzungsverlauf (auf Wunsch): Einstellungen → „Übersetzungsverlauf führen“ (oder im Begrüßungsfenster). Dann werden die letzten 300 Übersetzungen und Dokumente auf diesem Computer gespeichert (Ordner data/history); die Schaltfläche „Verlauf“ oben zeigt sie: Suche, „Erneut übersetzen“ (der Text kommt ins Feld und wird sofort übersetzt), „Alle Varianten“, bei einem Dokument „Öffnen“ (Text und Übersetzung, ohne Bilder). Das Papierkorb-Symbol löscht einen Eintrag, „Alles löschen“ den ganzen Verlauf (etwa nach einem vertraulichen Dokument). Standardmäßig wird kein Verlauf geführt.'],
     ['Dateien: Bilder, PDF, Dokumente',
-      'Die Schaltfläche „Datei“ unter dem Textfeld öffnet ein Bild (Scan, Foto einer Seite, Bildschirmfoto), ein PDF, ein Word- oder LibreOffice-Dokument (.docx, .odt) oder eine Textdatei (.txt, .tex). Eine Datei kann man auch ins Fenster ziehen und ein Bild einfügen (Strg+V). Es öffnet sich das Dokumentfenster: Zu jeder Seite stehen Bild, Text und Übersetzung nebeneinander.',
+      'Die Schaltfläche „Datei“ unter dem Textfeld öffnet ein Bild (Scan, Foto einer Seite, Bildschirmfoto), ein PDF, ein DjVu, ein Word- oder LibreOffice-Dokument (.docx, .odt) oder eine Textdatei (.txt, .tex). Eine Datei kann man auch ins Fenster ziehen und ein Bild einfügen (Strg+V). Es öffnet sich das Dokumentfenster: Zu jeder Seite stehen Bild, Text und Übersetzung nebeneinander.',
       '- „Erkennen“: Gemma 4 liest den Text von Bildseiten (Scans, Fotos). Dafür braucht es eine weitere Datei, etwa 0,6 GB je Modellgröße (E2B oder E4B); das Programm bietet beim ersten Erkennen an, sie herunterzuladen (auch im Modellmenü möglich). Solange es Bilder liest, braucht das Modell etwa 0,6 GB mehr Speicher. Am Computer dauert eine Seite ein bis drei Minuten: Zuerst betrachtet das Modell die Seite etwa eine Minute lang (ein violettes Symbol dreht sich, die Zeit läuft), dann schreibt es ihren Text.',
       '- In PDFs mit Text (die meisten Artikel und Dokumente) wird der Text der Seiten so übernommen, wie er ist, ohne Modell; erkannt werden nur gescannte Seiten. PDFs öffnet die Bibliothek PDF.js direkt im Fenster, ohne Internet.',
+      '- DjVu (gescannte Bücher und Artikel): Seiten mit Textebene (sie stammt vom Programm, das den Scan erkannt hat) werden so übernommen, ohne Modell; die übrigen sind Bilder, die das Modell erkennt. DjVu-Dateien öffnet die Bibliothek djvu-rs direkt im Fenster, ohne Internet; ein auf mehrere Dateien verteiltes Buch lässt sich nicht öffnen – nötig ist eine Datei.',
       '- Dokumente .docx und .odt: der Text absatzweise, Tabellen Zeile für Zeile (Zellen durch „|“ getrennt), Listen mit ihren Nummern, Fußnoten am Ende des Textes, Formeln als LaTeX zwischen $-Zeichen (die Übersetzung ändert sie nicht). Die Seiten sind die der Datei, wenn sie sie kennt. Das alte Format .doc lässt sich nicht lesen – speichern Sie die Datei in Word oder LibreOffice als .docx. Bilder im Dokument (etwa eingefügte Scans) werden eigene Seiten direkt nach ihrer Seite: Ihren Text erkennt das Modell; kleine Symbole werden übersprungen, Bilder im Format WMF und EMF lassen sich nicht anzeigen.',
       '- „Alles erkennen und übersetzen“ erledigt alles auf einmal, Seite für Seite: Das Modell erkennt eine Bildseite und übersetzt sie sofort, dann kommt die nächste; die Seite in Arbeit zeigt ein Symbol und eine Uhr, die Zeile oben die Seitennummer und die Gesamtzeit, „Stopp“ hält an. Auf dem Telefon bleibt der Bildschirm dabei an. Am Ende erinnert das Programm daran, die Übersetzung zu speichern.',
       '- Den erkannten Text können Sie vor der Übersetzung korrigieren. „Übersetzen“ übersetzt die Seiten absatzweise in die Zielsprache oben, mit Glossar und Formeln wie im Hauptfenster. Ändern Sie den Text nach der Übersetzung, wird die Übersetzung als veraltet markiert; „Übersetzen“ erneuert sie. Unter dem Text einer Seite und unter ihrer Übersetzung stehen die Schaltflächen 🔊 (vorlesen) und „Kopieren“.',
@@ -1790,9 +1793,10 @@ const HELP = {
       'El marcador de una variante guarda la traducción en el archivo elegido (carpeta data\\saved). El panel «Guardados» ofrece elegir el archivo, buscar y «Al campo» para volver a poner el texto de la entrada en el campo de entrada; el menú «⋯» ofrece un archivo nuevo, una copia, importar y exportar a una tabla (.tsv) o a texto (.txt).',
       '- Historial de traducciones (opcional): Configuración → «Guardar un historial de traducciones» (o la ventana de bienvenida). Así se guardan en este ordenador las últimas 300 traducciones y documentos (carpeta data/history); el botón «Historial» de arriba los muestra: búsqueda, «Traducir de nuevo» (el texto pasa al campo y se traduce enseguida), «Todas las variantes» y, en un documento, «Abrir» (texto y traducción, sin imágenes). El icono de la papelera borra una entrada y «Borrar todo», todo el historial (por ejemplo, tras un documento confidencial). De forma predeterminada no se guarda historial.'],
     ['Archivos: imágenes, PDF, documentos',
-      'El botón «Archivo» debajo del campo de texto abre una imagen (escaneo, foto de una página, captura de pantalla), un PDF, un documento de Word o LibreOffice (.docx, .odt) o un archivo de texto (.txt, .tex). También puede arrastrar un archivo a la ventana o pegar una imagen (Ctrl+V). Se abre la ventana del documento: cada página muestra su imagen, su texto y la traducción, uno junto a otro.',
+      'El botón «Archivo» debajo del campo de texto abre una imagen (escaneo, foto de una página, captura de pantalla), un PDF, un DjVu, un documento de Word o LibreOffice (.docx, .odt) o un archivo de texto (.txt, .tex). También puede arrastrar un archivo a la ventana o pegar una imagen (Ctrl+V). Se abre la ventana del documento: cada página muestra su imagen, su texto y la traducción, uno junto a otro.',
       '- «Reconocer»: Gemma 4 lee el texto de las páginas de imagen (escaneos, fotos). Para ello necesita un archivo más, de unos 0,6 GB por tamaño de modelo (E2B o E4B); el programa le ofrecerá descargarlo la primera vez (también puede descargarlo en el menú de modelos). Mientras lee imágenes, el modelo ocupa unos 0,6 GB más de memoria. En un ordenador, una página tarda de uno a tres minutos: primero el modelo mira la página durante un minuto aproximadamente (gira un icono violeta y corre el tiempo) y luego escribe su texto.',
       '- En los PDF con texto (la mayoría de artículos y documentos) el texto de las páginas se toma tal cual, sin el modelo; solo se reconocen las páginas escaneadas. Los PDF los abre la biblioteca PDF.js en la propia ventana, sin internet.',
+      '- DjVu (libros y artículos escaneados): las páginas con capa de texto (la deja el programa que reconoció el escaneo) se toman tal cual, sin el modelo; las demás son imágenes que reconoce el modelo. Los DjVu los abre la biblioteca djvu-rs en la propia ventana, sin internet; un libro dividido en varios archivos no se puede abrir: se necesita un solo archivo.',
       '- Documentos .docx y .odt: el texto por párrafos, las tablas fila a fila (celdas separadas por «|»), las listas con sus números, las notas al pie al final del texto y las fórmulas en LaTeX entre signos $ (la traducción no las cambia). Las páginas son las del archivo, si las recuerda. El formato antiguo .doc no se puede leer: guarde el archivo en Word o LibreOffice como .docx. Las imágenes del documento (por ejemplo, escaneos insertados) se convierten en páginas propias justo después de la suya: el modelo reconoce su texto; los iconos pequeños se omiten y las imágenes WMF y EMF no se pueden mostrar.',
       '- «Reconocer y traducir todo» lo hace todo de una vez, página a página: el modelo reconoce una página-imagen y la traduce enseguida; luego pasa a la siguiente; la página en curso muestra un icono y un reloj, la línea de arriba, el número de página y el tiempo total, y «Detener» lo detiene. En el teléfono la pantalla no se apaga mientras tanto. Al final el programa le recordará guardar la traducción.',
       '- Puede corregir el texto reconocido antes de traducirlo. «Traducir» traduce las páginas párrafo a párrafo al idioma de destino de arriba, con el glosario y las fórmulas como en la ventana principal. Si cambia el texto después de traducirlo, la traducción se marca como desactualizada; «Traducir» la actualiza. Debajo del texto de cada página y de su traducción están los botones 🔊 (leer en voz alta) y «Copiar».',
@@ -1865,9 +1869,10 @@ const HELP = {
       '版本上的书签会把译文保存到所选文件（data\\saved 文件夹）。“已保存”面板可以选择文件、搜索，以及用“填入”把条目的文本放回输入框；“⋯”菜单可新建文件、创建副本、导入，以及导出为表格（.tsv）或文本（.txt）。',
       '- 翻译历史（可选）：“设置”→“保留翻译历史”（或在欢迎窗口中开启）。开启后，最近 300 条译文和文档会保存在本机（data/history 文件夹）；上方的“历史记录”按钮可查看：搜索、“重新翻译”（文本放入输入框并立即翻译）、“全部译文”，文档可“打开”（文字和译文，不含图片）。垃圾桶图标删除一条记录，“全部清除”清除全部历史（例如处理机密文档之后）。默认不保留历史。'],
     ['文件：图片、PDF、文档',
-      '文本框下方的“文件”按钮可打开图片（扫描件、页面照片、屏幕截图）、PDF、Word 或 LibreOffice 文档（.docx、.odt）或文本文件（.txt、.tex）。文件也可以拖进窗口，图片也可以粘贴（Ctrl+V）。随后会打开文档窗口：每一页的图片、文字和译文并排显示。',
+      '文本框下方的“文件”按钮可打开图片（扫描件、页面照片、屏幕截图）、PDF、DjVu、Word 或 LibreOffice 文档（.docx、.odt）或文本文件（.txt、.tex）。文件也可以拖进窗口，图片也可以粘贴（Ctrl+V）。随后会打开文档窗口：每一页的图片、文字和译文并排显示。',
       '- “识别”：Gemma 4 读取图片页面（扫描件、照片）上的文字。为此它还需要一个文件，每种模型大小（E2B 或 E4B）约 0.6 GB；首次识别时程序会提示下载（也可在模型菜单中下载）。读取图片时，模型多占用约 0.6 GB 内存。在电脑上每页需要一到三分钟：模型先查看页面约一分钟（紫色图标旋转，并显示用时），然后写出页面文字。',
       '- 对于含文字的 PDF（大多数论文和文档），页面文字直接提取，无需模型；只有扫描页需要识别。PDF 由 PDF.js 库直接在窗口中打开，无需联网。',
+      '- DjVu（扫描的书籍和文章）：带文字层的页面（由识别扫描件的程序生成）直接提取，无需模型；其余页面作为图片由模型识别。DjVu 由 djvu-rs 库直接在窗口中打开，无需联网；拆分成多个文件的书无法打开，需要单个文件。',
       '- .docx 和 .odt 文档：文字按段落提取，表格逐行显示（单元格以“|”分隔），列表保留编号，脚注位于文末，公式以 LaTeX 写在 $ 符号之间（翻译不会改动）。如果文件记录了分页，页面与文件一致。旧的 .doc 格式无法读取：请在 Word 或 LibreOffice 中将文件另存为 .docx。文档中的图片（例如插入的扫描件）作为单独页面紧跟在所在页之后：其中的文字由模型识别；小图标会被跳过，WMF 和 EMF 图片无法显示。',
       '- “全部识别并翻译”一次完成全部工作，逐页进行：模型识别一页图片后立即翻译，然后处理下一页；正在处理的页面显示图标和计时，上方一行显示页码和总用时，“停止”可中止。在手机上，处理期间屏幕不会熄灭。完成后程序会提醒保存译文。',
       '- 翻译前可以修改识别出的文字。“翻译”会把页面逐段翻译成上方选择的目标语言，术语表和公式的处理与主窗口相同。翻译后若修改了文字，译文会被标记为过时，再点“翻译”即可更新。页面文字和译文下方都有 🔊（朗读）和“复制”按钮。',
@@ -6323,12 +6328,14 @@ function renderModelMenu() {
 // Решение автора от 18.11.2026: сначала картинки и сканы. Файл открывает кнопка «Файл» под полем текста, его можно
 // перетащить в окно, картинку — вставить (Ctrl+V). У каждой страницы — картинка, текст и перевод рядом. Картинку
 // читает сама модель Gemma 4: ей нужен второй файл (mmproj, меню моделей), он загружается в память только когда
-// читаются картинки (/api/vision). PDF открывает PDF.js (ui/pdfjs) прямо в окне: текст страниц, где он есть,
-// берётся как есть, страница-скан — картинкой для модели. Переводится текст по абзацам (DOCS.chunkChars).
+// читаются картинки (/api/vision). PDF открывает PDF.js (ui/pdfjs), DjVu — djvu-rs (ui/djvu, 1.5) прямо в окне: текст
+// страниц, где он есть, берётся как есть, страница-скан — картинкой для модели. Переводится текст по абзацам
+// (DOCS.chunkChars).
 
-let DOC = null;        // открытый документ: { name, kind: 'image' | 'pdf' | 'text', pages, pdf, file }
+let DOC = null;        // открытый документ: { name, kind: 'image' | 'pdf' | 'djvu' | 'office' | 'text' | 'audio', pages, pdf, djvu, file }
 let docCtl = null;     // идёт распознавание или перевод — его останавливает «Стоп» (и Esc)
 let pdfjsLib = null;   // PDF.js загружается при первом PDF
+let djvuLib = null;    // djvu-rs — при первом DjVu
 let thumbQueue = Promise.resolve();
 let docObserver = null;
 let docSpeakSel = null; // язык текста, выбранный вверху, на котором последний раз настроены 🔊 под текстом страниц
@@ -6359,7 +6366,7 @@ function initDocs() {
   document.addEventListener('dragenter', (e) => {
     if (!hasFiles(e) || !docAllowed()) return;
     depth++;
-    document.body.dataset.drop = t('Отпустите файл: картинку, PDF, текст или запись речи');
+    document.body.dataset.drop = t('Отпустите файл: картинку, PDF, DjVu, текст или запись речи');
     document.body.classList.add('drag-file');
   });
   document.addEventListener('dragleave', (e) => { if (hasFiles(e) && --depth <= 0) { depth = 0; document.body.classList.remove('drag-file'); } });
@@ -6394,11 +6401,12 @@ function pickDocFile() {
 function renderDocButton() {
   const back = DOC && !docOpen();
   $('#fileLabel').textContent = back ? t('Документ') : t('Файл');
-  $('#fileBtn').title = back ? t('Вернуться к документу «{n}»', { n: DOC.name }) : t('Открыть файл: картинку (скан, фото страницы, снимок экрана), PDF, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG) — перевод встанет рядом с оригиналом. Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V)');
+  $('#fileBtn').title = back ? t('Вернуться к документу «{n}»', { n: DOC.name }) : t('Открыть файл: картинку (скан, фото страницы, снимок экрана), PDF, DjVu, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG) — перевод встанет рядом с оригиналом. Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V)');
 }
 
 function docKind(file) {
   const name = (file.name || '').toLowerCase(), type = file.type || '';
+  if (/\.djvu?$/.test(name) || /^image\/(vnd\.|x-)djvu$/.test(type)) return 'djvu';   // 1.5
   if (type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/.test(name)) return 'image';
   if (type === 'application/pdf' || name.endsWith('.pdf')) return 'pdf';
   if (/\.(docx|odt|doc)$/.test(name) || /officedocument\.wordprocessingml|opendocument\.text|msword/.test(type)) return 'office';
@@ -6411,11 +6419,11 @@ async function openDocFile(file) {
   if (!file) return;
   if (docCtl) { toast(t('Дождитесь окончания или нажмите «Стоп»')); return; }
   const kind = docKind(file);
-  if (!kind) { toast(t('Этот файл не открыть: нужна картинка (PNG, JPEG, WebP), PDF, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG)')); return; }
+  if (!kind) { toast(t('Этот файл не открыть: нужна картинка (PNG, JPEG, WebP), PDF, DjVu, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG)')); return; }
   stopSpeech();
   closeDocZoom();
   docRelease();
-  const doc = { name: file.name || t('Снимок экрана'), kind, pages: [], pdf: null, file };
+  const doc = { name: file.name || t('Снимок экрана'), kind, pages: [], pdf: null, djvu: null, file };
   DOC = doc;
   $('#docName').textContent = doc.name;
   $('#docName').title = doc.name;
@@ -6427,6 +6435,7 @@ async function openDocFile(file) {
   try {
     if (kind === 'image') await docOpenImage(doc);
     else if (kind === 'pdf') await docOpenPdf(doc);
+    else if (kind === 'djvu') await docOpenDjvu(doc);
     else if (kind === 'office') await docOpenOffice(doc);
     else if (kind === 'audio') await docOpenAudio(doc);
     else await docOpenText(doc);
@@ -6458,11 +6467,12 @@ async function docImagePage(doc, im) {
   return true;
 }
 
-// Освободить прежний документ: PDF.js держит файл и картинки страниц.
+// Освободить прежний документ: PDF.js и djvu-rs держат файл и картинки страниц.
 function docRelease() {
   docPlayStop();
   if (docObserver) { docObserver.disconnect(); docObserver = null; }
   if (DOC && DOC.pdf) { try { DOC.pdf.destroy(); } catch (e) { /* уже закрыт */ } }
+  if (DOC && DOC.djvu) { try { DOC.djvu.free(); } catch (e) { /* уже освобождён */ } DOC.djvu = null; }
   if (DOC) for (const p of DOC.pages) if (p.bitmap && p.bitmap.close) p.bitmap.close();
 }
 
@@ -6529,6 +6539,118 @@ async function docOpenPdf(doc) {
   }
   if (pdf.numPages > n) docNote(t('Открыты первые {n} страниц из {m}.', { n, m: pdf.numPages }));
 }
+
+// DjVu (1.5, согласие автора от 02.12.2026): djvu-rs (ui/djvu, WebAssembly) читает файл целиком. Страница со слоем
+// текста (его оставляет программа, которая распознала скан) — текстом, как у PDF, остальные — картинками для модели.
+// Книгу из нескольких файлов (indirect) не открыть: нужен один файл со всеми страницами.
+async function loadDjvu() {
+  if (!djvuLib) {
+    const m = await import('/djvu/djvu_rs.js');
+    await m.default();
+    djvuLib = m;
+  }
+  return djvuLib;
+}
+
+async function docOpenDjvu(doc) {
+  let lib;
+  try { lib = await loadDjvu(); } catch (e) { throw new Error(t('не загрузилась библиотека DjVu ({e})', { e: errText(e) })); }
+  const data = new Uint8Array(await doc.file.arrayBuffer());
+  let dj;
+  try { dj = lib.WasmDocument.from_bytes(data); } catch (e) {
+    const msg = errText(e);
+    throw new Error(/indirect/i.test(msg) ? t('эта книга DjVu разделена на несколько файлов — нужен один файл со всеми страницами')
+      : t('файл DjVu повреждён или это не DjVu ({e})', { e: msg }));
+  }
+  if (DOC !== doc) { dj.free(); return; }
+  doc.djvu = dj;
+  const total = dj.page_count();
+  const n = Math.min(total, DOCS.maxPages);
+  for (let i = 1; i <= n; i++) {
+    if (DOC !== doc) return;
+    if (i % 10 === 1) { docStatus(t('Читаю DjVu: страница {i} из {n}', { i, n })); await new Promise(r => setTimeout(r, 0)); }
+    if (DOC !== doc) return;
+    let text = '';
+    try { const page = dj.page(i - 1); try { text = djvuPageText(page); } finally { page.free(); } } catch (e) { /* без текста — картинкой */ }
+    const p = docPage(i, text.replace(/\s/g, '').length >= DOCS.pdfTextMin ? 'text' : 'scan');
+    if (p.kind === 'text') { p.src = text; p.from = 'djvu'; }
+    doc.pages.push(p);
+  }
+  if (!n) throw new Error(t('файл DjVu повреждён или это не DjVu ({e})', { e: '0 pages' }));
+  if (total > n) docNote(t('Открыты первые {n} страниц из {m}.', { n, m: total }));
+}
+
+// Текст страницы DjVu. Абзацы — по разделителям слоя текста (\x1f — конец абзаца, \x1d — области, \x0b — колонки), а
+// если их нет (в слое только строки) — по самим строкам: промежуток больше обычного, отступ первой строки, короткая
+// строка (заголовок или конец абзаца), другая колонка. Дальше — та же очистка, что у PDF (переносы, строки абзаца).
+function djvuPageText(page) {
+  const raw = String(page.text() || '').replace(/\r/g, '');
+  if (!raw.replace(/[\s\x00-\x1f]/g, '')) return '';
+  const out = /[\x0b\x1d\x1f]/.test(raw) ? raw.replace(/[ \t]*[\x0b\x1d\x1f][\s\x0b\x1d\x1f]*/g, '\n\n') : djvuLines(page, raw);
+  return cleanInput(out.replace(/[ \t]+\n/g, '\n').replace(/[\x00-\x08\x0c\x0e-\x1f]/g, ''));
+}
+
+function djvuLines(page, raw) {
+  const lines = raw.split('\n').map(s => s.trim()).filter(Boolean);
+  let zones;
+  try { zones = JSON.parse(page.text_zones_json(100) || '[]'); } catch (e) { return raw; }
+  // слова (или строки) слоя → рамки строк текста: по числу знаков без пробелов
+  const bx = [];
+  let z = 0;
+  for (const s of lines) {
+    const need = s.replace(/\s/g, '').length;
+    let got = 0, b = null;
+    while (z < zones.length && got < need) {
+      const q = zones[z++];
+      got += String(q.t || '').replace(/\s/g, '').length;
+      b = b ? { x0: Math.min(b.x0, q.x), y0: Math.min(b.y0, q.y), x1: Math.max(b.x1, q.x + q.w), y1: Math.max(b.y1, q.y + q.h) }
+        : { x0: q.x, y0: q.y, x1: q.x + q.w, y1: q.y + q.h };
+    }
+    if (!b) return raw;
+    bx.push(b);
+  }
+  const median = (a) => { const v = a.slice().sort((x, y) => x - y); return v.length ? v[v.length >> 1] : 0; };
+  const h = median(bx.map(b => b.y1 - b.y0)) || 10;
+  const pitch = median(bx.slice(1).map((b, i) => b.y0 - bx[i].y0).filter(d => d > 0 && d < 3 * h)) || 1.3 * h;
+  // колонка: строки подряд, которые идут вниз и перекрываются по горизонтали
+  const col = [];
+  bx.forEach((b, i) => {
+    const p = bx[i - 1];
+    const same = p && b.y0 > p.y0 && b.y0 - p.y0 < 3 * pitch && b.x0 < p.x1 && p.x0 < b.x1;
+    col.push(same ? col[i - 1] : { x0: b.x0, x1: b.x1 });
+    col[i].x0 = Math.min(col[i].x0, b.x0); col[i].x1 = Math.max(col[i].x1, b.x1);
+  });
+  let out = lines[0];
+  for (let i = 1; i < lines.length; i++) {
+    const b = bx[i], p = bx[i - 1], k = col[i], w = k.x1 - k.x0;
+    const para = k !== col[i - 1]                                  // другая колонка или место страницы
+      || b.y0 - p.y0 > 1.45 * pitch                                // промежуток больше обычного
+      || (b.x0 > k.x0 + 0.8 * h && p.x0 <= k.x0 + 0.4 * h)         // отступ первой строки
+      || p.x1 - k.x0 < 0.5 * w                                     // прежняя строка короче половины (заголовок)
+      || (p.x1 < k.x1 - 0.25 * w && /[.!?:…»"”)]$/.test(lines[i - 1]));   // короткая, с концом фразы
+    out += (para ? '\n\n' : '\n') + lines[i];
+  }
+  return out;
+}
+
+// Картинка страницы DjVu (canvas): длинная сторона — side точек.
+function renderDjvuPage(dj, n, side) {
+  const page = dj.page(n - 1);
+  try {
+    const dpi = page.dpi() || 300;
+    const big = Math.max(page.width_at(dpi), page.height_at(dpi)) || 1;
+    const target = Math.max(1, Math.floor(dpi * side / big));
+    const w = page.width_at(target), h = page.height_at(target);
+    const px = page.render(target);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
+    return c;
+  } finally { page.free(); }
+}
+
+// Картинка страницы PDF или DjVu (canvas).
+function docRenderPage(doc, n, side) { return doc.djvu ? renderDjvuPage(doc.djvu, n, side) : renderPdfPage(doc.pdf, n, side); }
 
 // Текст страницы PDF: строки — по признаку конца строки, абзацы — по увеличенному промежутку между строками; дальше —
 // та же очистка, что у вставленного из PDF текста (переносы, лигатуры, строки абзаца).
@@ -6668,8 +6790,8 @@ function renderDocPages() {
   }, { rootMargin: '400px' }) : null;
   const many = DOC.pages.length > 1;
   for (const p of DOC.pages) {
-    // столбец с картинкой — у страниц PDF и картинок, у страниц-картинок из документов (1.5); у текста — нет
-    const pic = DOC.kind === 'pdf' || DOC.kind === 'image' || p.kind === 'scan';
+    // столбец с картинкой — у страниц PDF, DjVu и картинок, у страниц-картинок из документов (1.5); у текста — нет
+    const pic = DOC.kind === 'pdf' || DOC.kind === 'djvu' || DOC.kind === 'image' || p.kind === 'scan';
     const sec = el('section', 'doc-page' + (DOC.kind === 'audio' ? ' has-audio' : pic ? ' has-img' : ''));
     sec._page = p;
     const head = el('div', 'doc-page-head');
@@ -6747,17 +6869,17 @@ function renderDocPages() {
     p.ui = { sec, meta, readB, trB, img, src, tgt, sp, ssp };
     docPageMeta(p);
     if (p.src) requestAnimationFrame(() => fitDocSrc(src));
-    if (DOC.kind === 'pdf' && !p.thumb) { if (docObserver) docObserver.observe(sec); else queueThumb(p); }
+    if ((DOC.pdf || DOC.djvu) && !p.thumb) { if (docObserver) docObserver.observe(sec); else queueThumb(p); }
   }
 }
 
-// Маленькие картинки страниц PDF рисуются по одной, когда страница видна.
+// Маленькие картинки страниц PDF и DjVu рисуются по одной, когда страница видна.
 function queueThumb(p) {
   const doc = DOC;
   thumbQueue = thumbQueue.then(async () => {
     if (DOC !== doc || p.thumb) return;
     try {
-      const c = await renderPdfPage(doc.pdf, p.n, DOCS.thumbSide);
+      const c = await docRenderPage(doc, p.n, DOCS.thumbSide);
       p.thumb = toJpeg(c, DOCS.thumbSide, 0.8);
       if (p.ui && p.ui.img) p.ui.img.src = p.thumb;
     } catch (e) { /* без картинки */ }
@@ -6780,7 +6902,7 @@ async function renderPdfPage(pdf, n, side) {
 // Картинка страницы для модели: JPEG, длинная сторона — DOCS.imageSide.
 async function docPageImage(p) {
   if (p.bitmap) return toJpeg(p.bitmap, DOCS.imageSide, DOCS.jpegQuality);
-  return toJpeg(await renderPdfPage(DOC.pdf, p.n, DOCS.imageSide), DOCS.imageSide, DOCS.jpegQuality);
+  return toJpeg(await docRenderPage(DOC, p.n, DOCS.imageSide), DOCS.imageSide, DOCS.jpegQuality);
 }
 
 async function openDocZoom(p) {
@@ -6796,7 +6918,7 @@ function docPageMeta(p) {
   if (!p.ui) return;
   const parts = [];
   parts.push(p.kind === 'scan' ? (p.picture ? t('картинка из файла: {f}', { f: p.picture }) : t('картинка')) : p.kind === 'audio' ? (p.silent ? t('тишина') : t('часть записи')) : p.from === 'pdf' ? t('текст из PDF')
-    : p.from === 'docx' || p.from === 'odt' ? t('текст из {f}', { f: p.from.toUpperCase() }) : t('текст'));
+    : p.from === 'docx' || p.from === 'odt' ? t('текст из {f}', { f: p.from.toUpperCase() }) : p.from === 'djvu' ? t('текст из {f}', { f: 'DjVu' }) : t('текст'));
   if ((p.from === 'ocr' || p.from === 'asr') && p.ocrMs) parts.push(t('распознано за {t}', { t: fmtDur(p.ocrMs) }) + (p.ocrInfo ? ' (' + p.ocrInfo + ')' : ''));
   if (p.src) parts.push(p.src.length.toLocaleString(LOCALE) + ' ' + plural(p.src.length, 'знак', 'знака', 'знаков'));
   const stale = p.tgt && p.tgtFor !== p.src;
@@ -9307,8 +9429,8 @@ const I18N = {
   'Открываю файл…': ['Opening the file…', 'Öffne die Datei …', 'Abriendo el archivo…', '正在打开文件…'],
   'Открыты первые {n} страниц из {m}.': ['The first {n} of {m} pages are open.', 'Die ersten {n} von {m} Seiten sind geöffnet.', 'Se han abierto las primeras {n} de {m} páginas.', '已打开 {m} 页中的前 {n} 页。'],
   'Открыть другой файл': ['Open another file', 'Andere Datei öffnen', 'Abrir otro archivo', '打开其他文件'],
-  'Открыть файл: картинку (скан, фото страницы, снимок экрана), PDF, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG) — перевод встанет рядом с оригиналом. Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V)': ['Open a file: a picture (a scan, a photo of a page, a screenshot), a PDF, a document (.docx, .odt), a text (.txt, .tex) or a speech recording (MP3, WAV, M4A, OGG). The translation stands next to the original. A file can also be dragged into the window, and a picture pasted (Ctrl+V)', 'Eine Datei öffnen: ein Bild (Scan, Foto einer Seite, Bildschirmfoto), ein PDF, ein Dokument (.docx, .odt), einen Text (.txt, .tex) oder eine Sprachaufnahme (MP3, WAV, M4A, OGG). Die Übersetzung steht neben dem Original. Eine Datei kann man auch ins Fenster ziehen und ein Bild einfügen (Strg+V)', 'Abrir un archivo: una imagen (escaneo, foto de una página, captura de pantalla), un PDF, un documento (.docx, .odt), un texto (.txt, .tex) o una grabación de voz (MP3, WAV, M4A, OGG). La traducción aparece junto al original. También puede arrastrar un archivo a la ventana o pegar una imagen (Ctrl+V)', '打开文件：图片（扫描件、页面照片、屏幕截图）、PDF、文档（.docx、.odt）、文本（.txt、.tex）或语音录音（MP3、WAV、M4A、OGG）。译文显示在原文旁边。文件也可以拖进窗口，图片也可以粘贴（Ctrl+V）'],
-  'Отпустите файл: картинку, PDF, текст или запись речи': ['Drop the file: a picture, a PDF, a text or a speech recording', 'Datei loslassen: ein Bild, ein PDF, ein Text oder eine Sprachaufnahme', 'Suelte el archivo: una imagen, un PDF, un texto o una grabación de voz', '松开以打开文件：图片、PDF、文本或语音录音'],
+  'Открыть файл: картинку (скан, фото страницы, снимок экрана), PDF, DjVu, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG) — перевод встанет рядом с оригиналом. Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V)': ['Open a file: a picture (a scan, a photo of a page, a screenshot), a PDF, a DjVu, a document (.docx, .odt), a text (.txt, .tex) or a speech recording (MP3, WAV, M4A, OGG). The translation stands next to the original. A file can also be dragged into the window, and a picture pasted (Ctrl+V)', 'Eine Datei öffnen: ein Bild (Scan, Foto einer Seite, Bildschirmfoto), ein PDF, ein DjVu, ein Dokument (.docx, .odt), einen Text (.txt, .tex) oder eine Sprachaufnahme (MP3, WAV, M4A, OGG). Die Übersetzung steht neben dem Original. Eine Datei kann man auch ins Fenster ziehen und ein Bild einfügen (Strg+V)', 'Abrir un archivo: una imagen (escaneo, foto de una página, captura de pantalla), un PDF, un DjVu, un documento (.docx, .odt), un texto (.txt, .tex) o una grabación de voz (MP3, WAV, M4A, OGG). La traducción aparece junto al original. También puede arrastrar un archivo a la ventana o pegar una imagen (Ctrl+V)', '打开文件：图片（扫描件、页面照片、屏幕截图）、PDF、DjVu、文档（.docx、.odt）、文本（.txt、.tex）或语音录音（MP3、WAV、M4A、OGG）。译文显示在原文旁边。文件也可以拖进窗口，图片也可以粘贴（Ctrl+V）'],
+  'Отпустите файл: картинку, PDF, DjVu, текст или запись речи': ['Drop the file: a picture, a PDF, a DjVu, a text or a speech recording', 'Datei loslassen: ein Bild, ein PDF, ein DjVu, ein Text oder eine Sprachaufnahme', 'Suelte el archivo: una imagen, un PDF, un DjVu, un texto o una grabación de voz', '松开以打开文件：图片、PDF、DjVu、文本或语音录音'],
   'Перевести страницы, у которых есть текст, — по абзацам, на язык результата вверху': ['Translate the pages that have text, paragraph by paragraph, into the result language at the top', 'Die Seiten mit Text absatzweise in die Zielsprache oben übersetzen', 'Traducir las páginas que tienen texto, párrafo a párrafo, al idioma de destino de arriba', '把有文字的页面逐段翻译成上方选择的目标语言'],
   'Перевода ещё нет — нажмите «Перевести»': ['There is no translation yet: click “Translate”', 'Noch keine Übersetzung – klicken Sie auf „Übersetzen“', 'Todavía no hay traducción: pulse «Traducir»', '还没有译文——请点击“翻译”'],
   'Перевожу: страница {i} из {n}': ['Translating: page {i} of {n}', 'Übersetze: Seite {i} von {n}', 'Traduciendo: página {i} de {n}', '正在翻译：第 {i} 页，共 {n} 页'],
@@ -9392,10 +9514,14 @@ const I18N = {
   'Файл для картинок не скачан: {e}': ['The picture file was not downloaded: {e}', 'Die Bilddatei wurde nicht heruntergeladen: {e}', 'No se descargó el archivo de imágenes: {e}', '图片文件未下载：{e}'],
   'Файл для картинок скачан.': ['The picture file is downloaded.', 'Die Bilddatei ist heruntergeladen.', 'Se descargó el archivo de imágenes.', '图片文件已下载。'],
   'Файл скачан. Картинки, PDF и записи речи открывает кнопка «Файл» под полем текста, диктовка — 🎤 рядом с ней.': ['The file is downloaded. Pictures, PDFs and speech recordings are opened with the “File” button under the text field; for dictation there is 🎤 next to it.', 'Die Datei ist heruntergeladen. Bilder, PDFs und Sprachaufnahmen öffnet die Schaltfläche „Datei“ unter dem Textfeld, zum Diktieren gibt es 🎤 daneben.', 'El archivo está descargado. Las imágenes, los PDF y las grabaciones de voz se abren con el botón «Archivo» debajo del campo de texto; para dictar está 🎤 a su lado.', '文件已下载。图片、PDF 和语音录音用文本框下方的“文件”按钮打开，听写用旁边的 🎤。'],
+  'Читаю DjVu: страница {i} из {n}': ['Reading the DjVu: page {i} of {n}', 'Lese das DjVu: Seite {i} von {n}', 'Leyendo el DjVu: página {i} de {n}', '正在读取 DjVu：第 {i} 页，共 {n} 页'],
+  'не загрузилась библиотека DjVu ({e})': ['the DjVu library did not load ({e})', 'die DjVu-Bibliothek wurde nicht geladen ({e})', 'no se cargó la biblioteca DjVu ({e})', 'DjVu 库未能加载（{e}）'],
+  'эта книга DjVu разделена на несколько файлов — нужен один файл со всеми страницами': ['this DjVu book is split into several files: one file with all the pages is needed', 'dieses DjVu-Buch ist auf mehrere Dateien verteilt – nötig ist eine Datei mit allen Seiten', 'este libro DjVu está dividido en varios archivos: se necesita un solo archivo con todas las páginas', '此 DjVu 书拆分成了多个文件，需要一个包含所有页面的文件'],
+  'файл DjVu повреждён или это не DjVu ({e})': ['the DjVu file is damaged, or it is not a DjVu file ({e})', 'die DjVu-Datei ist beschädigt, oder es ist keine DjVu-Datei ({e})', 'el archivo DjVu está dañado o no es un archivo DjVu ({e})', 'DjVu 文件已损坏，或者这不是 DjVu 文件（{e}）'],
   'Читаю PDF: страница {i} из {n}': ['Reading the PDF: page {i} of {n}', 'Lese das PDF: Seite {i} von {n}', 'Leyendo el PDF: página {i} de {n}', '正在读取 PDF：第 {i} 页，共 {n} 页'],
   'Чтобы прочитать картинки, модели нужен ещё один файл ({s}) — программа предложит скачать его при «Распознать».': ['To read pictures the model needs one more file ({s}); the program offers to download it when you click “Recognize”.', 'Um Bilder zu lesen, braucht das Modell eine weitere Datei ({s}); das Programm bietet beim Klick auf „Erkennen“ an, sie herunterzuladen.', 'Para leer imágenes, el modelo necesita un archivo más ({s}); el programa le ofrecerá descargarlo al pulsar «Reconocer».', '要读取图片，模型还需要一个文件（{s}）；点击“识别”时程序会提示下载。'],
   'Чтобы читать картинки, модели нужен ещё один файл — «{n}» ({s}). Он пригодится и для распознавания речи. Скачать?': ['To read pictures the model needs one more file, “{n}” ({s}). It will also serve for speech recognition. Download it?', 'Um Bilder zu lesen, braucht das Modell eine weitere Datei: „{n}“ ({s}). Sie dient auch der Spracherkennung. Herunterladen?', 'Para leer imágenes, el modelo necesita un archivo más: «{n}» ({s}). También servirá para el reconocimiento de voz. ¿Descargarlo?', '要读取图片，模型还需要一个文件“{n}”（{s}）。它也可用于语音识别。要下载吗？'],
-  'Этот файл не открыть: нужна картинка (PNG, JPEG, WebP), PDF, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG)': ['This file cannot be opened: a picture (PNG, JPEG, WebP), a PDF, a document (.docx, .odt), a text (.txt, .tex) or a speech recording (MP3, WAV, M4A, OGG) is needed', 'Diese Datei lässt sich nicht öffnen: nötig ist ein Bild (PNG, JPEG, WebP), ein PDF, ein Dokument (.docx, .odt), ein Text (.txt, .tex) oder eine Sprachaufnahme (MP3, WAV, M4A, OGG)', 'Este archivo no se puede abrir: se necesita una imagen (PNG, JPEG, WebP), un PDF, un documento (.docx, .odt), un texto (.txt, .tex) o una grabación de voz (MP3, WAV, M4A, OGG)', '无法打开此文件：需要图片（PNG、JPEG、WebP）、PDF、文档（.docx、.odt）、文本（.txt、.tex）或语音录音（MP3、WAV、M4A、OGG）'],
+  'Этот файл не открыть: нужна картинка (PNG, JPEG, WebP), PDF, DjVu, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG)': ['This file cannot be opened: a picture (PNG, JPEG, WebP), a PDF, a DjVu, a document (.docx, .odt), a text (.txt, .tex) or a speech recording (MP3, WAV, M4A, OGG) is needed', 'Diese Datei lässt sich nicht öffnen: nötig ist ein Bild (PNG, JPEG, WebP), ein PDF, ein DjVu, ein Dokument (.docx, .odt), ein Text (.txt, .tex) oder eine Sprachaufnahme (MP3, WAV, M4A, OGG)', 'Este archivo no se puede abrir: se necesita una imagen (PNG, JPEG, WebP), un PDF, un DjVu, un documento (.docx, .odt), un texto (.txt, .tex) o una grabación de voz (MP3, WAV, M4A, OGG)', '无法打开此文件：需要图片（PNG、JPEG、WebP）、PDF、DjVu、文档（.docx、.odt）、文本（.txt、.tex）或语音录音（MP3、WAV、M4A、OGG）'],
   'в файле нет текста': ['the file has no text', 'die Datei enthält keinen Text', 'el archivo no tiene texto', '文件中没有文字'],
   'картинка': ['picture', 'Bild', 'imagen', '图片'],
   'картинка {a}, текст {b}': ['picture {a}, text {b}', 'Bild {a}, Text {b}', 'imagen {a}, texto {b}', '图片 {a}，文字 {b}'],

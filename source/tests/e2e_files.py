@@ -16,7 +16,11 @@
 #     the launcher starts it again without the file, the window says so (with the engine's words) and translates;
 #   - 1.5: «Распознать и перевести всё» — page by page, recognized and then translated at once;
 #   - 1.5: «Сохранить» with the format menu ▾ (.docx, .odt, .txt; the choice is remembered): the launcher writes .docx
-#     and .odt (/api/docexport) — with the original a table in two columns, paragraph by paragraph.
+#     and .odt (/api/docexport) — with the original a table in two columns, paragraph by paragraph;
+#   - 1.5: pictures inside a DOCX are pages of their own after theirs;
+#   - 1.5: DjVu (djvu-rs, the files of source/tests/fixtures): a page with a text layer — its text (paragraphs by the
+#     layer's separators, or by indents and gaps when it has lines only), scans — pictures for the model; a DjVu split
+#     into several files and a damaged one — what is wrong.
 # Usage: e2e_files.py <work> <ui_url> <root>   (the launcher runs with TDOC_TEST_VISION, see run_all.sh)
 import sys, json, os, io, re, time, base64, hashlib, struct, zlib, zipfile, urllib.request
 from playwright.sync_api import sync_playwright
@@ -24,6 +28,7 @@ from PIL import Image, ImageDraw
 W, URL, ROOT = sys.argv[1], sys.argv[2].rstrip('/'), sys.argv[3]
 shots = os.path.join(W, 'shots', 'files'); os.makedirs(shots, exist_ok=True)
 fx = os.path.join(W, 'files-fixtures'); os.makedirs(fx, exist_ok=True)
+FIXT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures')   # DjVu files (make_djvu.py)
 res = []
 def ok(c, m): res.append(('OK  ' if c else 'FAIL') + ' ' + m); print(res[-1], flush=True)
 def get(path):
@@ -156,6 +161,11 @@ st, ct, b = get('/pdfjs/pdf.worker.min.mjs')
 ok(st == 200 and ct.startswith('text/javascript') and len(b) > 500000, 'pdf.worker.min.mjs: %s %s' % (st, ct))
 st, ct, b = get('/pdfjs/wasm/jbig2.wasm')
 ok(st == 200 and ct == 'application/wasm' and b[:4] == b'\0asm', 'jbig2.wasm: %s %s' % (st, ct))
+st, ct, b = get('/djvu/djvu_rs.js')
+ok(st == 200 and ct.startswith('text/javascript') and b'wasmSimd128Supported' in b, 'djvu/djvu_rs.js: %s %s' % (st, ct))
+for v in ('scalar', 'simd128'):
+    st, ct, b = get('/djvu/%s/djvu_rs_bg.wasm' % v)
+    ok(st == 200 and ct == 'application/wasm' and b[:4] == b'\0asm' and len(b) > 400000, 'djvu/%s/djvu_rs_bg.wasm: %s %s, %d bytes' % (v, st, ct, len(b)))
 s0 = state()
 v0 = s0.get('vision') or {}
 ok(v0.get('current') == 'mm-test' and not v0.get('loaded') and not v0.get('on') and v0['files'][0]['present'] is False and v0.get('tokens') == 1120,
@@ -433,6 +443,47 @@ with sync_playwright() as pw:
     ok(pim is not None and pim.size == (800, 600), 'the model got the picture itself: %s' % (pim.size if pim else None,))
     page.wait_for_selector('#docTransBtn:not([hidden])')
     page.screenshot(path=os.path.join(shots, '7-docx-pictures.png'), full_page=True)
+    # ================= 1.5: DjVu — djvu-rs reads the file in the window; a text layer is taken as it is, scans go to the model
+    calls.clear()
+    page.set_input_files('#fileInput', os.path.join(FIXT, 'book.djvu'))
+    page.wait_for_function("document.querySelector('#docName').textContent === 'book.djvu' && document.querySelectorAll('.doc-page').length === 3", timeout=20000)
+    pg = page.locator('.doc-page')
+    metas = [pg.nth(i).locator('.doc-meta').inner_text() for i in range(3)]
+    ok(pg.nth(2).locator('.doc-src').input_value() == 'Third page has a text layer.\n\nВторой абзац этой страницы.' and 'текст из DjVu' in metas[2]
+       and 'картинка' in metas[0] and 'картинка' in metas[1] and pg.nth(0).locator('.doc-src').input_value() == ''
+       and pg.nth(2).locator('button', has_text='Распознать').is_hidden(),
+       'book.djvu: pages 1 and 2 are scans, page 3 — its text layer, two paragraphs by its separators: %s' % metas)
+    ok(wait(lambda: page.evaluate("(() => { const im = [...document.querySelectorAll('.doc-page .doc-img img')]; return im.length === 3 && im.every(i => (i.getAttribute('src') || '').startsWith('data:image/jpeg')); })()"), 20),
+       'small pictures of the three pages (djvu-rs draws them)')
+    ok(not calls, 'opening a DjVu asks the model nothing')
+    pg.nth(1).locator('button', has_text='Распознать').click()
+    ok(wait(lambda: pg.nth(1).locator('.doc-src').input_value().startswith('Отсканированная'), 20), 'a DjVu scan page is recognized by the model')
+    ocr = [c for c in calls if isinstance(c['messages'][0]['content'], list)]
+    pim = Image.open(io.BytesIO(base64.b64decode(ocr[0]['messages'][0]['content'][0]['image_url']['url'].split(',', 1)[1]))).convert('RGB') if ocr else None
+    band = pim.getpixel((pim.size[0] // 2, pim.size[1] - 30)) if pim else (0, 0, 0)
+    ok(pim is not None and 1500 < pim.size[1] <= 1600 and pim.size[0] < pim.size[1] and band[2] > band[0] + 30,
+       'the page went to the model drawn at about 1600 pixels, in colour: %s %s' % (pim.size if pim else None, band))
+    page.wait_for_selector('#docTransBtn:not([hidden])')
+    page.screenshot(path=os.path.join(shots, '8-djvu.png'), full_page=True)
+    page.set_input_files('#fileInput', os.path.join(FIXT, 'lines.djvu'))
+    page.wait_for_function("document.querySelector('#docName').textContent === 'lines.djvu' && document.querySelectorAll('.doc-page').length === 1", timeout=20000)
+    t1 = page.input_value('.doc-page .doc-src')
+    ok(t1 == ('Глава первая\n\nПервый абзац книги начинается с отступа. Строки этого абзаца идут одна за другой без пустых промежутков, '
+              'как в обычной книге.\n\nВторой абзац тоже с отступа: прежняя строка закончилась раньше края. Слово с переносом соединяется.'
+              '\n\nПосле промежутка — третий абзац.'), 'a text layer of lines only: paragraphs by the indents, the heading and the gap; the hyphen joined: %r' % t1)
+    page.set_input_files('#fileInput', os.path.join(FIXT, 'article.djvu'))
+    page.wait_for_function("document.querySelector('#docName').textContent === 'article.djvu' && document.querySelectorAll('.doc-page').length === 2", timeout=20000)
+    a1, a2 = [page.locator('.doc-page .doc-src').nth(i).input_value() for i in range(2)]
+    ok(a1.startswith('Введение\n\nЭто первый абзац статьи.') and a1.count('\n\n') == 2 and 'pdf2djvu.\n\nВторой абзац' in a1
+       and a2.startswith('The second page is in English.') and '\n' not in a2, 'a DjVu made from a PDF (words only): %r / %r' % (a1, a2))
+    page.set_input_files('#fileInput', os.path.join(FIXT, 'indirect.djvu'))
+    page.wait_for_function("document.querySelector('#docNote').textContent.includes('DjVu')", timeout=15000)
+    ok('разделена на несколько файлов' in page.inner_text('#docNote') and not page.locator('.doc-page').count(), 'a DjVu split into several files: ' + page.inner_text('#docNote'))
+    bad = os.path.join(fx, 'broken.djvu')
+    with open(bad, 'wb') as f: f.write(open(os.path.join(FIXT, 'book.djvu'), 'rb').read()[:300])
+    page.set_input_files('#fileInput', bad)
+    page.wait_for_function("document.querySelector('#docName').textContent === 'broken.djvu' && document.querySelector('#docNote').textContent.includes('DjVu')", timeout=15000)
+    ok('повреждён' in page.inner_text('#docNote') and not page.locator('.doc-page').count(), 'a damaged DjVu: ' + page.inner_text('#docNote'))
     page.set_input_files('#fileInput', odt)
     page.wait_for_function("document.querySelector('#docName').textContent === 'заметки.odt' && document.querySelectorAll('.doc-page .doc-src').length === 1", timeout=15000)
     ok(page.input_value('.doc-page .doc-src') == 'Заметки\n\nАбзац из LibreOffice.' and 'текст из ODT' in page.inner_text('.doc-page .doc-meta'), 'an ODT opens: ' + page.input_value('.doc-page .doc-src'))
@@ -457,7 +508,7 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('#docName').textContent === 'drop.txt'")
     ok(page.input_value('.doc-page .doc-src') == 'Перетащенный текст.', 'a dropped file opens')
     acc = page.get_attribute('#fileInput', 'accept')
-    ok('.pdf' in acc and 'image/*' in acc and '.docx' in acc and '.odt' in acc, 'the file picker offers pictures, PDF, DOCX, ODT, text')
+    ok('.pdf' in acc and 'image/*' in acc and '.docx' in acc and '.odt' in acc and '.djvu' in acc, 'the file picker offers pictures, PDF, DjVu, DOCX, ODT, text')
 
     # ================= the model menu; deleting the picture file
     page.click('#closeDocBtn')

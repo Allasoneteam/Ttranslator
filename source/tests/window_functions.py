@@ -4,11 +4,15 @@
 #   not shown inside the window but goes to the browser; a link with target=_blank too; ttwSaveFile (the "Save as"
 #   dialog of GTK is confirmed with the Enter key through xdotool) writes the text byte for byte; a cancelled
 #   dialog; ttwClose ends the program with code 0. 1.5: version 2 — ttwSaveFile with "base64" writes the bytes of a
-#   binary file (.docx, .odt), and refuses a text that is not base64 (no dialog).
+#   binary file (.docx, .odt), and refuses a text that is not base64 (no dialog); djvu-rs (ui/djvu, WebAssembly) works
+#   in WebKitGTK: it opens a DjVu file, reads its text layer and draws a page.
 # Runs under a virtual screen (xvfb-run), needs xdotool.
 # Usage: window_functions.py <work> <window program> <port>
 import sys, os, json, time, shutil, subprocess, threading, http.server, base64
 W, HELPER, PORT = sys.argv[1], sys.argv[2], int(sys.argv[3])
+HERE = os.path.dirname(os.path.abspath(__file__))
+DJVU = os.path.join(HERE, '..', '..', 'ui', 'djvu')         # 1.5: the djvu-rs files and a test file
+BOOK = os.path.join(HERE, 'fixtures', 'book.djvu')
 res = []
 def ok(c, m): res.append(('OK  ' if c else 'FAIL') + ' ' + m); print(res[-1], flush=True)
 
@@ -37,6 +41,14 @@ PAGE = '''<!doctype html><meta charset="utf-8"><title>ttw test</title>
 const report = (k, v) => fetch('/result', { method: 'POST', body: JSON.stringify({ k, v }) });
 (async () => {
   await report('ttw', { TTW: window.TTW || null, fns: ['ttwOpenExternal', 'ttwSaveFile', 'ttwClose'].map(f => typeof window[f]) });
+  try {
+    const m = await import('/djvu/djvu_rs.js'); await m.default();
+    const doc = m.WasmDocument.from_bytes(new Uint8Array(await (await fetch('/book.djvu')).arrayBuffer()));
+    const p1 = doc.page(0), px = p1.render(50), p3 = doc.page(2);
+    let dark = 0; for (let i = 0; i < px.length; i += 4) if (px[i] < 128) dark++;
+    await report('djvu', { variant: m.selectedWasmVariant(), pages: doc.page_count(), size: [p1.width_at(50), p1.height_at(50)], bytes: px.length, dark, text: p3.text() });
+    p1.free(); p3.free(); doc.free();
+  } catch (e) { await report('djvu', 'error: ' + e); }
   try { await report('ext', await window.ttwOpenExternal('https://example.com/a?b=1')); } catch (e) { await report('ext', 'error: ' + e); }
   try { await window.ttwOpenExternal('file:///etc/passwd'); await report('file', 'opened'); } catch (e) { await report('file', String(e)); }
   document.getElementById('blank').click();
@@ -59,8 +71,13 @@ const report = (k, v) => fetch('/result', { method: 'POST', body: JSON.stringify
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
-        b = PAGE.encode()
-        self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+        b, ct = PAGE.encode(), 'text/html; charset=utf-8'
+        if self.path.startswith('/djvu/') and '..' not in self.path:
+            b = open(os.path.join(DJVU, self.path[len('/djvu/'):]), 'rb').read()
+            ct = 'application/wasm' if self.path.endswith('.wasm') else 'text/javascript; charset=utf-8'
+        elif self.path == '/book.djvu':
+            b, ct = open(BOOK, 'rb').read(), 'image/vnd.djvu'
+        self.send_response(200); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_POST(self):
         n = int(self.headers.get('Content-Length', 0)); j = json.loads(self.rfile.read(n))
         results[j['k']] = j['v']; got.set()
@@ -93,6 +110,10 @@ p = subprocess.Popen([HELPER, 'http://127.0.0.1:%d/' % PORT, '--size', '900x600'
 ready = p.stdout.readline().strip()
 ok(ready == 'ready', 'the program says ready: %r' % ready)
 ok(wait_key('ttw', 30) and results['ttw'] == {'TTW': {'version': 2}, 'fns': ['function', 'function', 'function']}, 'window.TTW and the three functions: %s' % results.get('ttw'))
+dj = results.get('djvu') if wait_key('djvu', 30) else None
+ok(isinstance(dj, dict) and dj['pages'] == 3 and dj['size'] == [425, 550] and dj['bytes'] == 425 * 550 * 4 and dj['dark'] > 100
+   and dj['text'].startswith('Third page has a') and dj['variant'] in ('simd128', 'scalar'),
+   'djvu-rs in WebKitGTK: the file opens, the text layer, a page drawn: %s' % ({k: v for k, v in dj.items() if k != 'text'} if isinstance(dj, dict) else dj))
 ok(wait_key('ext', 10) and results['ext'] is True, 'ttwOpenExternal resolves: %s' % results.get('ext'))
 ok(wait_key('file', 10) and 'only http, https and mailto' in str(results['file']), 'ttwOpenExternal refuses file: addresses: %s' % results.get('file'))
 ok(wait_key('stayed', 15) and results['stayed'] == 'http://127.0.0.1:%d/' % PORT, 'navigation to another site does not leave the page: %s' % results.get('stayed'))

@@ -3,7 +3,7 @@
 A free, open-source **offline translator** that runs a local language model on your own computer — no cloud, no
 account, no telemetry. It shows several translation variants in different styles, edits text in the same language,
 follows your own glossary, answers questions about a translation — also by voice — takes dictation, reads texts aloud
-and translates documents page by page — pictures and scans, PDFs, Word and LibreOffice files.
+and translates documents page by page — pictures and scans, PDFs, DjVu, Word and LibreOffice files.
 
 > **Version 1.4** for **Windows, Linux, macOS and Android** — [download](#download). The interface is in English,
 > Russian, German, Spanish and Chinese; the program has its full guide (Help) in each of them.
@@ -18,7 +18,8 @@ and translates documents page by page — pictures and scans, PDFs, Word and Lib
   (.docx, .odt) or a text file — each page shows its text and the translation side by side; save the translation as
   .txt. Scans and photos are read by the Gemma 4 model itself (with its picture file, about 0.56 GB, downloaded on
   first use); PDFs with text open at once with the built-in PDF.js; formulas of Word and LibreOffice files become
-  LaTeX and stay out of the translation.
+  LaTeX and stay out of the translation. Since 1.5 — DjVu files too (scanned books and papers: the text layer, where
+  there is one, is taken at once; the other pages are read by the model).
 - **Dictation and voice conversation** (1.4): 🎤 next to the text field — speak, and the text appears in the field
   (translated at once if the languages differ); 🎤 in “Ask the model” — ask by voice, and the model answers aloud,
   sentence by sentence while it is still writing; speech recordings (MP3, WAV, M4A, OGG — a voice message, for
@@ -282,6 +283,8 @@ Third-party components:
   confirmation; your own `.gguf` files work too.
 - [PDF.js](https://github.com/mozilla/pdf.js) 6.5.438 (Mozilla, Apache 2.0) with its decoders — JBIG2 of PDFium
   (BSD-3-Clause), OpenJPEG (BSD-2-Clause), qcms (MIT) — opens PDF files in the window (`ui/pdfjs`).
+- [djvu-rs](https://github.com/matyushkin/djvu-rs) 0.46.0 (MIT; the Rust crates inside — MIT, one also under the
+  Unicode licence v3) — opens DjVu files in the window (`ui/djvu`, WebAssembly).
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0, with espeak-ng inside, GPL-3.0), the Supertonic 3
   voice (OpenRAIL-M) and Piper voices (the licence of each voice is shown in the program; some are for non-commercial
   use) — downloaded on demand from the sherpa-onnx releases.

@@ -217,11 +217,12 @@ func TestVisionRoutes(t *testing.T) {
 	}
 }
 
-// The PDF.js modules and decoders get their content types (module scripts are refused otherwise); a page of a scan
-// fits into a request to the engine.
+// The PDF.js and djvu-rs modules and decoders get their content types (module scripts are refused otherwise); a page
+// of a scan fits into a request to the engine.
 func TestStaticTypes(t *testing.T) {
 	for name, want := range map[string]string{
 		"pdfjs/pdf.min.mjs": "text/javascript; charset=utf-8", "pdfjs/wasm/jbig2.wasm": "application/wasm",
+		"djvu/djvu_rs.js": "text/javascript; charset=utf-8", "djvu/simd128/djvu_rs_bg.wasm": "application/wasm",
 		"tests.txt": "text/plain; charset=utf-8", "pdfjs/README.md": "", "index.html": "",
 	} {
 		if got := staticType(name); got != want {

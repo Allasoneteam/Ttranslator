@@ -40,6 +40,11 @@ Source: https://github.com/Allasoneteam/Ttranslator (the tag of this release).
    compiled to WebAssembly: JBIG2 from PDFium (BSD-3-Clause), OpenJPEG (BSD-2-Clause) and qcms (MIT); their
    licences are below.
 
+8. djvu-rs 0.46.0 — opens DjVu files in the window (inside the launcher, with the page)
+   MIT licence, Lev Matyushkin (the text below). The npm package djvu-rs 0.46.0 (WebAssembly), source:
+   https://github.com/matyushkin/djvu-rs. The Rust crates compiled into it (MIT; unicode-ident — also the Unicode
+   licence v3) and their licence texts are below.
+
 Not in the APK: the models (Gemma 4: Google, Apache 2.0) with their picture files (mmproj of ggml-org) and the voices
 (Supertonic 3, Piper; packed by sherpa-onnx) are downloaded when you choose them, each with its own licence (shown in
 the menu of models).

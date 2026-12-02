@@ -9,10 +9,10 @@ It runs a local language model on your own computer — no cloud, no account, no
 telemetry — and shows several translation variants in different styles, edits
 text in the same language, follows your own glossary, answers questions about
 a translation, reads texts aloud and translates documents page by page:
-pictures and scans, PDFs, Word and LibreOffice files. A processor is enough
-(no graphics card is needed), with 8 GB of memory and 4–9 GB of disk space for
-a model. It runs on Windows 10/11, Linux, macOS 13.3 or newer and Android 9 or
-newer (phones and tablets).
+pictures and scans, PDFs, DjVu, Word and LibreOffice files. A processor is
+enough (no graphics card is needed), with 8 GB of memory and 4–9 GB of disk
+space for a model. It runs on Windows 10/11, Linux, macOS 13.3 or newer and
+Android 9 or newer (phones and tablets).
 
 The interface is in English, Russian, German, Spanish and Chinese. This file
 has the installation and the first start in these five languages and then the
@@ -1344,7 +1344,7 @@ TTRANSLATOR — локальный переводчик, версия 1.4
 Показывает несколько вариантов перевода, правит текст на том же языке,
 учитывает ваш словарь терминов, отвечает на вопросы в окне «Спросить
 модель», читает тексты вслух и переводит документы — картинки и сканы, PDF,
-файлы Word и LibreOffice (с версии 1.3). Работает на процессоре, без
+DjVu, файлы Word и LibreOffice (с версии 1.3). Работает на процессоре, без
 видеокарты; текст никуда не отправляется. Модели запускает движок llama.cpp,
 голоса для чтения вслух — программа sherpa-onnx. Системы: Windows 10/11,
 Linux, macOS 13.3 и новее (с версии 1.1) и Android 9 и новее — телефоны и
@@ -1730,6 +1730,11 @@ Android/data/io.github.allasoneteam.ttranslator/files (раздел 2, «Android
   берётся как есть, без модели; распознаются только страницы без текста
   (сканы). PDF открывает библиотека PDF.js (Mozilla) прямо в окне, без
   интернета.
+- DjVu (сканы книг и статей): страницы со слоем текста (его оставляет
+  программа, которая распознала скан) открываются сразу, без модели;
+  остальные — картинками, их распознаёт модель. DjVu открывает библиотека
+  djvu-rs прямо в окне, без интернета. Книгу, разделённую на несколько
+  файлов, открыть нельзя — нужен один файл DjVu со всеми страницами.
 - Документы Word и LibreOffice (.docx, .odt): текст по абзацам, таблицы —
   строка за строкой (ячейки через «|»), списки — с номерами, сноски — в
   конце текста («[1] …»), формулы — в LaTeX между знаками $ (перевод их не
@@ -2287,4 +2292,5 @@ github.com/Allasoneteam/Ttranslator). Лицензия — MIT (файл
 LICENSE.txt), правообладатели — Allasoneteam and Ttranslator authors; окно
 приложения использует библиотеку webview (MIT) и в Windows — Microsoft Edge
 WebView2; файлы PDF открывает библиотека PDF.js (Mozilla, Apache 2.0; папка
-ui\pdfjs). Лицензии всех сторонних программ — в THIRD-PARTY.txt.
+ui\pdfjs), файлы DjVu — библиотека djvu-rs (MIT; папка ui\djvu). Лицензии
+всех сторонних программ — в THIRD-PARTY.txt.

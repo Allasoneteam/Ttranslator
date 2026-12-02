@@ -65,7 +65,7 @@ run() {              # name command...
 
 say "launcher: vet, unit tests, Linux build; the macOS launcher (Intel, Apple Silicon) vets and builds"
 rm -rf "$SRC/launcher/ui_fallback"; mkdir -p "$SRC/launcher/ui_fallback"
-cp "$UI/index.html" "$UI/tests.txt" "$SRC/launcher/ui_fallback/" && cp -R "$UI/pdfjs" "$SRC/launcher/ui_fallback/"
+cp "$UI/index.html" "$UI/tests.txt" "$SRC/launcher/ui_fallback/" && cp -R "$UI/pdfjs" "$UI/djvu" "$SRC/launcher/ui_fallback/"
 (cd "$SRC/launcher" && go vet ./... && GOOS=windows go vet ./... && GOOS=darwin GOARCH=amd64 go vet ./... \
    && GOOS=darwin GOARCH=arm64 go vet ./... && go test ./... \
    && CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -o /dev/null . \
