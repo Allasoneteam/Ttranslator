@@ -867,7 +867,7 @@ const UI_LANG = UI_LANGS[document.documentElement.lang] ? document.documentEleme
 const LOCALE = LOCALES[UI_LANG];
 // Кавычки языка интерфейса (для названий в тексте)
 const QUOTES = { ru: ['«', '»'], en: ['“', '”'], de: ['„', '“'], es: ['«', '»'], zh: ['“', '”'] }[UI_LANG];
-const APP_VERSION = '1.4';   // версия интерфейса — та же, что appVersion в source/launcher/main.go
+const APP_VERSION = '1.5';   // версия интерфейса — та же, что appVersion в source/launcher/main.go
 
 const I18N_COL = { en: 0, de: 1, es: 2, zh: 3 };   // столбец перевода в I18N
 
@@ -1504,36 +1504,46 @@ const ABOUT = {
 
 // «Что нового» в окне приветствия — главное в этой версии, на пяти языках.
 const WHATS_NEW = {
-  version: '1.4',
+  version: '1.5',
   ru: [
-    'Диктовка: 🎤 у поля текста — нажмите и говорите (до 30 секунд), нажмите ещё раз, и текст появится в поле. Если язык текста и язык перевода разные, перевод начинается сразу; если одинаковые, текст просто встаёт в поле. Речь слушает сама модель Gemma 4 — с тем же файлом, что и для картинок.',
-    'Разговор с моделью голосом: 🎤 в «Спросить модель» — нажмите и спросите (до 30 секунд), нажмите ещё раз — модель расшифрует вопрос и ответит вслух, по предложениям, пока пишет дальше. Язык разговора — в заголовке окна; длина ответа и температура — как в «Настройках»; переписка остаётся в окне, «Обновить» стирает всё. Модуль речи можно загрузить заранее в меню кнопки ⏏ — тогда 🎤 начинает разговор сразу.',
-    'Записи речи: кнопка «Файл» открывает и запись (MP3, WAV, M4A, OGG — например, голосовое сообщение). Она делится по паузам на части до 30 секунд, каждая распознаётся и переводится; ▶ у части — послушать её.',
-    '«Тест речи» в окне «Тест»: наши голоса читают фразы на всех языках, модель их распознаёт — видно, насколько точно и быстро она слушает на вашем компьютере или телефоне. «Тест разговора» проверяет микрофон и динамик вместе: слышит ли программа сама себя и сколько ждать ответа модели голосом.',
+    'Документы: «Сохранить» пишет и .docx (Word), и .odt (LibreOffice) — формат выбирается стрелкой ▾ рядом с кнопкой. С галочкой «с оригиналом» — таблица в две колонки: слева текст страницы, справа перевод, абзац к абзацу.',
+    '«Распознать и перевести всё» делает всё сразу, страница за страницей: модель распознаёт страницу-скан и тут же переводит её. На телефоне экран в это время не гаснет.',
+    'Картинки внутри документов Word и LibreOffice (например, вставленные сканы) — отдельными страницами сразу после своей; их текст распознаёт модель.',
+    'DjVu: кнопка «Файл» открывает и DjVu — сканы книг и статей. Страницы со слоем текста открываются сразу, без модели, остальные распознаёт модель.',
+    'Текст длиннее 1000 знаков: вместо ошибки — кнопка «Перевести как документ». А галочка «Не ограничивать длину текста» в «Настройках» снимает ограничение совсем.',
+    'История переводов — по желанию (по умолчанию её нет): «Вести историю переводов» в «Настройках» или в этом окне. Последние 300 переводов и документов: поиск, повтор одним нажатием, удаление записи и «Стереть всё».',
   ],
   en: [
-    'Dictation: 🎤 next to the text field — click and speak (up to 30 seconds), click again, and the text appears in the field. If the language of the text and the language of the translation differ, the translation starts at once; if they are the same, the text just goes into the field. The Gemma 4 model itself listens to the speech, with the same file as for pictures.',
-    'A voice conversation with the model: 🎤 in “Ask the model” — click and ask (up to 30 seconds), click again — the model transcribes the question and answers aloud, sentence by sentence while it is still writing. The language of the conversation is in the window header; the answer length and temperature are as in “Settings”; the chat stays in the window, “Reset” erases everything. The speech module can be loaded in advance from the ⏏ button menu — then 🎤 starts the conversation at once.',
-    'Speech recordings: the “File” button also opens a recording (MP3, WAV, M4A, OGG — a voice message, for example). It is divided at the pauses into parts of up to 30 seconds, each part is recognized and translated; ▶ next to a part plays it.',
-    'The “Speech test” in the “Test” window: our voices read phrases in all the languages and the model recognizes them — you see how accurately and how fast it listens on your computer or phone. The “Conversation test” checks the microphone and the speakers together: does the program hear itself, and how long do you wait for the model’s spoken answer.',
+    'Documents: “Save” also writes .docx (Word) and .odt (LibreOffice) — choose the format with the arrow ▾ next to the button. With “with the original” ticked, the file has a table in two columns: the text of the page on the left, the translation on the right, paragraph by paragraph.',
+    '“Recognize and translate all” does everything at once, page by page: the model recognizes a scanned page and translates it right away. On a phone the screen stays on meanwhile.',
+    'Pictures inside Word and LibreOffice documents (inserted scans, for example) become pages of their own right after theirs; the model recognizes their text.',
+    'DjVu: the “File” button also opens DjVu files — scanned books and papers. Pages with a text layer open at once, without the model; the model recognizes the others.',
+    'A text longer than 1000 characters: instead of an error, the button “Translate as a document”. The “Do not limit the length of the text” box in “Settings” removes the limit altogether.',
+    'A history of translations, if you wish (off by default): “Keep a history of translations” in “Settings” or in this window. The last 300 translations and documents: search, repeat with one click, delete an entry or “Erase all”.',
   ],
   de: [
-    'Diktieren: 🎤 neben dem Textfeld – klicken und sprechen (bis zu 30 Sekunden), noch einmal klicken, und der Text erscheint im Feld. Sind die Sprache des Textes und die der Übersetzung verschieden, beginnt die Übersetzung sofort; sind sie gleich, kommt der Text nur ins Feld. Die Sprache hört das Modell Gemma 4 selbst – mit derselben Datei wie für Bilder.',
-    'Gespräch mit dem Modell per Stimme: 🎤 in „Modell fragen“ – klicken und fragen (bis zu 30 Sekunden), noch einmal klicken – das Modell schreibt die Frage auf und antwortet laut, Satz für Satz, während es weiterschreibt. Die Sprache des Gesprächs steht in der Kopfzeile des Fensters; Länge der Antwort und Temperatur – wie in den „Einstellungen“; der Chat bleibt im Fenster, „Neu beginnen“ löscht alles. Das Sprachmodul lässt sich vorab im Menü der Schaltfläche ⏏ laden – dann beginnt 🎤 das Gespräch sofort.',
-    'Sprachaufnahmen: Die Schaltfläche „Datei“ öffnet auch eine Aufnahme (MP3, WAV, M4A, OGG – zum Beispiel eine Sprachnachricht). Sie wird an den Pausen in Teile von bis zu 30 Sekunden geteilt, jeder Teil wird erkannt und übersetzt; ▶ neben einem Teil spielt ihn ab.',
-    'Der „Sprachtest“ im Fenster „Test“: Unsere Stimmen lesen Sätze in allen Sprachen vor, das Modell erkennt sie – so sehen Sie, wie genau und wie schnell es auf Ihrem Computer oder Telefon zuhört. Der „Gesprächstest“ prüft Mikrofon und Lautsprecher zusammen: Hört sich das Programm selbst, und wie lange wartet man auf die gesprochene Antwort des Modells?',
+    'Dokumente: „Speichern“ schreibt auch .docx (Word) und .odt (LibreOffice) – das Format wählen Sie mit dem Pfeil ▾ neben der Schaltfläche. Mit dem Häkchen „mit Original“ enthält die Datei eine Tabelle in zwei Spalten: links der Text der Seite, rechts die Übersetzung, Absatz für Absatz.',
+    '„Alles erkennen und übersetzen“ erledigt alles auf einmal, Seite für Seite: Das Modell erkennt eine gescannte Seite und übersetzt sie sofort. Auf dem Telefon bleibt der Bildschirm dabei an.',
+    'Bilder in Word- und LibreOffice-Dokumenten (etwa eingefügte Scans) werden eigene Seiten direkt nach ihrer Seite; ihren Text erkennt das Modell.',
+    'DjVu: Die Schaltfläche „Datei“ öffnet auch DjVu-Dateien – gescannte Bücher und Artikel. Seiten mit Textebene öffnen sich sofort, ohne Modell; die übrigen erkennt das Modell.',
+    'Ein Text mit mehr als 1000 Zeichen: statt eines Fehlers die Schaltfläche „Als Dokument übersetzen“. Das Häkchen „Textlänge nicht begrenzen“ in den „Einstellungen“ hebt die Grenze ganz auf.',
+    'Ein Übersetzungsverlauf, wenn Sie möchten (anfangs aus): „Übersetzungsverlauf führen“ in den „Einstellungen“ oder in diesem Fenster. Die letzten 300 Übersetzungen und Dokumente: Suche, Wiederholen mit einem Klick, einen Eintrag löschen oder „Alles löschen“.',
   ],
   es: [
-    'Dictado: 🎤 junto al campo de texto: pulse y hable (hasta 30 segundos), pulse otra vez y el texto aparecerá en el campo. Si el idioma del texto y el de la traducción son distintos, la traducción empieza enseguida; si son el mismo, el texto solo se coloca en el campo. La voz la escucha el propio modelo Gemma 4, con el mismo archivo que para las imágenes.',
-    'Conversación de viva voz con el modelo: 🎤 en «Preguntar al modelo»: pulse y pregunte (hasta 30 segundos), pulse otra vez: el modelo transcribe la pregunta y responde en voz alta, frase a frase mientras sigue escribiendo. El idioma de la conversación está en la cabecera de la ventana; la longitud de la respuesta y la temperatura son las de «Ajustes»; la conversación queda en la ventana y «Reiniciar» lo borra todo. El módulo de voz puede cargarse de antemano desde el menú del botón ⏏; así 🎤 empieza la conversación al instante.',
-    'Grabaciones de voz: el botón «Archivo» abre también una grabación (MP3, WAV, M4A, OGG; por ejemplo, un mensaje de voz). Se divide en las pausas en partes de hasta 30 segundos, y cada parte se reconoce y se traduce; ▶ junto a una parte la reproduce.',
-    'La «Prueba de voz» en la ventana «Prueba»: nuestras voces leen frases en todos los idiomas y el modelo las reconoce; así se ve con qué precisión y rapidez escucha en su ordenador o teléfono. La «Prueba de conversación» comprueba juntos el micrófono y los altavoces: si el programa se oye a sí mismo y cuánto hay que esperar la respuesta hablada del modelo.',
+    'Documentos: «Guardar» también escribe .docx (Word) y .odt (LibreOffice); el formato se elige con la flecha ▾ junto al botón. Con la casilla «con el original» marcada, el archivo lleva una tabla de dos columnas: a la izquierda el texto de la página, a la derecha la traducción, párrafo a párrafo.',
+    '«Reconocer y traducir todo» lo hace todo de una vez, página a página: el modelo reconoce una página escaneada y la traduce enseguida. En el teléfono, la pantalla no se apaga mientras tanto.',
+    'Las imágenes dentro de documentos de Word y LibreOffice (por ejemplo, escaneos insertados) se convierten en páginas propias justo después de la suya; su texto lo reconoce el modelo.',
+    'DjVu: el botón «Archivo» abre también archivos DjVu (libros y artículos escaneados). Las páginas con capa de texto se abren al instante, sin el modelo; las demás las reconoce el modelo.',
+    'Un texto de más de 1000 caracteres: en lugar de un error, el botón «Traducir como documento». La casilla «No limitar la longitud del texto» en «Ajustes» quita el límite por completo.',
+    'Un historial de traducciones, si lo desea (desactivado de inicio): «Guardar un historial de traducciones» en «Ajustes» o en esta ventana. Las últimas 300 traducciones y documentos: búsqueda, repetir con un clic, borrar una entrada o «Borrar todo».',
   ],
   zh: [
-    '听写：文本框旁边的 🎤——点击后说话（最长 30 秒），再点一次，文字就会出现在文本框中。如果文本语言和译文语言不同，会立即开始翻译；如果相同，文字只放进文本框。语音由 Gemma 4 模型本身聆听，使用与图片相同的文件。',
-    '与模型语音对话：“询问模型”中的 🎤——点击后提问（最长 30 秒），再点一次——模型转写问题并朗读回答，一边写一边逐句朗读。对话语言在窗口标题栏中；回答长度和温度与“设置”中相同；对话保留在窗口中，“重置”清除全部内容。可以在 ⏏ 按钮的菜单中预先加载语音模块——这样 🎤 会立即开始对话。',
-    '语音录音：“文件”按钮也可以打开录音（MP3、WAV、M4A、OGG，例如语音消息）。录音按停顿分成最长 30 秒的片段，每段都会识别并翻译；片段旁的 ▶ 可以播放。',
-    '“测试”窗口中的“语音测试”：我们的语音用所有语言朗读句子，由模型识别——可以看到它在您的电脑或手机上听得有多准、多快。“对话测试”同时检查麦克风和扬声器：程序能否听到自己，以及要等多久才能听到模型的语音回答。',
+    '文档：“保存”现在也能写成 .docx（Word）和 .odt（LibreOffice）——用按钮旁的箭头 ▾ 选择格式。勾选“包含原文”时，文件中是两栏表格：左边是页面文字，右边是译文，逐段对应。',
+    '“全部识别并翻译”一次完成全部工作，逐页进行：模型识别一页扫描件后立即翻译。在手机上，这期间屏幕不会熄灭。',
+    'Word 和 LibreOffice 文档中的图片（例如插入的扫描件）作为单独页面紧跟在所在页之后，其中的文字由模型识别。',
+    'DjVu：“文件”按钮也能打开 DjVu 文件（扫描的书籍和文章）。带文字层的页面立即打开，无需模型；其余页面由模型识别。',
+    '超过 1000 个字符的文本：不再报错，而是显示“作为文档翻译”按钮。在“设置”中勾选“不限制文本长度”可完全取消限制。',
+    '翻译历史（可选，默认关闭）：在“设置”或此窗口中勾选“保留翻译历史”。最近 300 条翻译和文档：可搜索、一键重复、删除单条或“全部清除”。',
   ],
 };
 
