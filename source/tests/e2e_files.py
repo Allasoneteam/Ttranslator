@@ -5,16 +5,20 @@
 #     from, where to, which file) — then the engine restarts with it (here a stand-in: TDOC_TEST_VISION, the engine is
 #     not given the file) and the page goes to the model as a JPEG with the transcription request (temperature 0);
 #   - «Перевести»: by paragraphs (two parts for a long page), the same translation request as the main window;
-#     a changed text makes the translation out of date; «Сохранить .txt» (with the original);
+#     a changed text makes the translation out of date; «Сохранить .txt» (with the original); a long paragraph
+#     translated in parts stays one paragraph (1.5);
 #   - a PDF of two pages: the text page is read by PDF.js (no model), the scan page by the model; small pictures of
 #     the pages; a PDF made of a photo; a text file in UTF-8 and one in Windows-1251; a picture pasted (Ctrl+V) and a
 #     file dropped into the window;
 #   - «Стоп» while the real engine translates; the model menu shows the picture file (✓ while in use); deleting it —
 #     the engine restarts without it, and «Распознать» asks again;
 #   - the second test model has a broken picture file that the real engine is given: it cannot load it and stops —
-#     the launcher starts it again without the file, the window says so (with the engine's words) and translates.
+#     the launcher starts it again without the file, the window says so (with the engine's words) and translates;
+#   - 1.5: «Распознать и перевести всё» — page by page, recognized and then translated at once;
+#   - 1.5: «Сохранить» with the format menu ▾ (.docx, .odt, .txt; the choice is remembered): the launcher writes .docx
+#     and .odt (/api/docexport) — with the original a table in two columns, paragraph by paragraph.
 # Usage: e2e_files.py <work> <ui_url> <root>   (the launcher runs with TDOC_TEST_VISION, see run_all.sh)
-import sys, json, os, io, re, time, base64, hashlib, struct, zlib, urllib.request
+import sys, json, os, io, re, time, base64, hashlib, struct, zlib, zipfile, urllib.request
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw
 W, URL, ROOT = sys.argv[1], sys.argv[2].rstrip('/'), sys.argv[3]
@@ -226,14 +230,22 @@ with sync_playwright() as pw:
     ok('{F1}' in tr[-1]['messages'][0]['content'] and '$E = mc^2$' not in tr[-1]['messages'][0]['content'], 'the formula goes to the model as a mark')
     tgt = page.inner_text('.doc-page .doc-tgt')
     ok(tgt.count('EN[') == nchunks and '\n\n' in tgt and 'переведено за' in page.inner_text('.doc-page .doc-meta'), 'the translation: all parts, joined; meta')
+    parts = page.evaluate("docChunkParts(DOC.pages[0].src).map(c => c.cont)")
+    ok(parts == [False, False, True, False] and tgt.count('\n\n') == 2,
+       '1.5: the long second paragraph went in two parts and stays one paragraph of the translation: %s, %d breaks' % (parts, tgt.count('\n\n')))
     ok(page.locator('.doc-page').nth(0).locator('.doc-tools').nth(1).locator('button.speak').get_attribute('data-lang') == 'en'
        and page.locator('.doc-page').nth(0).locator('.doc-tools').nth(0).locator('button.speak').get_attribute('data-lang') == 'ru',
        '🔊 under the translation — English, under the text — still Russian')
     page.fill('.doc-page .doc-src', page.input_value('.doc-page .doc-src') + ' Ещё.')
     ok('перевод устарел' in page.inner_text('.doc-page .doc-meta'), 'an edit: the translation is out of date')
     page.check('#docWithSrc')
+    ok(page.inner_text('#docSaveBtn') == 'Сохранить .docx', '1.5: «Сохранить .docx» at first')
+    page.click('#docSaveMore')
+    page.wait_for_selector('#popMenu:not([hidden])')
+    items = page.eval_on_selector_all('#popMenu .mi > span:first-child', 'es => es.map(e => e.textContent)')
+    ok(items == ['Сохранить .docx', 'Сохранить .odt', 'Сохранить .txt'], 'the format menu ▾: %s' % items)
     with page.expect_download() as dl:
-        page.click('#docSaveBtn')
+        page.locator('#popMenu .mi', has_text='Сохранить .txt').click()
     d = dl.value
     data = open(d.path(), 'rb').read().decode('utf-8-sig')
     ok(d.suggested_filename == 'scan (английский).txt' and data.startswith('Отсканированная страница') and 'EN[' in data and '\r\n' in data,
@@ -301,6 +313,29 @@ with sync_playwright() as pw:
         try: r.abort()
         except Exception: pass
     hold['routes'].clear()
+    # 1.5: «Распознать и перевести всё» — the page is recognized and then translated at once; the screen stays on
+    # (Android: ttwKeepScreenOn); the status line shows the page and the total time; at the end the save button lights up
+    page.evaluate("() => { window.__awake = []; window.ttwKeepScreenOn = (on) => window.__awake.push(on); }")
+    ok(page.is_visible('#docAllBtn') and page.is_visible('#docReadBtn'), '«Распознать и перевести всё» is there for a document with a picture page')
+    hold['img'] = True; calls.clear()
+    page.click('#docAllBtn')
+    ok(wait(lambda: hold['routes'], 10), '«Распознать и перевести всё»: the picture request is under way')
+    page.wait_for_timeout(1300)
+    st = page.inner_text('#docStatus')
+    ok(re.fullmatch(r'Распознаю: страница 1 из 1 · 0:0[1-9]', st) and page.is_visible('#docStopBtn') and page.is_hidden('#docAllBtn'),
+       'the status line: what, which page, the total time: ' + st)
+    hold['img'] = False
+    for r in hold['routes']:
+        r.fulfill(status=200, headers={'Content-Type': 'text/event-stream'}, body=sse(OCR))
+    hold['routes'].clear()
+    ok(wait(lambda: page.inner_text('.doc-page .doc-tgt').startswith('EN['), 30), 'then the page is translated at once')
+    page.wait_for_selector('#docTransBtn:not([hidden])')
+    kinds = ['img' if isinstance(c['messages'][0]['content'], list) else 'text' for c in calls]
+    ok(len(kinds) >= 2 and kinds[0] == 'img' and set(kinds[1:]) == {'text'}, 'the picture first, then its translation: %s' % kinds)
+    ok('done' in (page.get_attribute('#docSaveBtn', 'class') or '') and page.is_hidden('#docAllBtn') and page.inner_text('#docStatus') == ''
+       and page.evaluate('() => window.__awake') == [True, False],
+       'at the end: the save button lights up, nothing left to do, the status line is empty; the screen was kept on and let go')
+    page.evaluate("() => { delete window.ttwKeepScreenOn; }")
     page.set_input_files('#fileInput', txt8)
     page.wait_for_function("(() => { const e = document.querySelector('.doc-page .doc-src'); return document.querySelector('#docName').textContent === 'заметка.txt' && !!e && !!e.value; })()")
     ok(page.input_value('.doc-page .doc-src') == 'Первый абзац текстового файла. Он продолжается на второй строке.\n\nВторой абзац.'
@@ -322,6 +357,40 @@ with sync_playwright() as pw:
     ok(wait(lambda: page.inner_text('.doc-page .doc-tgt').startswith('EN[')), 'a DOCX page is translated')
     tr = [c for c in calls if isinstance(c['messages'][0]['content'], str)]
     ok(tr and '{F1}' in tr[0]['messages'][0]['content'] and '${m}^{2}$' not in tr[0]['messages'][0]['content'], 'the formula of the DOCX goes to the model as a mark')
+    # ================= 1.5: «Сохранить» .docx and .odt (written by the launcher)
+    ok(page.inner_text('#docSaveBtn') == 'Сохранить .txt' and page.evaluate("store.get('docSaveFormat')") == 'txt', 'the last format is remembered: .txt')
+    page.check('#docWithSrc')
+    page.click('#docSaveMore')
+    with page.expect_download() as dl:
+        page.locator('#popMenu .mi', has_text='Сохранить .docx').click()
+    z = zipfile.ZipFile(dl.value.path())
+    dx = z.read('word/document.xml').decode()
+    cells = re.findall(r'<w:tc>.*?</w:tc>', dx)
+    ok(dl.value.suggested_filename == 'статья (английский).docx' and page.inner_text('#docSaveBtn') == 'Сохранить .docx'
+       and dx.count('<w:tbl>') == 2 and 'Оригинал · русский' in dx and 'Перевод · английский' in dx and '>Страница 1<' in dx and '>Страница 2<' in dx
+       and '${m}^{2}$' in dx and 'EN[' in dx and 'Вторая страница статьи.' in dx and len(cells) % 2 == 0 and len(cells) >= 6,
+       'saved .docx with the original: %s; a table per page, the header with the languages, %d cells' % (dl.value.suggested_filename, len(cells)))
+    page.uncheck('#docWithSrc')
+    page.click('#docSaveMore')
+    with page.expect_download() as dl:
+        page.locator('#popMenu .mi', has_text='Сохранить .odt').click()
+    z = zipfile.ZipFile(dl.value.path())
+    content = z.read('content.xml').decode()
+    ok(dl.value.suggested_filename == 'статья (английский).odt' and z.namelist()[0] == 'mimetype' and z.read('mimetype') == b'application/vnd.oasis.opendocument.text'
+       and 'EN[' in content and '<table:table ' not in content and '>Страница 1<' in content and 'Страница 2' not in content and '1. Первый пункт' not in content
+       and page.evaluate("store.get('docSaveFormat')") == 'odt',
+       'saved .odt without the original: only the translated page, no table; .odt is remembered: %s' % dl.value.suggested_filename)
+    rows = page.evaluate('''() => {
+      const p = { src: 'A1.\\n\\nA2.', tgt: 'B1.\\n\\nB2.', tgtChunks: ['B1.\\n\\nB2.'] }; p.tgtFor = p.src;
+      const joined = Object.assign({}, p, { tgt: 'B1 и B2.', tgtChunks: ['B1 и B2.'] });
+      const stale = Object.assign({}, p, { src: p.src + ' Ещё.' });
+      const parts = [{ text: 'x', cont: false }, { text: 'y', cont: true }, { text: 'z', cont: false }];
+      return [docExportRows(p), docExportRows(joined), docExportRows(stale), docJoinParts(parts, ['X', 'Y', 'Z'], 'en'), docJoinParts(parts, ['X', 'Y', 'Z'], 'ja')];
+    }''')
+    ok(rows[0] == [{'src': 'A1.', 'tgt': 'B1.'}, {'src': 'A2.', 'tgt': 'B2.'}] and rows[1] == [{'src': 'A1.\n\nA2.', 'tgt': 'B1 и B2.'}]
+       and rows[2] == [{'src': 'A1.\n\nA2. Ещё.', 'tgt': 'B1.\n\nB2.'}] and rows[3] == 'X Y\n\nZ' and rows[4] == 'XY\n\nZ',
+       'rows of the table: paragraph by paragraph; a part with other paragraphs — one row; a changed text — the page in one row; parts of a paragraph join: %s' % rows)
+    page.evaluate("store.set('docSaveFormat', 'txt'); renderDocSave()")
     page.set_input_files('#fileInput', odt)
     page.wait_for_function("document.querySelector('#docName').textContent === 'заметки.odt' && document.querySelectorAll('.doc-page .doc-src').length === 1", timeout=15000)
     ok(page.input_value('.doc-page .doc-src') == 'Заметки\n\nАбзац из LibreOffice.' and 'текст из ODT' in page.inner_text('.doc-page .doc-meta'), 'an ODT opens: ' + page.input_value('.doc-page .doc-src'))

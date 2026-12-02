@@ -18,8 +18,9 @@
 // The window shows only pages of the launcher: other addresses (links to GitHub, e-mail) open in the default
 // browser or mail program. For the page there are three functions (each returns a Promise):
 //   ttwOpenExternal(url)                        open an http(s) or mailto address outside the window
-//   ttwSaveFile(name, text, ext, title, label)  "Save as" dialog of the system, writes text (UTF-8) to the file;
-//                                               resolves to {path} or {cancelled: true}
+//   ttwSaveFile(name, text, ext, title, label[, enc])  "Save as" dialog of the system, writes text (UTF-8) to the
+//                                               file — or, with enc "base64" (version 2, 1.5), the bytes the text
+//                                               encodes (.docx, .odt); resolves to {path} or {cancelled: true}
 //   ttwClose()                                  close the window (after «Выход»)
 // and window.TTW = { version } tells the page that it runs in this window.
 //
@@ -56,7 +57,7 @@
 
 namespace {
 
-const char *const kVersion = "1";
+const char *const kVersion = "2";   // 2 (1.5): ttwSaveFile writes binary files too (the 6th argument "base64")
 
 webview_t g_wv = nullptr;
 std::string g_origin;   // "http://127.0.0.1:PORT": the only site shown inside the window
@@ -159,6 +160,33 @@ std::vector<std::string> json_args(const std::string &s) {
     if (i < n && s[i] == ',') i++;
   }
   return out;
+}
+
+// base64 (1.5: .docx and .odt are bytes, the page passes them as base64 text); false — not base64.
+bool base64_decode(const std::string &s, std::string &out) {
+  out.clear();
+  out.reserve(s.size() / 4 * 3);
+  unsigned long acc = 0;
+  int bits = 0, pad = 0;
+  for (char c : s) {
+    int v;
+    if (c >= 'A' && c <= 'Z') v = c - 'A';
+    else if (c >= 'a' && c <= 'z') v = c - 'a' + 26;
+    else if (c >= '0' && c <= '9') v = c - '0' + 52;
+    else if (c == '+') v = 62;
+    else if (c == '/') v = 63;
+    else if (c == '=') { pad++; continue; }
+    else if (c == '\n' || c == '\r' || c == ' ') continue;
+    else return false;
+    if (pad) return false;   // data after the padding
+    acc = (acc << 6) | unsigned(v);
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out += char((acc >> bits) & 0xFF);
+    }
+  }
+  return pad <= 2;
 }
 
 std::string json_quote(const std::string &s) {
@@ -736,10 +764,20 @@ void save_file_later(webview_t w, void *arg) {
   for (auto &ch : name) {   // a plain file name
     if (ch == '/' || ch == '\\' || ch == ':' || ch == '*' || ch == '?' || ch == '"' || ch == '<' || ch == '>' || ch == '|') ch = '_';
   }
+  std::string data = a(1);
+  if (a(5) == "base64") {   // 1.5: a binary file (.docx, .odt)
+    std::string bytes;
+    if (!base64_decode(data, bytes)) {
+      webview_return(w, c->id.c_str(), 1, json_quote("not base64").c_str());
+      delete c;
+      return;
+    }
+    data.swap(bytes);
+  }
   std::string path = save_dialog(name, ext, a(3), a(4));
   if (path.empty()) {
     webview_return(w, c->id.c_str(), 0, "{\"cancelled\":true}");
-  } else if (write_file(path, a(1))) {
+  } else if (write_file(path, data)) {
     webview_return(w, c->id.c_str(), 0, ("{\"path\":" + json_quote(path) + "}").c_str());
   } else {
     webview_return(w, c->id.c_str(), 1, json_quote("cannot write " + path).c_str());

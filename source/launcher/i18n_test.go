@@ -207,6 +207,24 @@ func TestSettings(t *testing.T) {
 	if odd := a.loadConfig(); odd.ChatTemperature != 0.6 || odd.ChatAnswers != "normal" || odd.SpeechSpeed != 100 {
 		t.Errorf("odd values in config.json: %+v", odd)
 	}
+	// 1.5: no limit of 1000 characters and the history of translations — both off by default (the author's decisions
+	// of 02.12.2026), off in a config.json of an older version, kept when set
+	a.cfg = defaultConfig()
+	if _, body := call("GET", "/api/settings", ""); !strings.Contains(body, `"no_text_limit":false`) || !strings.Contains(body, `"history":false`) {
+		t.Errorf("1.5 defaults: %s", body)
+	}
+	if code, body := call("POST", "/api/settings", `{"no_text_limit":true,"history":true}`); code != 200 ||
+		!strings.Contains(body, `"no_text_limit":true`) || !strings.Contains(body, `"history":true`) {
+		t.Errorf("1.5 settings: %d %s", code, body)
+	}
+	b, _ = os.ReadFile(filepath.Join(a.root, "config.json"))
+	if err := json.Unmarshal(b, &saved); err != nil || !saved.NoTextLimit || !saved.History {
+		t.Errorf("config.json with the 1.5 settings: %s", b)
+	}
+	_ = os.WriteFile(filepath.Join(a.root, "config.json"), []byte(`{"active_model":"g4-e2b","ui_language":"ru"}`), 0o644)
+	if old := a.loadConfig(); old.NoTextLimit || old.History {
+		t.Errorf("config.json of 1.4: %+v", old)
+	}
 }
 
 // The download catalogue: the four Gemma 4 files chosen by the author, each pinned to a repository commit with

@@ -10,14 +10,23 @@ package main
 //   - Pages follow the pages of the file when it knows them: Word writes where its last layout broke the pages,
 //     LibreOffice — «soft page breaks»; a paragraph that a page break cuts stays whole on the earlier page.
 //   - Not shown in the file — not taken: deleted text of tracked changes, hidden text, field codes, comments.
-//     Headers and footers, pictures and generated tables of contents are left out too.
+//     Headers and footers and generated tables of contents are left out too.
+//   - Pictures (1.5, the author's decision of 24.11.2026: «отдельной страницей сразу после своей»): their bytes, type
+//     and size, and where they stand — the page and the number of its paragraphs before them; the window shows each
+//     as a page of its own after the window page with that paragraph. Small ones (icons, bullets, small formulas) are
+//     left out; what a browser cannot show (WMF, EMF, TIFF) is only counted.
 
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/binary"
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"image"
+	_ "image/gif" // the sizes of pictures in documents (image.DecodeConfig)
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"net/http"
 	"path"
@@ -40,7 +49,35 @@ type docTextResult struct {
 	Paged    bool     `json:"paged"`    // the pages are the pages of the file (else: all the text on one page)
 	Notes    int      `json:"notes"`    // footnotes and endnotes
 	Formulas int      `json:"formulas"` // formulas turned into LaTeX
+	// 1.5: the pictures in the text, in their order; pictures a browser cannot show (WMF, EMF, TIFF…)
+	Images  []docImage `json:"images"`
+	Unshown int        `json:"unshown"`
+	refs    []docImgRef
 }
+
+// docImage: a picture of the document. Page — the page it stands on (an index of Pages), Para — how many paragraphs of
+// that page come before it. Data — the file itself (base64 in JSON).
+type docImage struct {
+	Page   int    `json:"page"`
+	Para   int    `json:"para"`
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+	Data   []byte `json:"data"`
+}
+
+type docImgRef struct {
+	page, para int
+	file       string // the path in the zip
+}
+
+const (
+	maxDocImages      = 200
+	maxDocImagesBytes = 48 << 20
+	minImageSide      = 40        // pictures smaller than this, or …
+	minImageArea      = 150 * 150 // … with fewer pixels than this, are not pages of their own
+)
 
 func (a *App) docTextRoutes(mux *http.ServeMux) {
 	// The body — the file itself; ?name= — its name (for the extension).
@@ -93,10 +130,82 @@ func docText(name string, data []byte) (*docTextResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %v", tr("не удалось прочитать файл"), err)
 	}
-	if len(res.Pages) == 0 {
+	res.Images, res.Unshown = docImages(files, res.refs)
+	if strings.TrimSpace(strings.Join(res.Pages, "")) == "" && len(res.Images) == 0 {
 		return nil, errors.New(tr("в файле нет текста"))
 	}
+	if res.Images == nil {
+		res.Images = []docImage{}
+	}
 	return res, nil
+}
+
+// docImages: the pictures the text refers to — each file once, in the order of the text.
+func docImages(files map[string]*zip.File, refs []docImgRef) (imgs []docImage, unshown int) {
+	seen := map[string]bool{}
+	total := 0
+	for _, r := range refs {
+		if seen[r.file] {
+			continue
+		}
+		seen[r.file] = true
+		f := files[r.file]
+		if f == nil || f.UncompressedSize64 > maxDocPart {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			continue
+		}
+		data, err := io.ReadAll(io.LimitReader(rc, maxDocPart))
+		rc.Close()
+		if err != nil {
+			continue
+		}
+		typ, w, h := imageInfo(data)
+		switch {
+		case typ == "":
+			unshown++
+		case w < minImageSide || h < minImageSide || w*h < minImageArea:
+			// an icon, a bullet, a small formula
+		case len(imgs) >= maxDocImages || total+len(data) > maxDocImagesBytes:
+			unshown++
+		default:
+			total += len(data)
+			imgs = append(imgs, docImage{Page: r.page, Para: r.para, Name: path.Base(r.file), Type: typ, Width: w, Height: h, Data: data})
+		}
+	}
+	return imgs, unshown
+}
+
+// imageInfo: the type of a picture a browser shows, with its size in pixels; "" — another format (WMF, EMF, TIFF…).
+func imageInfo(b []byte) (string, int, int) {
+	le32 := func(at int) int { return int(int32(binary.LittleEndian.Uint32(b[at:]))) }
+	switch {
+	case bytes.HasPrefix(b, []byte("\x89PNG")), bytes.HasPrefix(b, []byte{0xFF, 0xD8, 0xFF}), bytes.HasPrefix(b, []byte("GIF8")):
+		c, format, err := image.DecodeConfig(bytes.NewReader(b))
+		if err != nil {
+			return "", 0, 0
+		}
+		return "image/" + format, c.Width, c.Height
+	case len(b) > 26 && bytes.HasPrefix(b, []byte("BM")):
+		h := le32(22)
+		if h < 0 {
+			h = -h
+		}
+		return "image/bmp", le32(18), h
+	case len(b) >= 30 && bytes.HasPrefix(b, []byte("RIFF")) && string(b[8:12]) == "WEBP":
+		switch string(b[12:16]) {
+		case "VP8X":
+			return "image/webp", 1 + int(b[24]) | int(b[25])<<8 | int(b[26])<<16, 1 + int(b[27]) | int(b[28])<<8 | int(b[29])<<16
+		case "VP8 ":
+			return "image/webp", int(binary.LittleEndian.Uint16(b[26:])) & 0x3fff, int(binary.LittleEndian.Uint16(b[28:])) & 0x3fff
+		case "VP8L":
+			v := binary.LittleEndian.Uint32(b[21:])
+			return "image/webp", int(v&0x3fff) + 1, int(v>>14&0x3fff) + 1
+		}
+	}
+	return "", 0, 0
 }
 
 // ------------------------------------------------------------------ XML as a tree
@@ -206,6 +315,17 @@ type docOut struct {
 	notes    []string
 	formulas int
 	paged    bool
+	imgs     []docImgRef
+	curImgs  int // pictures on the page being read: a page with only a picture is a page too
+}
+
+// image: a picture after the paragraphs read so far on this page.
+func (o *docOut) image(file string) {
+	if file == "" {
+		return
+	}
+	o.imgs = append(o.imgs, docImgRef{page: len(o.pages), para: len(o.cur), file: file})
+	o.curImgs++
 }
 
 func (o *docOut) emit(s string) {
@@ -221,11 +341,12 @@ func (o *docOut) emit(s string) {
 }
 
 func (o *docOut) pageBreak() {
-	if len(o.sinks) > 0 || len(o.cur) == 0 {
+	if len(o.sinks) > 0 || (len(o.cur) == 0 && o.curImgs == 0) {
 		return
 	}
 	o.pages = append(o.pages, o.cur)
 	o.cur = nil
+	o.curImgs = 0
 	o.paged = true
 }
 
@@ -239,7 +360,7 @@ func (o *docOut) collect(fn func()) []string {
 }
 
 func (o *docOut) result(kind string) *docTextResult {
-	if len(o.cur) > 0 {
+	if len(o.cur) > 0 || o.curImgs > 0 {
 		o.pages = append(o.pages, o.cur)
 		o.cur = nil
 	}
@@ -247,7 +368,7 @@ func (o *docOut) result(kind string) *docTextResult {
 		last := len(o.pages) - 1
 		o.pages[last] = append(o.pages[last], o.notes...)
 	}
-	res := &docTextResult{Kind: kind, Paged: o.paged && len(o.pages) > 1, Notes: len(o.notes), Formulas: o.formulas}
+	res := &docTextResult{Kind: kind, Paged: o.paged && len(o.pages) > 1, Notes: len(o.notes), Formulas: o.formulas, refs: o.imgs}
 	for _, p := range o.pages {
 		res.Pages = append(res.Pages, strings.Join(p, "\n\n"))
 	}
@@ -260,10 +381,11 @@ type para struct {
 	breakBefore, breakEnd bool     // a page break at its start, inside or at its end
 	after                 []string // paragraphs of text boxes in it
 	formulas, display     int
+	imgs                  []string // pictures in it (paths in the zip), 1.5
 }
 
 func (p *para) pageBreak() {
-	if strings.TrimSpace(p.b.String()) == "" {
+	if strings.TrimSpace(p.b.String()) == "" && len(p.imgs) == 0 { // a picture before the break is content too (1.5)
 		p.breakBefore = true
 	} else {
 		p.breakEnd = true
@@ -288,6 +410,9 @@ func (o *docOut) put(prefix string, p *para) {
 	}
 	for _, a := range p.after {
 		o.emit(a)
+	}
+	for _, f := range p.imgs {
+		o.image(f)
 	}
 	if p.breakEnd {
 		o.pageBreak()
@@ -410,6 +535,7 @@ type docxReader struct {
 	notes    map[string]map[string]*xnode
 	noteNo   map[string]int
 	inTable  int
+	rels     map[string]string // relationship id → a part (pictures: word/media/…)
 }
 
 func readDOCX(files map[string]*zip.File, main string) (*docTextResult, error) {
@@ -422,6 +548,27 @@ func readDOCX(files map[string]*zip.File, main string) (*docTextResult, error) {
 		count: map[string]*counters{}, started: map[string]bool{}, notes: map[string]map[string]*xnode{}, noteNo: map[string]int{}}
 	if n, _ := readPart(files, path.Join(dir, "numbering.xml")); n != nil {
 		d.numbering(n)
+	}
+	d.rels = map[string]string{}
+	if r, _ := readPart(files, path.Join(dir, "_rels", path.Base(main)+".rels")); r != nil {
+		var walk func(n *xnode)
+		walk = func(n *xnode) {
+			for _, k := range n.kids {
+				if k.name != "Relationship" {
+					walk(k)
+					continue
+				}
+				if t := k.get("Target"); k.get("TargetMode") != "External" && t != "" {
+					if strings.HasPrefix(t, "/") {
+						t = strings.TrimPrefix(t, "/")
+					} else {
+						t = path.Join(dir, t)
+					}
+					d.rels[k.get("Id")] = t
+				}
+			}
+		}
+		walk(r)
 	}
 	for _, kind := range []string{"footnote", "endnote"} {
 		d.notes[kind] = map[string]*xnode{}
@@ -680,15 +827,25 @@ func (d *docxReader) run(r *xnode, p *para) {
 	}
 }
 
-// boxes: text boxes in a drawing — their paragraphs go after the paragraph (the fallback copy is skipped).
+// boxes: text boxes in a drawing — their paragraphs go after the paragraph (the fallback copy is skipped); pictures —
+// a:blip (DrawingML) and v:imagedata (VML: older files, the picture of an OLE object such as an old formula).
 func (d *docxReader) boxes(n *xnode, p *para) {
 	for _, k := range n.kids {
 		if k.isText() || k.name == "Fallback" {
 			continue
 		}
-		if k.name == "txbxContent" {
+		switch k.name {
+		case "txbxContent":
 			p.after = append(p.after, d.out.collect(func() { d.blocks(k) })...)
 			continue
+		case "blip":
+			if f := d.rels[k.get("embed")]; f != "" {
+				p.imgs = append(p.imgs, f)
+			}
+		case "imagedata":
+			if f := d.rels[k.get("id")]; f != "" {
+				p.imgs = append(p.imgs, f)
+			}
 		}
 		d.boxes(k, p)
 	}
@@ -1286,10 +1443,16 @@ func (o *odtReader) inline(n *xnode, p *para) {
 	}
 }
 
-// frame: a text box (its paragraphs after the paragraph) or a formula object (MathML → LaTeX).
+// frame: a text box (its paragraphs after the paragraph), a formula object (MathML → LaTeX) or a picture (1.5; not the
+// picture that stands in for an object).
 func (o *odtReader) frame(f *xnode, p *para) {
+	object := f.child("object") != nil || f.child("object-ole") != nil
 	for _, k := range f.kids {
 		switch k.name {
+		case "image":
+			if href := strings.TrimPrefix(strings.TrimPrefix(k.get("href"), "./"), "/"); href != "" && !object && !strings.Contains(href, "://") {
+				p.imgs = append(p.imgs, href)
+			}
 		case "text-box":
 			p.after = append(p.after, o.out.collect(func() { o.blocks(k, "", 0) })...)
 		case "object":

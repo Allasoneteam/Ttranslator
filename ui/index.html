@@ -124,6 +124,8 @@ body[data-model="bye"] header.top > :not(.brand) { display: none; }
 #lessonMore:hover { color: var(--text); }
 #cleanNote button { border: none; padding: 0 2px; margin-left: 4px; color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; background: none; }
 #cleanNote button:hover { color: var(--text); }
+#formError button { border: none; padding: 0 2px; margin-left: 2px; color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; background: none; font: inherit; }
+#formError button:hover { color: var(--text); }
 /* Окошко «Учебный пример» (стрелка у кнопки): уровень, тема, действия */
 .lesson-opts { padding: 2px 6px 6px; display: grid; gap: 5px; }
 .lesson-opts .lo-label { font-size: .7857rem; color: var(--muted); margin-top: 2px; }
@@ -155,6 +157,11 @@ body.doc-open main.grid { grid-template-columns: 1fr; }
 body.doc-open .left { display: none; }
 .doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 40vw; }
 .doc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
+/* «Сохранить .docx» и ▾ рядом (1.5): формат файла выбирается в меню, последний выбранный запоминается */
+#docSaveBtn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+#docSaveBtn.done, #docSaveMore.done { animation: doc-done 1.2s ease-in-out 3; }
+@keyframes doc-done { 50% { background: var(--accent-bg); border-color: var(--accent); } }
+#docSaveMore { margin-left: -9px; padding-left: 4px; padding-right: 4px; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-color: transparent; }
 .doc-pages { display: flex; flex-direction: column; gap: 14px; }
 .doc-page { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
 .doc-page.working { border-color: var(--work); }
@@ -313,6 +320,12 @@ label.check input { width: 15px; height: 15px; margin: 0; accent-color: var(--ac
 .saved-tools { display: flex; align-items: center; gap: 10px; margin: -4px 0 6px; }
 .saved-tools input { flex: 1; max-width: 380px; padding: 5px 8px; font-size: .9286rem; }
 .saved-note { margin: 0 0 10px; overflow-wrap: anywhere; }
+/* «История» (1.5) */
+#historyClearBtn.confirm { color: var(--danger); background: var(--danger-bg); border-color: transparent; }
+.item .vars { margin-top: 6px; display: grid; gap: 4px; }
+.item .vars .var { white-space: pre-wrap; }
+.item .vars .var b { font-weight: 500; color: var(--muted); font-size: .8571rem; margin-right: 6px; }
+.item .src.more { cursor: pointer; }
 
 /* «Настройки», «Справка», «О программе» */
 .settings { display: flex; flex-direction: column; gap: 16px; max-width: 680px; }
@@ -358,6 +371,8 @@ table.res td.num { text-align: right; white-space: nowrap; font-variant-numeric:
 .panel.welcome { max-width: 600px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 .welcome h3 { font-size: 1rem; font-weight: 600; margin: 14px 0 4px; }
 .welcome ul { margin: 0 0 8px; padding-left: 20px; line-height: 1.5; }
+/* «Что нового» прокручивается внутри окна приветствия, если не помещается (1.5): окно целиком остаётся на экране */
+#welcomeNew { max-height: 42vh; overflow-y: auto; }
 .welcome-opts { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; margin-top: 8px; }
 .welcome-opts .set-label { width: 140px; }
 .welcome-opts label.check { white-space: normal; }
@@ -497,6 +512,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
     <button id="modelBtn" class="ghost" title="Выбрать модель"><span id="cpuIcon"></span><span class="name" id="modelName">Модель</span><span aria-hidden="true">▾</span></button>
     <button id="unloadBtn" class="icon" hidden></button>
     <button id="savedBtn" class="ghost"><span id="savedIcon"></span>Сохранённые <span id="savedCount" class="muted"></span></button>
+    <button id="historyBtn" class="ghost" hidden title="История переводов: последние переводы и документы на этом компьютере"><span id="historyIcon"></span>История <span id="historyCount" class="muted"></span></button>
     <button id="testBtn" class="ghost"><span id="testIcon"></span>Тест</button>
     <button id="helpBtn" class="icon" title="Справка" aria-label="Справка"></button>
     <button id="aboutBtn" class="icon logo-btn" title="О программе" aria-label="О программе"></button>
@@ -621,11 +637,12 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
         <button id="closeDocBtn" type="button">Назад</button>
       </div>
       <div class="doc-bar">
+        <button id="docAllBtn" class="primary needs-model" type="button" title="Страница за страницей: модель распознаёт текст страницы-картинки (или части записи) и сразу переводит его, потом берётся за следующую. «Стоп» останавливает">Распознать и перевести всё</button>
         <button id="docReadBtn" class="primary needs-model" type="button" title="Модель прочитает текст страниц-картинок (сканов, фото) — по очереди, с первой нераспознанной">Распознать</button>
         <button id="docTransBtn" class="primary needs-model" type="button" title="Перевести страницы, у которых есть текст, — по абзацам, на язык результата вверху">Перевести</button>
         <button id="docStopBtn" type="button" hidden>Стоп</button>
-        <button id="docSaveBtn" type="button" title="Сохранить перевод в текстовый файл (.txt)">Сохранить .txt</button>
-        <label class="check" title="В файле — сначала текст страницы, за ним перевод"><input type="checkbox" id="docWithSrc"> с оригиналом</label>
+        <button id="docSaveBtn" type="button" title="Сохранить перевод в файл">Сохранить</button><button id="docSaveMore" type="button" title="Формат файла: .docx (Word), .odt (LibreOffice) или .txt (текст)" aria-label="Формат файла: .docx (Word), .odt (LibreOffice) или .txt (текст)"></button>
+        <label class="check" title="Сохранить вместе с текстом страниц: в .docx и .odt — таблица в две колонки, абзац к абзацу; в .txt — сначала текст страницы, за ним перевод"><input type="checkbox" id="docWithSrc"> с оригиналом</label>
         <span id="docStatus" class="note" aria-live="polite"></span>
       </div>
       <div id="docNote" class="hint" hidden></div>
@@ -646,6 +663,21 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
       </div>
       <div id="savedNote" class="note saved-note"></div>
       <div id="savedList" class="list"></div>
+    </div>
+
+    <div id="historyView" hidden>
+      <div class="pane-head">
+        <h2>История</h2>
+        <span class="spacer"></span>
+        <button id="historyClearBtn" title="Стереть всю историю переводов с этого компьютера">Стереть всё</button>
+        <button id="closeHistoryBtn">Назад</button>
+      </div>
+      <div class="saved-tools">
+        <input id="historySearch" type="search" placeholder="Поиск в истории" aria-label="Поиск в истории">
+        <span id="historyInfo" class="note"></span>
+      </div>
+      <div id="historyNote" class="note saved-note"></div>
+      <div id="historyList" class="list"></div>
     </div>
 
     <div id="settingsView" hidden>
@@ -675,6 +707,17 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
           <div class="set-row">
             <div class="set-label">При запуске</div>
             <div class="set-ctl"><label class="check"><input type="checkbox" id="setLoad"> <span>Загружать выбранную модель</span></label><label class="check"><input type="checkbox" id="setWelcome"> <span>Показывать окно приветствия</span></label></div>
+          </div>
+        </div>
+        <div class="set-row">
+          <div class="set-label">Перевод</div>
+          <div class="set-ctl">
+            <label class="check"><input type="checkbox" id="setNoLimit"> <span>Не ограничивать длину текста</span></label>
+            <div class="note">Текст длиннее 1000 знаков переводится как документ: по частям, в окне документа (перевод можно сохранить в .docx, .odt или .txt).</div>
+            <div id="historyRow">
+              <label class="check"><input type="checkbox" id="setHistory"> <span>Вести историю переводов</span></label>
+              <div class="note">Последние 300 переводов и документов вместе с оригиналом — только на этом компьютере, в папке данных программы (data/history). Стереть их можно в любой момент в окне «История».</div>
+            </div>
           </div>
         </div>
         <div class="set-row">
@@ -763,6 +806,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
       <div class="set-row"><div class="set-label">Язык интерфейса</div><div class="set-ctl"><select id="welcomeLangSel" aria-label="Язык интерфейса"></select></div></div>
       <div id="welcomeModeRow" class="set-row"><div class="set-label">Вид окна</div><div class="set-ctl"><div id="welcomeModeSeg" class="seg"><button data-v="window" title="Окно самой программы на веб-движке системы (WebView2 в Windows, WebKitGTK в Linux, WKWebView в macOS), без вкладок и адресной строки. Если оно не откроется, откроется окно Edge или Chrome">Окно приложения</button><button data-v="tab" title="Вкладка браузера, выбранного в системе по умолчанию">Вкладка браузера</button></div><div class="note">Вид окна меняется со следующего запуска.</div></div></div>
       <label class="check"><input type="checkbox" id="welcomeLoad"> <span>Загружать выбранную модель при запуске</span> <span id="welcomeModel" class="muted"></span></label>
+      <label class="check" id="welcomeHistoryRow" title="Последние 300 переводов и документов вместе с оригиналом — только на этом компьютере, в папке данных программы (data/history). Стереть их можно в любой момент в окне «История»."><input type="checkbox" id="welcomeHistory"> <span>Вести историю переводов</span></label>
       <label class="check"><input type="checkbox" id="welcomeShow"> <span>Показывать это окно при запуске</span></label>
     </div>
     <div class="row welcome-btns" style="margin-top:14px"><button id="welcomeStart" class="primary">Начать работу</button><button id="welcomeQuit" title="Выйти из программы: модель выгрузится из памяти, движок остановится">Выйти</button><button id="welcomeAbout" class="ghost push">О программе</button></div>
@@ -914,6 +958,8 @@ const DOCS = {
   jpegQuality: 0.88,
   thumbSide: 320,         // маленькая картинка страницы
   chunkChars: 900,        // переводится по кускам: абзацы подряд, пока помещаются (длинный абзац — по предложениям)
+  // «Сохранить» (1.5): форматы в меню ▾ у кнопки; первый — пока пользователь не выбрал другой (выбор запоминается)
+  saveFormats: ['docx', 'odt', 'txt'],
   // Запрос к модели: переписать текст картинки как есть, абзацы — через пустую строку, формулы — LaTeX ($…$)
   ocrPrompt: 'Transcribe all the text in this picture exactly as written, in its original language. Do not translate, correct, summarize or describe it. Keep the reading order (columns one after another). Join the lines of one paragraph into one line and join words hyphenated at line ends. Separate paragraphs, headings and list items with a blank line. Write mathematical formulas in LaTeX between $ signs ($$ for displayed formulas). If there is no text, answer with nothing.',
   ocrMaxTokens: 2600,     // текст одной страницы (вместе с картинкой — меньше 4096 токенов памяти модели)
@@ -1496,7 +1542,7 @@ const WHATS_NEW = {
 const HELP = {
   ru: [
     ['Перевод',
-      'Введите или вставьте текст (до 1000 знаков) и нажмите «Перевести» или Ctrl+Enter; Esc — остановить.',
+      'Введите или вставьте текст (до 1000 знаков) и нажмите «Перевести» или Ctrl+Enter; Esc — остановить. Текст длиннее переводится как документ — по частям, в окне документа: кнопка «Перевести как документ» под полем, а с галочкой «Не ограничивать длину текста» в «Настройках» — сразу.',
       '- Вверху — язык текста и язык результата. «Авто» слева определяет язык по тексту; «Авто» справа переводит текст на языке интерфейса на английский (при английском интерфейсе — на русский), а текст на другом языке — на язык интерфейса. Кнопка ↔ меняет языки местами.',
       '- При запуске слева стоит язык интерфейса, справа — английский (при английском интерфейсе — русский). Если текст явно на другом языке, под полем появится подсказка с кнопкой.',
       '- Стили вариантов: нейтральный перевод идёт первым всегда, остальные — по Вашему выбору; «Свой» — стиль, описанный своими словами.',
@@ -1516,14 +1562,16 @@ const HELP = {
     ['Словарь терминов',
       'Вкладка «Словарь» рядом с перепиской. Термины, найденные в тексте, передаются модели; кнопка рядом с «Перевести» показывает, сколько их. Словарей может быть несколько; меню «⋯» — новый словарь, копия, импорт таблицы (.tsv, .csv, .txt, в том числе из Excel) и экспорт.'],
     ['Сохранённые',
-      'Закладка у варианта сохраняет перевод в выбранный файл (папка data\\saved). В панели «Сохранённые»: выбор файла, поиск, «В поле» — вернуть текст записи в поле перевода; меню «⋯» — новый файл, копия, импорт, экспорт в таблицу (.tsv) или в текст (.txt).'],
+      'Закладка у варианта сохраняет перевод в выбранный файл (папка data\\saved). В панели «Сохранённые»: выбор файла, поиск, «В поле» — вернуть текст записи в поле перевода; меню «⋯» — новый файл, копия, импорт, экспорт в таблицу (.tsv) или в текст (.txt).',
+      '- История переводов (по желанию): «Настройки» → «Вести историю переводов» (или окно приветствия). Тогда последние 300 переводов и документов записываются на этом компьютере (папка data/history); кнопка «История» вверху показывает их: поиск, «Перевести снова» (текст — в поле, и сразу перевод), «Все варианты», у документа — «Открыть» (текст и перевод, без картинок). Значок корзины удаляет запись, «Стереть всё» — всю историю (например, после конфиденциального документа). По умолчанию история не ведётся.'],
     ['Файлы: картинки, PDF, документы',
       'Кнопка «Файл» под полем текста открывает картинку (скан, фото страницы, снимок экрана), PDF, документ Word или LibreOffice (.docx, .odt) или текстовый файл (.txt, .tex). Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V). Откроется окно документа: у каждой страницы — картинка, текст и перевод рядом.',
       '- «Распознать»: модель Gemma 4 читает текст страниц-картинок (сканов, фото). Для этого ей нужен ещё один файл — около 0,6 ГБ на размер модели (E2B или E4B); программа предложит скачать его при первом распознавании (его можно скачать и в меню моделей). Пока читаются картинки, модель занимает в памяти примерно на 0,6 ГБ больше. На компьютере страница распознаётся за одну–три минуты: сначала модель около минуты смотрит на страницу — крутится фиолетовый значок и идёт время, — потом пишет её текст.',
       '- В PDF с текстом (большинство статей и документов) текст страниц берётся как есть, без модели; распознаются только страницы-сканы. PDF открывает библиотека PDF.js прямо в окне, без интернета.',
       '- Документы .docx и .odt: текст по абзацам, таблицы — строка за строкой (ячейки через «|»), списки — с номерами, сноски — в конце текста, формулы — в LaTeX между знаками $ (перевод их не меняет). Страницы — как в файле, если он их помнит. Старый формат .doc не читается — сохраните файл в Word или LibreOffice как .docx.',
+      '- «Распознать и перевести всё» делает всё сразу, страница за страницей: модель распознаёт страницу-картинку и тут же переводит её, потом берётся за следующую; у страницы в работе — значок и часы, в строке вверху — номер страницы и общее время, «Стоп» останавливает. На телефоне экран в это время не гаснет. В конце программа напомнит сохранить перевод.',
       '- Распознанный текст можно поправить перед переводом. «Перевести» переводит страницы по абзацам на язык результата вверху — со словарём и формулами, как в рабочем окне. Если поправить текст после перевода, перевод помечается устаревшим; «Перевести» обновит его. Под текстом страницы и под переводом — кнопки 🔊 (прочитать вслух) и «Копировать».',
-      '- «Сохранить .txt» сохраняет перевод (с галочкой «с оригиналом» — и текст страниц). Модель может ошибиться при распознавании — сверяйте важное с картинкой (щелчок по ней показывает её крупно).'],
+      '- «Сохранить» сохраняет перевод в .docx (Word), .odt (LibreOffice) или .txt — формат выбирается стрелкой ▾ рядом с кнопкой и запоминается. С галочкой «с оригиналом» в .docx и .odt — таблица в две колонки (слева текст страницы, справа перевод, абзац к абзацу), в .txt — текст страницы и за ним перевод. Модель может ошибиться при распознавании — сверяйте важное с картинкой (щелчок по ней показывает её крупно).'],
     ['Диктовка и записи речи',
       '🎤 у поля текста — диктовка: нажмите и говорите (до 30 секунд), нажмите ещё раз — текст появится в поле, на месте курсора (если текст в поле уже переведён — вместо него). Esc — отменить запись.',
       '- Если язык текста и язык перевода разные, перевод начинается сразу; если одинаковые — текст просто встаёт в поле, а что делать дальше, решаете Вы.',
@@ -1569,7 +1617,7 @@ const HELP = {
   ],
   en: [
     ['Translation',
-      'Type or paste text (up to 1000 characters) and press “Translate” or Ctrl+Enter; Esc stops.',
+      'Type or paste text (up to 1000 characters) and press “Translate” or Ctrl+Enter; Esc stops. A longer text is translated as a document — part by part, in the document view: with the button “Translate as a document” under the field, or at once with “Do not limit the length of the text” checked in the Settings.',
       '- At the top are the language of the text and the language of the result. “Auto” on the left detects the language from the text; “Auto” on the right translates text in the interface language into English (with the English interface, into Russian) and text in any other language into the interface language. The ↔ button swaps the languages.',
       '- At start, the interface language is on the left and English on the right (with the English interface, Russian). If the text is clearly in another language, a hint with a button appears below the field.',
       '- Variant styles: the neutral translation always comes first, the others as you choose; “Custom” is a style described in your own words.',
@@ -1589,14 +1637,16 @@ const HELP = {
     ['Glossary',
       'The “Glossary” tab next to the chat. Terms found in the text are passed to the model; the button next to “Translate” shows how many. You can have several glossaries; the “⋯” menu offers a new glossary, a copy, import of a table (.tsv, .csv, .txt, also from Excel) and export.'],
     ['Saved',
-      'The bookmark on a variant saves the translation to the chosen file (folder data\\saved). The “Saved” panel offers file choice, search and “To field” to put the entry’s text back into the input field; the “⋯” menu offers a new file, a copy, import, and export to a table (.tsv) or text (.txt).'],
+      'The bookmark on a variant saves the translation to the chosen file (folder data\\saved). The “Saved” panel offers file choice, search and “To field” to put the entry’s text back into the input field; the “⋯” menu offers a new file, a copy, import, and export to a table (.tsv) or text (.txt).',
+      '- Translation history (optional): Settings → “Keep a history of translations” (or the welcome window). Then the latest 300 translations and documents are recorded on this computer (the data/history folder); the “History” button at the top shows them: search, “Translate again” (the text goes into the field and is translated at once), “All variants”, and “Open” for a document (text and translation, without pictures). The bin icon deletes an entry, “Erase all” the whole history (for example after a confidential document). By default no history is kept.'],
     ['Files: pictures, PDF, documents',
       'The “File” button under the text field opens a picture (a scan, a photo of a page, a screenshot), a PDF, a Word or LibreOffice document (.docx, .odt) or a text file (.txt, .tex). A file can also be dragged into the window, and a picture pasted (Ctrl+V). The document window opens: each page shows its picture, its text and the translation side by side.',
       '- “Recognize”: Gemma 4 reads the text of picture pages (scans, photos). For this it needs one more file, about 0.6 GB per model size (E2B or E4B); the program offers to download it the first time (it can also be downloaded in the model menu). While it reads pictures, the model takes about 0.6 GB more memory. On a computer a page takes one to three minutes: first the model looks at the page for about a minute (a purple icon spins and the time runs), then it writes out its text.',
       '- In PDFs with text (most papers and documents) the text of the pages is taken as it is, without the model; only scanned pages are recognized. PDFs are opened by the PDF.js library right in the window, without the internet.',
       '- .docx and .odt documents: the text by paragraphs, tables row by row (cells divided by “|”), lists with their numbers, footnotes at the end of the text, formulas in LaTeX between $ signs (the translation does not change them). The pages are those of the file if it remembers them. The old .doc format cannot be read: save the file in Word or LibreOffice as .docx.',
+      '- “Recognize and translate all” does everything at once, page by page: the model recognizes a picture page and translates it right away, then moves on to the next one; the page at work shows a spinner and a clock, the line at the top shows the page number and the total time, “Stop” stops. On a phone the screen stays on meanwhile. At the end the program reminds you to save the translation.',
       '- You can correct the recognized text before translating. “Translate” translates the pages paragraph by paragraph into the result language at the top, with the glossary and formulas as in the main window. If you change the text after translating, the translation is marked out of date; “Translate” updates it. Under the text of a page and under its translation there are the 🔊 (read aloud) and “Copy” buttons.',
-      '- “Save .txt” saves the translation (with “with the original” checked, also the text of the pages). The model can make recognition mistakes: check important things against the picture (a click on it shows it larger).'],
+      '- “Save” saves the translation as .docx (Word), .odt (LibreOffice) or .txt — choose the format with the arrow ▾ next to the button; it is remembered. With “with the original” checked, .docx and .odt get a table in two columns (the text of the page on the left, the translation on the right, paragraph by paragraph), .txt gets the text of the page followed by its translation. The model can make recognition mistakes: check important things against the picture (a click on it shows it larger).'],
     ['Dictation and speech recordings',
       '🎤 next to the text field — dictation: click and speak (up to 30 seconds), click again — the text appears in the field at the cursor (if the text in the field has already been translated, it replaces it). Esc cancels the recording.',
       '- If the language of the text and the language of the translation differ, the translation starts at once; if they are the same, the text just goes into the field and you decide what to do next.',
@@ -1642,7 +1692,7 @@ const HELP = {
   ],
   de: [
     ['Übersetzung',
-      'Geben Sie einen Text ein oder fügen Sie ihn ein (bis zu 1000 Zeichen) und klicken Sie auf „Übersetzen“ oder drücken Sie Strg+Enter; Esc bricht ab.',
+      'Geben Sie einen Text ein oder fügen Sie ihn ein (bis zu 1000 Zeichen) und klicken Sie auf „Übersetzen“ oder drücken Sie Strg+Enter; Esc bricht ab. Ein längerer Text wird als Dokument übersetzt – in Teilen, im Dokumentfenster: mit der Schaltfläche „Als Dokument übersetzen“ unter dem Feld oder sofort, wenn in den Einstellungen „Textlänge nicht begrenzen“ angehakt ist.',
       '- Oben stehen die Sprache des Textes und die Zielsprache. „Auto“ links erkennt die Sprache am Text; „Auto“ rechts übersetzt Text in der Sprache der Oberfläche ins Englische (bei englischer Oberfläche ins Russische) und Text in jeder anderen Sprache in die Sprache der Oberfläche. Die Schaltfläche ↔ vertauscht die Sprachen.',
       '- Beim Start steht links die Sprache der Oberfläche, rechts Englisch (bei englischer Oberfläche Russisch). Ist der Text erkennbar in einer anderen Sprache, erscheint unter dem Feld ein Hinweis mit einer Schaltfläche.',
       '- Stile der Varianten: Die neutrale Übersetzung steht immer an erster Stelle, die übrigen nach Ihrer Wahl; „Eigener“ ist ein mit eigenen Worten beschriebener Stil.',
@@ -1662,14 +1712,16 @@ const HELP = {
     ['Glossar',
       'Der Reiter „Glossar“ neben dem Chat. Im Text gefundene Begriffe werden an das Modell übergeben; die Schaltfläche neben „Übersetzen“ zeigt, wie viele. Es kann mehrere Glossare geben; das Menü „⋯“ bietet ein neues Glossar, eine Kopie, den Import einer Tabelle (.tsv, .csv, .txt, auch aus Excel) und den Export.'],
     ['Gespeichert',
-      'Das Lesezeichen an einer Variante speichert die Übersetzung in der gewählten Datei (Ordner data\\saved). Der Bereich „Gespeichert“ bietet Dateiauswahl, Suche und „Ins Feld“ – den Text des Eintrags zurück ins Eingabefeld; das Menü „⋯“ bietet eine neue Datei, eine Kopie, Import sowie Export als Tabelle (.tsv) oder Text (.txt).'],
+      'Das Lesezeichen an einer Variante speichert die Übersetzung in der gewählten Datei (Ordner data\\saved). Der Bereich „Gespeichert“ bietet Dateiauswahl, Suche und „Ins Feld“ – den Text des Eintrags zurück ins Eingabefeld; das Menü „⋯“ bietet eine neue Datei, eine Kopie, Import sowie Export als Tabelle (.tsv) oder Text (.txt).',
+      '- Übersetzungsverlauf (auf Wunsch): Einstellungen → „Übersetzungsverlauf führen“ (oder im Begrüßungsfenster). Dann werden die letzten 300 Übersetzungen und Dokumente auf diesem Computer gespeichert (Ordner data/history); die Schaltfläche „Verlauf“ oben zeigt sie: Suche, „Erneut übersetzen“ (der Text kommt ins Feld und wird sofort übersetzt), „Alle Varianten“, bei einem Dokument „Öffnen“ (Text und Übersetzung, ohne Bilder). Das Papierkorb-Symbol löscht einen Eintrag, „Alles löschen“ den ganzen Verlauf (etwa nach einem vertraulichen Dokument). Standardmäßig wird kein Verlauf geführt.'],
     ['Dateien: Bilder, PDF, Dokumente',
       'Die Schaltfläche „Datei“ unter dem Textfeld öffnet ein Bild (Scan, Foto einer Seite, Bildschirmfoto), ein PDF, ein Word- oder LibreOffice-Dokument (.docx, .odt) oder eine Textdatei (.txt, .tex). Eine Datei kann man auch ins Fenster ziehen und ein Bild einfügen (Strg+V). Es öffnet sich das Dokumentfenster: Zu jeder Seite stehen Bild, Text und Übersetzung nebeneinander.',
       '- „Erkennen“: Gemma 4 liest den Text von Bildseiten (Scans, Fotos). Dafür braucht es eine weitere Datei, etwa 0,6 GB je Modellgröße (E2B oder E4B); das Programm bietet beim ersten Erkennen an, sie herunterzuladen (auch im Modellmenü möglich). Solange es Bilder liest, braucht das Modell etwa 0,6 GB mehr Speicher. Am Computer dauert eine Seite ein bis drei Minuten: Zuerst betrachtet das Modell die Seite etwa eine Minute lang (ein violettes Symbol dreht sich, die Zeit läuft), dann schreibt es ihren Text.',
       '- In PDFs mit Text (die meisten Artikel und Dokumente) wird der Text der Seiten so übernommen, wie er ist, ohne Modell; erkannt werden nur gescannte Seiten. PDFs öffnet die Bibliothek PDF.js direkt im Fenster, ohne Internet.',
       '- Dokumente .docx und .odt: der Text absatzweise, Tabellen Zeile für Zeile (Zellen durch „|“ getrennt), Listen mit ihren Nummern, Fußnoten am Ende des Textes, Formeln als LaTeX zwischen $-Zeichen (die Übersetzung ändert sie nicht). Die Seiten sind die der Datei, wenn sie sie kennt. Das alte Format .doc lässt sich nicht lesen – speichern Sie die Datei in Word oder LibreOffice als .docx.',
+      '- „Alles erkennen und übersetzen“ erledigt alles auf einmal, Seite für Seite: Das Modell erkennt eine Bildseite und übersetzt sie sofort, dann kommt die nächste; die Seite in Arbeit zeigt ein Symbol und eine Uhr, die Zeile oben die Seitennummer und die Gesamtzeit, „Stopp“ hält an. Auf dem Telefon bleibt der Bildschirm dabei an. Am Ende erinnert das Programm daran, die Übersetzung zu speichern.',
       '- Den erkannten Text können Sie vor der Übersetzung korrigieren. „Übersetzen“ übersetzt die Seiten absatzweise in die Zielsprache oben, mit Glossar und Formeln wie im Hauptfenster. Ändern Sie den Text nach der Übersetzung, wird die Übersetzung als veraltet markiert; „Übersetzen“ erneuert sie. Unter dem Text einer Seite und unter ihrer Übersetzung stehen die Schaltflächen 🔊 (vorlesen) und „Kopieren“.',
-      '- „.txt speichern“ speichert die Übersetzung (mit Häkchen „mit Original“ auch den Text der Seiten). Das Modell kann sich beim Erkennen irren – prüfen Sie Wichtiges am Bild (ein Klick darauf zeigt es groß).'],
+      '- „Speichern“ speichert die Übersetzung als .docx (Word), .odt (LibreOffice) oder .txt – das Format wählen Sie mit dem Pfeil ▾ neben der Schaltfläche; es wird gespeichert. Mit Häkchen „mit Original“ enthalten .docx und .odt eine Tabelle in zwei Spalten (links der Text der Seite, rechts die Übersetzung, Absatz für Absatz), .txt den Text der Seite und danach die Übersetzung. Das Modell kann sich beim Erkennen irren – prüfen Sie Wichtiges am Bild (ein Klick darauf zeigt es groß).'],
     ['Diktieren und Sprachaufnahmen',
       '🎤 neben dem Textfeld – Diktieren: klicken und sprechen (bis zu 30 Sekunden), noch einmal klicken – der Text erscheint im Feld an der Cursorstelle (wurde der Text im Feld schon übersetzt, ersetzt er ihn). Esc bricht die Aufnahme ab.',
       '- Sind die Sprache des Textes und die der Übersetzung verschieden, beginnt die Übersetzung sofort; sind sie gleich, kommt der Text nur ins Feld, und Sie entscheiden, was weiter geschieht.',
@@ -1715,7 +1767,7 @@ const HELP = {
   ],
   es: [
     ['Traducción',
-      'Escriba o pegue un texto (hasta 1000 caracteres) y pulse «Traducir» o Ctrl+Enter; Esc detiene.',
+      'Escriba o pegue un texto (hasta 1000 caracteres) y pulse «Traducir» o Ctrl+Enter; Esc detiene. Un texto más largo se traduce como documento, por partes, en la ventana del documento: con el botón «Traducir como documento» bajo el campo o directamente si en la Configuración está marcada la casilla «No limitar la longitud del texto».',
       '- Arriba están el idioma del texto y el idioma del resultado. «Auto» a la izquierda detecta el idioma por el texto; «Auto» a la derecha traduce el texto en el idioma de la interfaz al inglés (con la interfaz en inglés, al ruso) y el texto en cualquier otro idioma al idioma de la interfaz. El botón ↔ intercambia los idiomas.',
       '- Al iniciar, a la izquierda está el idioma de la interfaz y a la derecha el inglés (con la interfaz en inglés, el ruso). Si el texto está claramente en otro idioma, aparece debajo del campo una sugerencia con un botón.',
       '- Estilos de las variantes: la traducción neutra siempre va primero; las demás, según su elección; «Propio» es un estilo descrito con sus propias palabras.',
@@ -1735,14 +1787,16 @@ const HELP = {
     ['Glosario',
       'La pestaña «Glosario», junto a la conversación. Los términos que aparecen en el texto se envían al modelo; el botón junto a «Traducir» muestra cuántos. Puede tener varios glosarios; el menú «⋯» ofrece un glosario nuevo, una copia, importar una tabla (.tsv, .csv, .txt, también de Excel) y exportar.'],
     ['Guardados',
-      'El marcador de una variante guarda la traducción en el archivo elegido (carpeta data\\saved). El panel «Guardados» ofrece elegir el archivo, buscar y «Al campo» para volver a poner el texto de la entrada en el campo de entrada; el menú «⋯» ofrece un archivo nuevo, una copia, importar y exportar a una tabla (.tsv) o a texto (.txt).'],
+      'El marcador de una variante guarda la traducción en el archivo elegido (carpeta data\\saved). El panel «Guardados» ofrece elegir el archivo, buscar y «Al campo» para volver a poner el texto de la entrada en el campo de entrada; el menú «⋯» ofrece un archivo nuevo, una copia, importar y exportar a una tabla (.tsv) o a texto (.txt).',
+      '- Historial de traducciones (opcional): Configuración → «Guardar un historial de traducciones» (o la ventana de bienvenida). Así se guardan en este ordenador las últimas 300 traducciones y documentos (carpeta data/history); el botón «Historial» de arriba los muestra: búsqueda, «Traducir de nuevo» (el texto pasa al campo y se traduce enseguida), «Todas las variantes» y, en un documento, «Abrir» (texto y traducción, sin imágenes). El icono de la papelera borra una entrada y «Borrar todo», todo el historial (por ejemplo, tras un documento confidencial). De forma predeterminada no se guarda historial.'],
     ['Archivos: imágenes, PDF, documentos',
       'El botón «Archivo» debajo del campo de texto abre una imagen (escaneo, foto de una página, captura de pantalla), un PDF, un documento de Word o LibreOffice (.docx, .odt) o un archivo de texto (.txt, .tex). También puede arrastrar un archivo a la ventana o pegar una imagen (Ctrl+V). Se abre la ventana del documento: cada página muestra su imagen, su texto y la traducción, uno junto a otro.',
       '- «Reconocer»: Gemma 4 lee el texto de las páginas de imagen (escaneos, fotos). Para ello necesita un archivo más, de unos 0,6 GB por tamaño de modelo (E2B o E4B); el programa le ofrecerá descargarlo la primera vez (también puede descargarlo en el menú de modelos). Mientras lee imágenes, el modelo ocupa unos 0,6 GB más de memoria. En un ordenador, una página tarda de uno a tres minutos: primero el modelo mira la página durante un minuto aproximadamente (gira un icono violeta y corre el tiempo) y luego escribe su texto.',
       '- En los PDF con texto (la mayoría de artículos y documentos) el texto de las páginas se toma tal cual, sin el modelo; solo se reconocen las páginas escaneadas. Los PDF los abre la biblioteca PDF.js en la propia ventana, sin internet.',
       '- Documentos .docx y .odt: el texto por párrafos, las tablas fila a fila (celdas separadas por «|»), las listas con sus números, las notas al pie al final del texto y las fórmulas en LaTeX entre signos $ (la traducción no las cambia). Las páginas son las del archivo, si las recuerda. El formato antiguo .doc no se puede leer: guarde el archivo en Word o LibreOffice como .docx.',
+      '- «Reconocer y traducir todo» lo hace todo de una vez, página a página: el modelo reconoce una página-imagen y la traduce enseguida; luego pasa a la siguiente; la página en curso muestra un icono y un reloj, la línea de arriba, el número de página y el tiempo total, y «Detener» lo detiene. En el teléfono la pantalla no se apaga mientras tanto. Al final el programa le recordará guardar la traducción.',
       '- Puede corregir el texto reconocido antes de traducirlo. «Traducir» traduce las páginas párrafo a párrafo al idioma de destino de arriba, con el glosario y las fórmulas como en la ventana principal. Si cambia el texto después de traducirlo, la traducción se marca como desactualizada; «Traducir» la actualiza. Debajo del texto de cada página y de su traducción están los botones 🔊 (leer en voz alta) y «Copiar».',
-      '- «Guardar .txt» guarda la traducción (con la casilla «con el original», también el texto de las páginas). El modelo puede equivocarse al reconocer: compruebe lo importante con la imagen (al pulsarla se ve en grande).'],
+      '- «Guardar» guarda la traducción en .docx (Word), .odt (LibreOffice) o .txt; el formato se elige con la flecha ▾ junto al botón y se recuerda. Con la casilla «con el original», .docx y .odt llevan una tabla de dos columnas (a la izquierda el texto de la página, a la derecha la traducción, párrafo a párrafo) y .txt, el texto de la página seguido de la traducción. El modelo puede equivocarse al reconocer: compruebe lo importante con la imagen (al pulsarla se ve en grande).'],
     ['Dictado y grabaciones de voz',
       '🎤 junto al campo de texto: dictado. Pulse y hable (hasta 30 segundos), pulse otra vez y el texto aparecerá en el campo, en la posición del cursor (si el texto del campo ya está traducido, lo sustituye). Esc cancela la grabación.',
       '- Si el idioma del texto y el de la traducción son distintos, la traducción empieza enseguida; si son el mismo, el texto solo se coloca en el campo y usted decide qué hacer después.',
@@ -1788,7 +1842,7 @@ const HELP = {
   ],
   zh: [
     ['翻译',
-      '输入或粘贴文本（最多 1000 个字符），然后点击“翻译”或按 Ctrl+Enter；按 Esc 停止。',
+      '输入或粘贴文本（最多 1000 个字符），然后点击“翻译”或按 Ctrl+Enter；按 Esc 停止。更长的文本会作为文档在文档窗口中分段翻译：点击输入框下方的“作为文档翻译”按钮；若在“设置”中勾选“不限制文本长度”，则会直接这样翻译。',
       '- 顶部是文本语言和结果语言。左侧的“自动”根据文本识别语言；右侧的“自动”把界面语言的文本译成英语（界面为英语时译成俄语），把其他语言的文本译成界面语言。↔ 按钮交换两种语言。',
       '- 启动时，左侧是界面语言，右侧是英语（界面为英语时为俄语）。如果文本明显是另一种语言，输入框下方会出现带按钮的提示。',
       '- 版本风格：中性译文总是排在最前面，其他风格由您选择；“自定义”是用您自己的话描述的风格。',
@@ -1808,14 +1862,16 @@ const HELP = {
     ['术语表',
       '对话旁边的“术语表”标签页。文本中出现的词条会发送给模型；“翻译”旁的按钮显示词条数量。可以有多个术语表；“⋯”菜单可新建术语表、创建副本、导入表格（.tsv、.csv、.txt，也可来自 Excel）和导出。'],
     ['已保存',
-      '版本上的书签会把译文保存到所选文件（data\\saved 文件夹）。“已保存”面板可以选择文件、搜索，以及用“填入”把条目的文本放回输入框；“⋯”菜单可新建文件、创建副本、导入，以及导出为表格（.tsv）或文本（.txt）。'],
+      '版本上的书签会把译文保存到所选文件（data\\saved 文件夹）。“已保存”面板可以选择文件、搜索，以及用“填入”把条目的文本放回输入框；“⋯”菜单可新建文件、创建副本、导入，以及导出为表格（.tsv）或文本（.txt）。',
+      '- 翻译历史（可选）：“设置”→“保留翻译历史”（或在欢迎窗口中开启）。开启后，最近 300 条译文和文档会保存在本机（data/history 文件夹）；上方的“历史记录”按钮可查看：搜索、“重新翻译”（文本放入输入框并立即翻译）、“全部译文”，文档可“打开”（文字和译文，不含图片）。垃圾桶图标删除一条记录，“全部清除”清除全部历史（例如处理机密文档之后）。默认不保留历史。'],
     ['文件：图片、PDF、文档',
       '文本框下方的“文件”按钮可打开图片（扫描件、页面照片、屏幕截图）、PDF、Word 或 LibreOffice 文档（.docx、.odt）或文本文件（.txt、.tex）。文件也可以拖进窗口，图片也可以粘贴（Ctrl+V）。随后会打开文档窗口：每一页的图片、文字和译文并排显示。',
       '- “识别”：Gemma 4 读取图片页面（扫描件、照片）上的文字。为此它还需要一个文件，每种模型大小（E2B 或 E4B）约 0.6 GB；首次识别时程序会提示下载（也可在模型菜单中下载）。读取图片时，模型多占用约 0.6 GB 内存。在电脑上每页需要一到三分钟：模型先查看页面约一分钟（紫色图标旋转，并显示用时），然后写出页面文字。',
       '- 对于含文字的 PDF（大多数论文和文档），页面文字直接提取，无需模型；只有扫描页需要识别。PDF 由 PDF.js 库直接在窗口中打开，无需联网。',
       '- .docx 和 .odt 文档：文字按段落提取，表格逐行显示（单元格以“|”分隔），列表保留编号，脚注位于文末，公式以 LaTeX 写在 $ 符号之间（翻译不会改动）。如果文件记录了分页，页面与文件一致。旧的 .doc 格式无法读取：请在 Word 或 LibreOffice 中将文件另存为 .docx。',
+      '- “全部识别并翻译”一次完成全部工作，逐页进行：模型识别一页图片后立即翻译，然后处理下一页；正在处理的页面显示图标和计时，上方一行显示页码和总用时，“停止”可中止。在手机上，处理期间屏幕不会熄灭。完成后程序会提醒保存译文。',
       '- 翻译前可以修改识别出的文字。“翻译”会把页面逐段翻译成上方选择的目标语言，术语表和公式的处理与主窗口相同。翻译后若修改了文字，译文会被标记为过时，再点“翻译”即可更新。页面文字和译文下方都有 🔊（朗读）和“复制”按钮。',
-      '- “保存 .txt”保存译文（勾选“包含原文”时也保存页面文字）。模型识别可能出错——重要内容请对照图片核对（点击图片可放大查看）。'],
+      '- “保存”将译文保存为 .docx（Word）、.odt（LibreOffice）或 .txt——用按钮旁的箭头 ▾ 选择格式，程序会记住所选格式。勾选“包含原文”时，.docx 和 .odt 中为两栏表格（左栏为页面原文，右栏为译文，逐段对照），.txt 中先写页面原文，再写译文。模型识别可能出错——重要内容请对照图片核对（点击图片可放大查看）。'],
     ['听写与语音录音',
       '文本框旁边的 🎤 用于听写：点击后说话（最长 30 秒），再点一次，文字就会出现在文本框中光标所在的位置（如果框中的文字已经翻译过，则替换它）。Esc 取消录音。',
       '- 如果文本语言和译文语言不同，会立即开始翻译；如果相同，文字只放进文本框，接下来做什么由您决定。',
@@ -1881,6 +1937,9 @@ const OWN_WINDOW = typeof window.ttwSaveFile === 'function' && typeof window.ttw
 // Android нет папок, которые можно открыть, вида окна и клавиатурных подсказок; кнопка «Назад» телефона сначала
 // закрывает открытое (ttwBack); текст из другого приложения («Перевести» в меню выделенного текста) — ttwSetText.
 const ANDROID = OWN_WINDOW && window.ttwPlatform === 'android';
+// 1.5: своё окно сохраняет и двоичные файлы (.docx, .odt — шестой аргумент ttwSaveFile 'base64'): программа окна с
+// версии 2 (window.TTW) и приложение для Android (ttwSaveBase64).
+const OWN_BINARY = OWN_WINDOW && ((window.TTW && +window.TTW.version >= 2) || window.ttwSaveBase64 === true);
 if (ANDROID) document.documentElement.classList.add('android');
 const errText = (e) => String((e && e.message) || e);
 
@@ -2672,7 +2731,8 @@ function newRun() {
   const raw = $('#src').value;
   const text = cleanInput(raw);
   if (!text) { formError(t('Введите текст.')); return null; }
-  if (text.length > MAX_CHARS) { formError(t('Текст длиннее {max} знаков (сейчас {n}). Сократите его или переведите по частям.', { max: MAX_CHARS, n: text.length })); return null; }
+  if (longTextStop(text)) return null;
+  if (text.length > MAX_CHARS) { translateAsDocument(); return null; }   // без лимита — сразу как документ
   if (selected.has('custom') && !$('#customStyle').value.trim()) { formError(t('Опишите свой стиль или снимите выбор «Свой».')); $('#customStyle').focus(); return null; }
   if (text !== raw.trim()) {
     const what = [];
@@ -2721,6 +2781,7 @@ async function translate() {
   } finally {
     setBusy(false);
     showRunTiming(run);
+    historyAddRun(run);
   }
 }
 
@@ -2745,7 +2806,7 @@ async function anotherVariant(c) {
     await produce(c.run, c.key, { seed: Math.floor(Math.random() * 1e9), after: c, extra: true, temperature: family().moreTemperature });
   } catch (e) {
     if (e.name !== 'AbortError') toast(e.message);
-  } finally { setBusy(false); }
+  } finally { setBusy(false); historyAddRun(c.run); }
 }
 
 async function backTranslate(c) {
@@ -3769,9 +3830,7 @@ function savedToField(it, btn) {
   updateCounter(); renderDir();
   showPane('results');
   field.focus();
-  toast(field.value.length > MAX_CHARS
-    ? t('Текст длиннее {max} знаков — сократите его или переводите по частям', { max: MAX_CHARS })
-    : t('Текст в поле — нажмите «{b}»', { b: $('#goLabel').textContent }));
+  toast(t('Текст в поле — нажмите «{b}»', { b: $('#goLabel').textContent }));
 }
 
 function savedMenu(anchor) {
@@ -3951,6 +4010,261 @@ async function saveTextFile(name, text, txt) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   toast(t('Файл скачан: {f}', { f: name }));
+}
+
+// Сохранить двоичный файл (1.5: .docx, .odt): в своём окне — «Сохранить как» системы (байты — как base64), во вкладке
+// браузера — окно сохранения браузера или скачивание.
+async function saveBinaryFile(name, buf, ext, label, mime) {
+  if (OWN_WINDOW) {
+    if (!OWN_BINARY) { toast(t('Окно программы не умеет сохранять такие файлы — обновите Ttranslator целиком')); return; }
+    try {
+      const r = await window.ttwSaveFile(name, bytesToBase64(new Uint8Array(buf)), ext, t('Сохранить файл'), label, 'base64');
+      const path = (r && !r.cancelled && r.path) || '';
+      if (path) toast(t('Сохранено в файл {f}', { f: path }));
+    } catch (e) { toast(t('Не сохранено: {e}', { e: errText(e) })); }
+    return;
+  }
+  const blob = new Blob([buf], { type: mime });
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: label, accept: { [mime]: ['.' + ext] } }] });
+      const w = await h.createWritable();
+      await w.write(blob);
+      await w.close();
+      toast(t('Сохранено в файл {f}', { f: h.name }));
+      return;
+    } catch (e) { if (e.name === 'AbortError') return; /* иначе — обычное скачивание */ }
+  }
+  const a = el('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast(t('Файл скачан: {f}', { f: name }));
+}
+
+function bytesToBase64(u8) {
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/* ===================== История переводов (1.5) ===================== */
+
+// Решения автора от 02.12.2026: по умолчанию история не ведётся; включить — в «Настройках» или в окне приветствия.
+// Записи — файлы в папке data/history (программа запуска, history.go), только на этом компьютере: последние 300
+// переводов рабочего окна и документов; документ — целиком (текст страниц и перевод), чтобы открыть его снова.
+// «Удалить» — одна запись, «Стереть всё» — все (например, после конфиденциального документа).
+let historyTimer = null;
+let historyArm = null;   // «Стереть всё»: первое нажатие спрашивает, второе стирает
+
+const historyOn = () => MODE === 'launcher' && SETTINGS.history === true;
+
+// Кнопка «История» в шапке: в рабочем окне, когда история ведётся или в ней что-то есть (запись можно стереть, даже
+// если историю потом выключили).
+function renderHistoryBtn() {
+  const n = (STATE && STATE.history_count) || 0;
+  $('#historyBtn').hidden = MODE !== 'launcher' || $('#mainView').hidden || (!historyOn() && !n);
+  $('#historyCount').textContent = n ? String(n) : '';
+}
+
+async function setHistoryOn(on) {
+  await setStartOption({ history: on });
+  renderHistoryBtn();
+  if (!$('#historyView').hidden) loadHistory();
+}
+
+async function openHistory() { $('#historySearch').value = ''; showPane('history'); await loadHistory(); }
+
+async function loadHistory() {
+  const q = $('#historySearch').value.trim();
+  try {
+    const r = await fetch('/api/history' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    if (STATE) STATE.history_count = j.total;
+    renderHistoryList(j.items || [], j.total || 0, q);
+    renderHistoryBtn();
+  } catch (e) { $('#historyNote').textContent = t('Историю не прочитать: {e}', { e: errText(e) }); }
+}
+
+function renderHistoryList(items, total, q) {
+  disarmHistoryClear();
+  const box = $('#historyList'); box.innerHTML = '';
+  const words = savedNorm(q).split(/\s+/).filter(Boolean);
+  $('#historyInfo').textContent = !total ? '' : q ? t('Найдено: {n} из {all}', { n: items.length, all: total }) : `${total} ${plural(total, 'запись', 'записи', 'записей')}`;
+  const note = $('#historyNote');
+  note.textContent = historyOn() ? '' : t('История не ведётся — новые переводы сюда не записываются.');
+  if (!historyOn()) {
+    const b = el('button', 'mini', t('Вести историю'));
+    b.onclick = () => setHistoryOn(true);
+    note.append(' ', b);
+  }
+  $('#historyClearBtn').hidden = !total;
+  if (!total) { box.appendChild(el('div', 'empty', t('Пока пусто: здесь появятся переводы и документы.'))); return; }
+  if (!items.length) { box.appendChild(el('div', 'empty', t('Ничего не найдено.'))); return; }
+  for (const it of items) box.appendChild(historyItemEl(it, words));
+}
+
+function historyItemEl(it, words) {
+  const d = el('div', 'item');
+  const s = el('div', 'src'); markText(s, it.text || '', words); d.appendChild(s);
+  const tr = el('div', 'tr' + (it.result ? '' : ' none'));
+  if (it.result) markText(tr, it.result, words); else tr.textContent = t('без перевода');
+  d.appendChild(tr);
+  const m = el('div', 'meta');
+  const what = it.kind === 'doc' ? [it.name || t('Документ'), it.pages > 1 ? `${it.pages} ${plural(it.pages, 'страница', 'страницы', 'страниц')}` : ''] : [];
+  m.appendChild(el('span', '', [savedDirText({ from: it.src_lang, to: it.edit ? it.src_lang : it.tgt_lang }), ...what, savedWhen(it.time)].filter(Boolean).join(' · ')));
+  m.appendChild(el('span', 'spacer'));
+  if (it.kind === 'doc') {
+    const ob = el('button', 'mini', t('Открыть'));
+    ob.title = t('Открыть документ с его переводом в окне документа (без картинок страниц)');
+    ob.onclick = () => historyOpenDoc(it.id);
+    m.appendChild(ob);
+  } else {
+    const vb = el('button', 'mini', t('Все варианты'));
+    vb.onclick = () => historyVariants(it.id, d);
+    const rb = el('button', 'mini', t('Перевести снова'));
+    rb.title = t('Вставить текст в поле — с языками и контекстом этой записи — и перевести снова');
+    rb.onclick = () => historyRepeat(it.id);
+    m.append(vb, rb);
+  }
+  const db = el('button', 'icon'); db.innerHTML = ICON.trash; db.title = t('Удалить'); db.setAttribute('aria-label', db.title);
+  db.onclick = () => historyDelete(it.id);
+  m.appendChild(db);
+  d.appendChild(m);
+  return d;
+}
+
+async function historyGet(id) {
+  try {
+    const r = await fetch('/api/history/' + encodeURIComponent(id));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    return j;
+  } catch (e) { toast(t('Запись не прочитать: {e}', { e: errText(e) })); return null; }
+}
+
+// Все варианты перевода записи — под ней (ещё раз — скрыть).
+async function historyVariants(id, d) {
+  const old = d.querySelector('.vars');
+  if (old) { old.remove(); return; }
+  const e = await historyGet(id);
+  if (!e) return;
+  const box = el('div', 'vars');
+  for (const v of e.variants || []) {
+    const row = el('div', 'var');
+    row.appendChild(el('b', '', (v.styles || []).map(k => styleLabel(k, e.edit)).join(', ')));
+    row.appendChild(document.createTextNode(v.text || ''));
+    box.appendChild(row);
+  }
+  d.insertBefore(box, d.querySelector('.meta'));
+}
+
+// «Повторить»: текст, контекст и языки записи — в рабочее окно, и сразу перевод.
+async function historyRepeat(id) {
+  if (busy) { toast(t('Дождитесь окончания или нажмите «Стоп»')); return; }
+  const e = await historyGet(id);
+  if (!e) return;
+  if (LANGS[e.src_lang] && LANGS[e.tgt_lang]) {
+    LS.src = e.src_lang; LS.tgt = e.tgt_lang;
+    $('#srcSel').value = LS.src; $('#tgtSel').value = LS.tgt;
+    store.set('srcLang', LS.src); store.set('tgtLang', LS.tgt);
+  }
+  $('#src').value = e.text || '';
+  $('#ctx').value = e.ctx || '';
+  setNote(''); formError('');
+  updateCounter(); renderDir();
+  showPane('results');
+  translate();
+}
+
+// Документ из истории: страницы — текст и перевод (картинок страниц в истории нет); его можно перевести дальше и
+// сохранить, как обычный документ.
+async function historyOpenDoc(id) {
+  if (docCtl) { toast(t('Дождитесь окончания или нажмите «Стоп»')); return; }
+  const e = await historyGet(id);
+  if (!e) return;
+  stopSpeech(); closeDocZoom(); docRelease();
+  const doc = { name: e.name || t('Документ'), kind: 'text', pages: [], pdf: null, file: null, historyId: e.id };
+  for (const q of e.pages || []) {
+    const p = docPage(q.n || doc.pages.length + 1, 'text');
+    p.src = q.src || ''; p.from = q.from || 'file';
+    if (q.tgt) {
+      p.tgt = q.tgt; p.tgtFor = p.src; p.tgtLang = q.tgt_lang || e.tgt_lang || '';
+      if (Array.isArray(q.tgt_chunks)) p.tgtChunks = q.tgt_chunks;
+    }
+    doc.pages.push(p);
+  }
+  if (!doc.pages.length) { toast(t('В записи нет страниц')); return; }
+  DOC = doc;
+  $('#docName').textContent = doc.name; $('#docName').title = doc.name;
+  $('#docPages').innerHTML = '';
+  showPane('doc');
+  renderDocButton();
+  renderDocPages();
+  docRefresh();
+  docNote(t('Документ из истории ({d}): текст страниц и перевод, без картинок.', { d: savedWhen(e.time) }));
+}
+
+async function historyDelete(id) {
+  try {
+    const r = await fetch('/api/history/' + encodeURIComponent(id), { method: 'DELETE' });
+    if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status);
+  } catch (e) { toast(t('Не удалось удалить: {e}', { e: errText(e) })); return; }
+  if (DOC && DOC.historyId === id) DOC.historyId = '';
+  await loadHistory();
+}
+
+function disarmHistoryClear() {
+  clearTimeout(historyArm); historyArm = null;
+  const b = $('#historyClearBtn');
+  b.classList.remove('confirm'); b.textContent = t('Стереть всё');
+}
+async function historyClearAll() {
+  const b = $('#historyClearBtn');
+  if (!historyArm) {
+    b.classList.add('confirm'); b.textContent = t('Стереть всё? Нажмите ещё раз');
+    historyArm = setTimeout(disarmHistoryClear, 4000);
+    return;
+  }
+  disarmHistoryClear();
+  try {
+    const r = await fetch('/api/history', { method: 'DELETE' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    toast(t('История стёрта: {n} {w}', { n: j.deleted, w: plural(j.deleted, 'запись', 'записи', 'записей') }));
+  } catch (e) { toast(t('Не удалось стереть: {e}', { e: errText(e) })); }
+  if (DOC) DOC.historyId = '';
+  for (const c of cards) if (c.run) c.run.historyId = '';
+  await loadHistory();
+}
+
+// Запись в историю — перевод рабочего окна (после всех вариантов; «Другой вариант» дополняет ту же запись).
+async function historyAddRun(run) {
+  if (!historyOn() || !run || !run.count) return;
+  const variants = cards.filter(c => c.run === run && c.done && c.text && c.key !== 'comments').map(c => ({ styles: c.labels.slice(), text: c.text }));
+  if (!variants.length) return;
+  const e = { id: run.historyId || '', kind: 'text', text: run.text, ctx: run.ctx || '', src_lang: run.dir.src, tgt_lang: run.dir.tgt, edit: !!run.edit, variants };
+  try { const j = await post('/api/history', e); run.historyId = j.id; historyChanged(); } catch (err) { /* без истории: перевод важнее */ }
+}
+
+// …и документ: после распознавания и перевода, со всеми страницами; переведённый дальше — та же запись.
+async function historyAddDoc() {
+  const doc = DOC;
+  if (!historyOn() || !doc || !doc.pages.some(p => p.tgt)) return;
+  const first = doc.pages.find(p => p.src.trim()) || doc.pages[0];
+  const e = {
+    id: doc.historyId || '', kind: 'doc', name: doc.name, doc_kind: doc.kind, src_lang: docSrcLang(first),
+    tgt_lang: (doc.pages.find(p => p.tgtLang) || {}).tgtLang || '',
+    pages: doc.pages.map(p => ({ n: p.n, title: docSpeech() && doc.pages.length > 1 ? docPageTitle(p) : '', from: p.from || '', src: p.src, tgt: p.tgt || '',
+      tgt_chunks: p.tgtFor === p.src && Array.isArray(p.tgtChunks) ? p.tgtChunks : undefined, tgt_lang: p.tgtLang || '' })),
+  };
+  try { const j = await post('/api/history', e); doc.historyId = j.id; historyChanged(); } catch (err) { /* без истории */ }
+}
+
+function historyChanged() {
+  if (!$('#historyView').hidden) loadHistory(); else refreshState();
 }
 
 /* ===================== Спросить модель ===================== */
@@ -5410,7 +5724,7 @@ async function finishTest(results, started, totalMs, kind) {
 
 function showPane(which) {
   const was = document.body.classList.contains('pane-open');
-  for (const k of ['results', 'doc', 'saved', 'test', 'settings', 'help', 'about']) $('#' + k + 'View').hidden = which !== k;
+  for (const k of ['results', 'doc', 'saved', 'history', 'test', 'settings', 'help', 'about']) $('#' + k + 'View').hidden = which !== k;
   document.body.classList.toggle('doc-open', which === 'doc');   // окно документа — во всю ширину
   if (typeof renderDocButton === 'function') renderDocButton();
   fitSrc();   // подпись кнопки «Файл» / «Документ» — помещается ли она в строку под полем текста
@@ -5441,6 +5755,7 @@ function moreMenu(anchor) {
   const items = [];
   const btn = (id, label, sub) => { const b = $('#' + id); if (!b.hidden) items.push({ label, sub, run: () => b.click() }); };
   btn('savedBtn', t('Сохранённые'), $('#savedCount').textContent.trim());
+  btn('historyBtn', t('История'), $('#historyCount').textContent.trim());
   btn('testBtn', t('Тест'), '');
   btn('settingsBtn', t('Настройки'), '');
   btn('helpBtn', t('Справка'), '');
@@ -5468,10 +5783,7 @@ window.ttwSetText = function (text) {
   LS.src = LS.tgt = 'auto'; store.set('srcLang', 'auto'); store.set('tgtLang', 'auto');
   $('#srcSel').value = 'auto'; $('#tgtSel').value = 'auto';
   updateCounter(); formError(''); renderDir(); fitSrc();
-  if (text.length > MAX_CHARS) {
-    toast(t('Текст длиннее {max} знаков — сократите его или переводите по частям', { max: MAX_CHARS }));
-    return true;
-  }
+  if (longTextStop(text)) return true;
   if (isReady()) translate(); else autoTranslate = true;
   return true;
 };
@@ -5490,7 +5802,55 @@ window.ttwBack = function () {
   return false;
 };
 
-function formError(msg) { $('#formError').textContent = msg || ''; }
+// Сообщение под кнопкой «Перевести»; action — кнопка в нём ({ label, run }, 1.5: «Перевести как документ»).
+function formError(msg, action) {
+  const e = $('#formError');
+  e.textContent = msg || '';
+  if (msg && action) {
+    const b = el('button', '', action.label);
+    b.type = 'button';
+    b.onclick = () => { formError(''); action.run(); };
+    e.append(' ', b);
+  }
+}
+
+// Текст длиннее MAX_CHARS (1.5, просьба пользователя): перевод как документ — по частям, в окне документа. С галочкой
+// «Не ограничивать длину текста» («Настройки») — сразу; без неё — сообщение с кнопкой «Перевести как документ».
+// Правка на том же языке — по-прежнему до MAX_CHARS. true — дальше не переводить (сообщение показано).
+const noTextLimit = () => SETTINGS.no_text_limit === true;
+function longTextStop(text) {
+  if (text.length <= MAX_CHARS) return false;
+  if (resolveDir(text).edit) {
+    formError(t('Текст длиннее {max} знаков (сейчас {n}). Сократите его или переведите по частям.', { max: MAX_CHARS, n: text.length }));
+    return true;
+  }
+  if (noTextLimit()) return false;
+  formError(t('Текст длиннее {max} знаков (сейчас {n}) — его можно перевести как документ, по частям:', { max: MAX_CHARS, n: text.length }),
+    { label: t('Перевести как документ'), run: () => translateAsDocument() });
+  return true;
+}
+
+// «Перевести как документ» (1.5): текст поля открывается в окне документа «страницами» по DOCS.textPage знаков и сразу
+// переводится по частям — с языками вверху, словарём, формулами и «Контекстом» поля. Сам текст в поле остаётся.
+function translateAsDocument() {
+  if (docCtl) { toast(t('Дождитесь окончания или нажмите «Стоп»')); return; }
+  if (!isReady()) { needModel(); return; }
+  const text = cleanInput($('#src').value);
+  if (!text) return;
+  formError('');
+  stopSpeech(); closeDocZoom(); docRelease();
+  const doc = { name: t('Текст из поля'), kind: 'text', pages: [], pdf: null, file: null, ctx: $('#ctx').value.trim().slice(0, MAX_CONTEXT) };
+  DOC = doc;
+  $('#docName').textContent = doc.name; $('#docName').title = doc.name;
+  $('#docPages').innerHTML = '';
+  docNote('');
+  docTextPages(doc, text, 'field', DOCS.textPage);
+  showPane('doc');
+  renderDocButton();
+  renderDocPages();
+  docRefresh();
+  docTranslate();
+}
 
 function isReady() { return MODE === 'basic' ? basicReady : (STATE && STATE.phase === 'ready'); }
 
@@ -5508,6 +5868,7 @@ function showScreen(name) {
   for (const id of ['mainView', 'setupView', 'byeView']) $('#' + id).hidden = id !== name;
   const main = name === 'mainView';
   for (const id of ['savedBtn', 'testBtn', 'helpBtn', 'settingsBtn', 'aboutBtn']) $('#' + id).hidden = !main;
+  renderHistoryBtn();
   if (main) fitSrc();
 }
 
@@ -5796,10 +6157,12 @@ async function refreshState() {
   // настройки «при запуске» могли поменять в другом окне; ответ, запрошенный до изменения в этом окне, не в счёт
   if (s.settings && seq === settingsSeq) {
     let changed = false;
-    for (const k of ['show_welcome', 'launch_mode', 'load_model_at_start', 'start_maximized', ...SETTINGS_OWN]) if (k in s.settings && SETTINGS[k] !== s.settings[k]) { SETTINGS[k] = s.settings[k]; changed = true; }
+    for (const k of ['show_welcome', 'launch_mode', 'load_model_at_start', 'start_maximized', 'history', ...SETTINGS_OWN]) if (k in s.settings && SETTINGS[k] !== s.settings[k]) { SETTINGS[k] = s.settings[k]; changed = true; }
     if (changed && !$('#settingsView').hidden) renderSettings();
     if (changed && !$('#welcomeView').hidden) renderWelcome();
+    if (changed) updateCounter();
   }
+  renderHistoryBtn();
   if (!eventsStarted) { eventsStarted = true; try { new EventSource('/api/events?page=' + PAGE_ID + (OWN_WINDOW ? '&ttw=1' : '')); } catch (e) { /* без подписки */ } }
   renderModelBtn();
   renderModeHint(resolveDir($('#src').value));
@@ -5980,10 +6343,14 @@ function initDocs() {
   $('#docOpenBtn').onclick = pickDocFile;
   $('#fileInput').onchange = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) openDocFile(f); };
   $('#closeDocBtn').onclick = () => { closeDocZoom(); showPane('results'); renderDocButton(); };
+  $('#docAllBtn').onclick = () => docAll();
   $('#docReadBtn').onclick = () => docRecognize();
   $('#docTransBtn').onclick = () => docTranslate();
   $('#docStopBtn').onclick = () => { if (docCtl) docCtl.abort(); };
-  $('#docSaveBtn').onclick = () => docSave();
+  $('#docSaveBtn').onclick = () => docSave(docSaveFormat());
+  $('#docSaveMore').innerHTML = ICON.caret;
+  $('#docSaveMore').onclick = (e) => { e.stopPropagation(); if (popAnchor === e.currentTarget) closePop(); else openDocSaveMenu(e.currentTarget); };
+  renderDocSave();
   $('#docZoomClose').onclick = closeDocZoom;
   $('#docZoom').onclick = (e) => { if (e.target === e.currentTarget) closeDocZoom(); };
   // перетащить файл в окно
@@ -6445,10 +6812,11 @@ function docRefresh() {
   const has = !!DOC, run = !!docCtl;
   const unread = has ? DOC.pages.filter(p => docReadable(p) && !p.src.trim()) : [];
   $('#docReadBtn').hidden = run || !unread.length;
+  $('#docAllBtn').hidden = run || !has || !DOC.pages.some(docReadable) || !DOC.pages.some(docNeedsWork);
   $('#docTransBtn').hidden = run;
   $('#docStopBtn').hidden = !run;
   $('#docOpenBtn').disabled = run;
-  $('#docSaveBtn').disabled = !has || !DOC.pages.some(p => p.tgt);
+  $('#docSaveBtn').disabled = $('#docSaveMore').disabled = !has || !DOC.pages.some(p => p.tgt);
   for (const p of (has ? DOC.pages : [])) if (p.ui) { p.ui.readB.disabled = run; p.ui.trB.disabled = run; }
 }
 
@@ -6534,9 +6902,13 @@ async function docRun(work) {
   const sig = docCtl.signal;
   docRefresh();
   $('#docStatus').classList.add('working');
+  keepAwake(true);
   try { await work(sig); } catch (e) {
     if (e.name !== 'AbortError') { docNote(errText(e)); refreshState(); }
   } finally {
+    keepAwake(false);
+    clearInterval(docAllTick); docAllTick = null;
+    historyAddDoc();
     docCtl = null;
     $('#docStatus').classList.remove('working');
     $('#docNote').classList.remove('working');
@@ -6549,6 +6921,59 @@ async function docRun(work) {
 
 // Страницу читает модель: картинка (скан) или часть записи речи (1.4; часть, где тишина, — нет).
 const docReadable = (p) => p.kind === 'scan' || (p.kind === 'audio' && !p.silent);
+// Страницу ещё нужно распознать или перевести (перевода нет или текст изменён после перевода).
+const docNeedsWork = (p) => (docReadable(p) && !p.src.trim()) || (!!p.src.trim() && p.tgtFor !== p.src);
+
+// Экран не гаснет, пока идёт долгая работа (1.5): на телефоне Android иначе может приостановить окно. В Android — функция
+// приложения ttwKeepScreenOn, в браузере — Wake Lock, если он есть (иначе ничего).
+let wakeLock = null;
+async function keepAwake(on) {
+  if (typeof window.ttwKeepScreenOn === 'function') { try { window.ttwKeepScreenOn(!!on); } catch (e) { /* нет */ } return; }
+  try {
+    if (on && !wakeLock && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
+    else if (!on && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
+  } catch (e) { wakeLock = null; }
+}
+
+// «Распознать и перевести всё» (1.5, решение автора от 24.11.2026): страница за страницей — распознать текст
+// страницы-картинки (или части записи), затем перевести его, потом следующая страница. В строке состояния — какая
+// страница и общее время, у страницы — значок и часы; «Стоп» (и Esc) останавливает. В конце — напоминание сохранить.
+let docAllTick = null;
+function docAll() {
+  return docRun(async (sig) => {
+    const pages = DOC.pages.filter(docNeedsWork);
+    if (!pages.length) { toast(t('Всё уже распознано и переведено')); return; }
+    if (pages.some(p => docReadable(p) && !p.src.trim()) && !(await ensureVision(sig))) return;
+    const t0 = performance.now(), audio = docSpeech();
+    let what = '';
+    const show = () => docStatus(what + ' · ' + fmtClock(performance.now() - t0));
+    docAllTick = setInterval(show, 1000);
+    let i = 0;
+    for (const p of pages) {
+      if (sig.aborted) throw docAbort();
+      i++;
+      if (docReadable(p) && !p.src.trim()) {
+        what = audio ? t('Распознаю: часть {i} из {n}', { i, n: pages.length }) : t('Распознаю: страница {i} из {n}', { i, n: pages.length });
+        show();
+        try { await (p.kind === 'audio' ? docAsrPage(p, sig) : docOcrPage(p, sig)); } catch (e) { throw await visionFailed(e); }
+      }
+      if (sig.aborted) throw docAbort();
+      if (p.src.trim() && p.tgtFor !== p.src) {
+        what = audio ? t('Перевожу: часть {i} из {n}', { i, n: pages.length }) : t('Перевожу: страница {i} из {n}', { i, n: pages.length });
+        show();
+        await docTranslatePage(p, sig);
+      }
+    }
+    clearInterval(docAllTick); docAllTick = null;
+    const ms = performance.now() - t0;
+    if (DOC.pages.some(p => p.tgt)) {
+      // в конце — «Сохранить»: окно возвращается к началу, кнопка подсвечивается
+      $('#docView').scrollIntoView({ block: 'start', behavior: 'smooth' });
+      for (const b of [$('#docSaveBtn'), $('#docSaveMore')]) { b.classList.remove('done'); void b.offsetWidth; b.classList.add('done'); }
+      toast(t('Готово за {t} — перевод можно сохранить: «{b}»', { t: fmtDur(ms), b: $('#docSaveBtn').textContent }));
+    }
+  });
+}
 
 // «Распознать»: страницы-картинки и части записи без текста (или выбранная — заново), по очереди.
 function docRecognize(list) {
@@ -6651,7 +7076,7 @@ async function docTranslatePage(p, sig) {
   const d = resolveDir(p.src);
   p.err = '';
   if (d.edit) { p.err = t('язык текста и язык результата одинаковые — выберите язык результата вверху'); docPageMeta(p); return; }
-  const chunks = docChunks(p.src);
+  const chunks = docChunkParts(p.src);
   const out = [];
   const t0 = performance.now();
   const src = p.src;
@@ -6660,31 +7085,33 @@ async function docTranslatePage(p, sig) {
   for (let i = 0; i < chunks.length; i++) {
     if (sig.aborted) throw docAbort();
     if (chunks.length > 1) docWorkPhase(p, t('Перевожу: часть {i} из {n}', { i: i + 1, n: chunks.length }));
-    const text = chunks[i];
-    const run = { text, ctx: '', dir: { src: d.src, tgt: d.tgt }, edit: false, terms: glossMatches(text, d.src, d.tgt), math: maskMath(text) };
-    const r = await askVariant(run, 'neutral', { seed: BASE_SEED, signal: sig, onText: (x) => { p.ui.tgt.textContent = out.concat(x).join('\n\n'); } });
+    const text = chunks[i].text;
+    const run = { text, ctx: (DOC && DOC.ctx) || '', dir: { src: d.src, tgt: d.tgt }, edit: false, terms: glossMatches(text, d.src, d.tgt), math: maskMath(text) };
+    const r = await askVariant(run, 'neutral', { seed: BASE_SEED, signal: sig, onText: (x) => { p.ui.tgt.textContent = docJoinParts(chunks, out.concat(x), d.tgt); } });
     out.push(r.text);
-    p.ui.tgt.textContent = out.join('\n\n');
+    p.ui.tgt.textContent = docJoinParts(chunks, out, d.tgt);
   }
-  p.tgt = out.join('\n\n'); p.tgtFor = src; p.tgtLang = d.tgt;
+  p.tgt = docJoinParts(chunks, out, d.tgt); p.tgtChunks = out.map(x => String(x || '').trim()); p.tgtFor = src; p.tgtLang = d.tgt;
   p.trMs = performance.now() - t0;
   docPageMeta(p);
 }
 
-// Куски для перевода: абзацы подряд, пока помещаются в DOCS.chunkChars; длинный абзац — по предложениям.
-function docChunks(text) {
+// Куски для перевода: абзацы подряд, пока помещаются в DOCS.chunkChars; длинный абзац — по предложениям (такой кусок —
+// продолжение абзаца, cont: его перевод присоединяется к предыдущему в тот же абзац, 1.5).
+function docChunkParts(text) {
   const out = [];
   let cur = '';
-  const push = () => { if (cur.trim()) out.push(cur.trim()); cur = ''; };
+  const push = () => { if (cur.trim()) out.push({ text: cur.trim(), cont: false }); cur = ''; };
   for (const para of text.split(/\n{2,}/).map(x => x.trim()).filter(Boolean)) {
     if (para.length > DOCS.chunkChars) {
       push();
-      let c = '';
+      let c = '', first = true;
+      const take = () => { if (c.trim()) { out.push({ text: c.trim(), cont: !first }); first = false; } c = ''; };
       for (const s of para.match(/[^.!?…。！？]+(?:[.!?…。！？]+["»”’)\]]*\s*|$)/g) || [para]) {
-        if (c && c.length + s.length > DOCS.chunkChars) { out.push(c.trim()); c = ''; }
+        if (c && c.length + s.length > DOCS.chunkChars) take();
         c += s;
       }
-      if (c.trim()) out.push(c.trim());
+      take();
       continue;
     }
     if (cur && cur.length + 2 + para.length > DOCS.chunkChars) push();
@@ -6693,11 +7120,40 @@ function docChunks(text) {
   push();
   return out;
 }
+function docChunks(text) { return docChunkParts(text).map(c => c.text); }
 
-// «Сохранить .txt»: перевод (с галочкой — сначала текст страницы, за ним перевод), страницы — с заголовками.
-async function docSave() {
+// Перевод страницы из переводов кусков: между кусками — пустая строка, продолжение абзаца — через пробел (в китайском
+// и японском — без пробела).
+function docJoinParts(parts, outs, lang) {
+  let s = '';
+  outs.forEach((x, i) => {
+    x = String(x || '').trim();
+    if (!x) return;
+    s += !s ? x : parts[i] && parts[i].cont ? (/^(zh|ja)$/.test(lang) ? '' : ' ') + x : '\n\n' + x;
+  });
+  return s;
+}
+
+// «Сохранить» (1.5): формат — последний выбранный в меню ▾ (DOCS.saveFormats).
+function docSaveFormat() {
+  const f = store.get('docSaveFormat', DOCS.saveFormats[0]);
+  return DOCS.saveFormats.includes(f) ? f : DOCS.saveFormats[0];
+}
+const docFormatNote = (f) => f === 'docx' ? t('документ Word') : f === 'odt' ? t('документ LibreOffice и OpenOffice') : t('простой текст');
+function renderDocSave() { $('#docSaveBtn').textContent = t('Сохранить {f}', { f: '.' + docSaveFormat() }); }
+function openDocSaveMenu(anchor) {
+  openPop(anchor, DOCS.saveFormats.map(f => ({
+    label: t('Сохранить {f}', { f: '.' + f }), sub: docFormatNote(f),
+    run: () => { store.set('docSaveFormat', f); renderDocSave(); docSave(f); },
+  })), t('Формат файла'));
+}
+
+// .txt: перевод (с галочкой — сначала текст страницы, за ним перевод), страницы — с заголовками.
+// .docx и .odt — docSaveOffice.
+async function docSave(fmt = 'txt') {
   if (!DOC) return;
   const withSrc = $('#docWithSrc').checked;
+  if (fmt === 'docx' || fmt === 'odt') { await docSaveOffice(fmt, withSrc); return; }
   const many = DOC.pages.length > 1;
   const parts = [];
   for (const p of DOC.pages) {
@@ -6709,10 +7165,64 @@ async function docSave() {
     parts.push(b.join('\n\n'));
   }
   if (!parts.length) { toast(t('Перевода ещё нет — нажмите «Перевести»')); return; }
+  await saveTextFile(docSaveName('txt'), '﻿' + parts.join('\n\n\n').replace(/\r?\n/g, '\r\n'), true);
+}
+
+// Имя файла перевода: имя документа и язык перевода — «отчёт (английский).docx».
+function docSaveName(ext) {
   const lang = (DOC.pages.find(p => p.tgtLang) || {}).tgtLang;
   const base = DOC.name.replace(/\.[^.]+$/, '') || t('Документ');
-  const name = base + (lang && LANGS[lang] ? ' (' + langLower(lang) + ')' : '') + '.txt';
-  await saveTextFile(name, '﻿' + parts.join('\n\n\n').replace(/\r?\n/g, '\r\n'), true);
+  return base + (lang && LANGS[lang] ? ' (' + langLower(lang) + ')' : '') + '.' + ext;
+}
+
+// Заголовок страницы в файле: «Страница 2», у записи речи — «Часть 2 (0:30–1:00)».
+function docPageTitle(p) {
+  return docSpeech() ? t('Часть {n} ({a}–{b})', { n: p.n, a: fmtClock(p.t0 * 1000), b: fmtClock(p.t1 * 1000) }) : t('Страница {n}', { n: p.n });
+}
+
+// Строки таблицы «с оригиналом» (1.5, решение автора от 24.11.2026): абзац к абзацу внутри каждого куска перевода;
+// если число абзацев куска не совпало (модель соединила или разбила абзацы) — кусок одной строкой; текст изменён после
+// перевода — вся страница одной строкой.
+function docExportRows(p) {
+  const src = p.src.trim(), tgt = (p.tgt || '').trim();
+  if (!tgt) return src ? [{ src, tgt: '' }] : [];
+  const parts = docChunkParts(p.src), tc = p.tgtChunks;
+  if (p.tgtFor !== p.src || !tc || tc.length !== parts.length) return [{ src, tgt }];
+  const rows = [];
+  parts.forEach((c, i) => {
+    const sp = c.text.split(/\n{2,}/), tp = tc[i].split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
+    if (sp.length > 1 && sp.length === tp.length) sp.forEach((x, k) => rows.push({ src: x, tgt: tp[k] }));
+    else rows.push({ src: c.text, tgt: tc[i] });
+  });
+  return rows;
+}
+
+// .docx и .odt (1.5) пишет программа запуска (/api/docexport): заголовки страниц (если их несколько) и абзацы
+// перевода; с оригиналом — таблица в две колонки. Формулы остаются LaTeX между $.
+async function docSaveOffice(fmt, withSrc) {
+  const many = DOC.pages.length > 1;
+  const pages = [];
+  for (const p of DOC.pages) {
+    if (!p.tgt && !(withSrc && p.src.trim())) continue;
+    pages.push({ title: many ? docPageTitle(p) : '', src_lang: docSrcLang(p), tgt_lang: p.tgtLang || '',
+      rows: withSrc ? docExportRows(p) : [{ src: '', tgt: p.tgt }] });
+  }
+  if (!pages.some(q => q.rows.some(r => r.tgt))) { toast(t('Перевода ещё нет — нажмите «Перевести»')); return; }
+  // в заголовке таблицы — языки, если они одни на весь документ
+  const one = (key) => { const v = new Set(pages.filter(q => q.rows.some(r => r.tgt)).map(q => q[key]).filter(Boolean)); return v.size === 1 ? [...v][0] : ''; };
+  const sl = one('src_lang'), tl = one('tgt_lang');
+  const head = withSrc ? [t('Оригинал') + (LANGS[sl] ? ' · ' + langLower(sl) : ''), t('Перевод') + (LANGS[tl] ? ' · ' + langLower(tl) : '')] : [];
+  let buf, mime;
+  try {
+    const r = await fetch('/api/docexport', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ format: fmt, title: DOC.name, with_src: withSrc, head, pages }),
+    });
+    if (!r.ok) { let j = {}; try { j = await r.json(); } catch (e) { /* пусто */ } throw new Error(j.error || 'HTTP ' + r.status); }
+    mime = r.headers.get('Content-Type') || 'application/octet-stream';
+    buf = await r.arrayBuffer();
+  } catch (e) { toast(t('Не сохранено: {e}', { e: errText(e) })); return; }
+  await saveBinaryFile(docSaveName(fmt), buf, fmt, fmt === 'docx' ? t('Документ Word') : t('Документ OpenDocument'), mime);
 }
 
 // Меню моделей: файлы для картинок (и речи) у моделей Gemma 4 — скачать, удалить, состояние.
@@ -7115,7 +7625,7 @@ async function micRecognize(raw, rate) {
   formError(''); updateCounter(); renderDir();
   const info = listenInfo(res.timings);
   setNote(t('Речь {a} → текст за {b}', { a: fmtSec(speechMs), b: fmtSec(res.ms) }) + (info ? ' (' + info + ')' : ''), true);
-  if (field.value.length > MAX_CHARS) { formError(t('Текст длиннее {max} знаков — сократите его или переводите по частям', { max: MAX_CHARS })); return; }
+  if (longTextStop(cleanInput(field.value))) return;
   // правило автора от 24.11.2026: язык текста и язык результата одинаковые — только текст в поле
   if (resolveDir(field.value).edit) { field.focus(); return; }
   translate();
@@ -7835,7 +8345,7 @@ async function saveTalkReport(st) {
 // Настройки интерфейса. С Ttranslator.exe они хранятся в config.json (одни и те же для окна-приложения и вкладки
 // браузера), при запуске без него — в памяти этого браузера.
 // Настройки, общие для окна с программой запуска и без неё («Спросить модель», скорость чтения).
-const SETTINGS_OWN = ['chat_temperature', 'chat_answers', 'speech_speed'];
+const SETTINGS_OWN = ['chat_temperature', 'chat_answers', 'speech_speed', 'no_text_limit'];
 const SETTINGS = {
   ui_language: UI_LANG,
   theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
@@ -7844,6 +8354,9 @@ const SETTINGS = {
   show_welcome: true, launch_mode: 'window', load_model_at_start: true, start_maximized: true,
   // «Спросить модель» (температура, ответы) и скорость чтения вслух в процентах (1.0)
   chat_temperature: 0.6, chat_answers: 'normal', speech_speed: 100,
+  // 1.5: длинный текст — сразу как документ, без вопроса (по умолчанию — нет: сначала сообщение с кнопкой);
+  // история переводов (только с программой запуска: файлы в data/history) — по умолчанию не ведётся
+  no_text_limit: false, history: false,
 };
 // без программы запуска эти настройки — в памяти браузера (с ней — из /api/state)
 (function () {
@@ -7894,6 +8407,9 @@ function renderSettings() {
   $('#modeErr').hidden = !werr;
   $('#setLoad').checked = SETTINGS.load_model_at_start !== false;
   $('#setWelcome').checked = SETTINGS.show_welcome !== false;
+  $('#setNoLimit').checked = SETTINGS.no_text_limit === true;
+  $('#historyRow').hidden = !launcher;
+  $('#setHistory').checked = SETTINGS.history === true;
   for (const b of $('#themeSeg').children) b.setAttribute('aria-pressed', String(b.dataset.v === SETTINGS.theme));
   for (const b of $('#fontSeg').children) b.setAttribute('aria-pressed', String(Number(b.dataset.v) === SETTINGS.font_scale));
   const ts = $('#setTemp');
@@ -8143,6 +8659,8 @@ function renderWelcome() {
   const am = activeModel();
   $('#welcomeModel').textContent = am && STATE.phase !== 'nomodel' ? '(' + am.name + ')' : '';
   $('#welcomeShow').checked = SETTINGS.show_welcome !== false;
+  $('#welcomeHistoryRow').hidden = MODE !== 'launcher';
+  $('#welcomeHistory').checked = SETTINGS.history === true;
   // «О программе» — панель рабочего окна; на экране первого запуска её нет
   $('#welcomeAbout').hidden = !STATE || ['setup', 'downloading'].includes(STATE.phase);
 }
@@ -8730,7 +9248,7 @@ const I18N = {
   // документ: картинки, PDF и текстовые файлы (1.3)
   'PDF защищён паролем': ['the PDF is password-protected', 'das PDF ist passwortgeschützt', 'el PDF está protegido con contraseña', 'PDF 受密码保护'],
   '{m} · картинки и речь': ['{m} · pictures and speech', '{m} · Bilder und Sprache', '{m} · imágenes y voz', '{m} · 图片和语音'],
-  'В файле — сначала текст страницы, за ним перевод': ['In the file: the text of each page first, then its translation', 'In der Datei: zuerst der Text der Seite, dann die Übersetzung', 'En el archivo: primero el texto de la página y después la traducción', '文件中先写页面原文，再写译文'],
+  'Сохранить вместе с текстом страниц: в .docx и .odt — таблица в две колонки, абзац к абзацу; в .txt — сначала текст страницы, за ним перевод': ['Save with the text of the pages: in .docx and .odt as a table in two columns, paragraph by paragraph; in .txt the text of each page first, then its translation', 'Zusammen mit dem Text der Seiten speichern: in .docx und .odt als Tabelle in zwei Spalten, Absatz für Absatz; in .txt zuerst der Text der Seite, dann die Übersetzung', 'Guardar junto con el texto de las páginas: en .docx y .odt, una tabla de dos columnas, párrafo a párrafo; en .txt, primero el texto de la página y después la traducción', '连同页面原文一起保存：.docx 和 .odt 中为两栏表格，逐段对照；.txt 中先写页面原文，再写译文'],
   'Вернуться к документу «{n}»': ['Back to the document “{n}”', 'Zurück zum Dokument „{n}“', 'Volver al documento «{n}»', '返回文档“{n}”'],
   'Все страницы уже переведены': ['All pages are translated already', 'Alle Seiten sind bereits übersetzt', 'Todas las páginas ya están traducidas', '所有页面都已翻译'],
   'Все страницы-картинки уже распознаны': ['All picture pages are recognized already', 'Alle Bildseiten sind bereits erkannt', 'Todas las páginas de imagen ya están reconocidas', '所有图片页面都已识别'],
@@ -8767,8 +9285,52 @@ const I18N = {
   'Скачиваю файл для картинок: {p} %': ['Downloading the picture file: {p} %', 'Lade die Bilddatei herunter: {p} %', 'Descargando el archivo de imágenes: {p} %', '正在下载图片文件：{p}%'],
   'Сначала нажмите «Распознать»: у страниц ещё нет текста': ['Click “Recognize” first: the pages have no text yet', 'Klicken Sie zuerst auf „Erkennen“: Die Seiten haben noch keinen Text', 'Pulse primero «Reconocer»: las páginas todavía no tienen texto', '请先点击“识别”：页面还没有文字'],
   'Снимок экрана': ['Screenshot', 'Bildschirmfoto', 'Captura de pantalla', '屏幕截图'],
-  'Сохранить .txt': ['Save .txt', '.txt speichern', 'Guardar .txt', '保存 .txt'],
-  'Сохранить перевод в текстовый файл (.txt)': ['Save the translation to a text file (.txt)', 'Übersetzung als Textdatei (.txt) speichern', 'Guardar la traducción en un archivo de texto (.txt)', '将译文保存为文本文件（.txt）'],
+  'Сохранить {f}': ['Save {f}', '{f} speichern', 'Guardar {f}', '保存 {f}'],
+  'Перевести как документ': ['Translate as a document', 'Als Dokument übersetzen', 'Traducir como documento', '作为文档翻译'],
+  'История': ['History', 'Verlauf', 'Historial', '历史记录'],
+  'История переводов: последние переводы и документы на этом компьютере': ['Translation history: your latest translations and documents, on this computer', 'Übersetzungsverlauf: die letzten Übersetzungen und Dokumente auf diesem Computer', 'Historial de traducciones: las últimas traducciones y documentos, en este ordenador', '翻译历史：本机上最近的译文和文档'],
+  'Стереть всю историю переводов с этого компьютера': ['Erase the whole translation history from this computer', 'Den gesamten Übersetzungsverlauf von diesem Computer löschen', 'Borrar todo el historial de traducciones de este ordenador', '从本机清除全部翻译历史'],
+  'Стереть всё': ['Erase all', 'Alles löschen', 'Borrar todo', '全部清除'],
+  'Стереть всё? Нажмите ещё раз': ['Erase all? Click again', 'Alles löschen? Noch einmal klicken', '¿Borrar todo? Pulse otra vez', '全部清除？请再点一次'],
+  'Поиск в истории': ['Search the history', 'Im Verlauf suchen', 'Buscar en el historial', '在历史中搜索'],
+  'Вести историю переводов': ['Keep a history of translations', 'Übersetzungsverlauf führen', 'Guardar un historial de traducciones', '保留翻译历史'],
+  'Последние 300 переводов и документов вместе с оригиналом — только на этом компьютере, в папке данных программы (data/history). Стереть их можно в любой момент в окне «История».': ['The latest 300 translations and documents together with the original — only on this computer, in the data folder of the program (data/history). You can erase them at any time in the History view.', 'Die letzten 300 Übersetzungen und Dokumente samt Original – nur auf diesem Computer, im Datenordner des Programms (data/history). Sie können sie jederzeit im Fenster „Verlauf“ löschen.', 'Las últimas 300 traducciones y documentos junto con el original, solo en este ordenador, en la carpeta de datos del programa (data/history). Puede borrarlos en cualquier momento en la ventana «Historial».', '最近 300 条译文和文档（连同原文）——只保存在本机的程序数据文件夹中（data/history）。可随时在“历史记录”窗口中清除。'],
+  'Историю не прочитать: {e}': ['Cannot read the history: {e}', 'Der Verlauf lässt sich nicht lesen: {e}', 'No se puede leer el historial: {e}', '无法读取历史记录：{e}'],
+  'История не ведётся — новые переводы сюда не записываются.': ['The history is off — new translations are not recorded here.', 'Der Verlauf ist ausgeschaltet – neue Übersetzungen werden hier nicht gespeichert.', 'El historial está desactivado: las nuevas traducciones no se guardan aquí.', '历史记录已关闭——新的译文不会记录在这里。'],
+  'Вести историю': ['Keep the history', 'Verlauf führen', 'Guardar el historial', '开启历史记录'],
+  'Пока пусто: здесь появятся переводы и документы.': ['Empty so far: translations and documents will appear here.', 'Noch leer: Hier erscheinen Übersetzungen und Dokumente.', 'Todavía vacío: aquí aparecerán las traducciones y los documentos.', '暂无记录：译文和文档将显示在这里。'],
+  'Открыть': ['Open', 'Öffnen', 'Abrir', '打开'],
+  'Открыть документ с его переводом в окне документа (без картинок страниц)': ['Open the document with its translation in the document view (without the pictures of the pages)', 'Das Dokument mit seiner Übersetzung im Dokumentfenster öffnen (ohne die Bilder der Seiten)', 'Abrir el documento con su traducción en la ventana del documento (sin las imágenes de las páginas)', '在文档窗口中打开文档及其译文（不含页面图片）'],
+  'Все варианты': ['All variants', 'Alle Varianten', 'Todas las variantes', '全部译文'],
+  'Перевести снова': ['Translate again', 'Erneut übersetzen', 'Traducir de nuevo', '重新翻译'],
+  'Вставить текст в поле — с языками и контекстом этой записи — и перевести снова': ['Put the text into the field — with the languages and the context of this entry — and translate it again', 'Den Text ins Feld setzen – mit den Sprachen und dem Kontext dieses Eintrags – und neu übersetzen', 'Poner el texto en el campo, con los idiomas y el contexto de esta entrada, y traducirlo de nuevo', '将文本放入输入框（使用此记录的语言和语境）并重新翻译'],
+  'Запись не прочитать: {e}': ['Cannot read the entry: {e}', 'Der Eintrag lässt sich nicht lesen: {e}', 'No se puede leer la entrada: {e}', '无法读取该记录：{e}'],
+  'В записи нет страниц': ['The entry has no pages', 'Der Eintrag hat keine Seiten', 'La entrada no tiene páginas', '该记录没有页面'],
+  'Документ из истории ({d}): текст страниц и перевод, без картинок.': ['A document from the history ({d}): the text of the pages and the translation, without pictures.', 'Ein Dokument aus dem Verlauf ({d}): Text der Seiten und Übersetzung, ohne Bilder.', 'Un documento del historial ({d}): el texto de las páginas y la traducción, sin imágenes.', '历史记录中的文档（{d}）：页面文字和译文，不含图片。'],
+  'История стёрта: {n} {w}': ['History erased: {n} {w}', 'Verlauf gelöscht: {n} {w}', 'Historial borrado: {n} {w}', '历史记录已清除：{n} {w}'],
+  'Не удалось стереть: {e}': ['Could not erase: {e}', 'Löschen fehlgeschlagen: {e}', 'No se pudo borrar: {e}', '清除失败：{e}'],
+  'страница': [['page', 'pages'], ['Seite', 'Seiten'], ['página', 'páginas'], ['页', '页']],
+  'Текст длиннее {max} знаков (сейчас {n}) — его можно перевести как документ, по частям:': ['The text is longer than {max} characters (now {n}) — it can be translated as a document, part by part:', 'Der Text ist länger als {max} Zeichen (jetzt {n}) – er lässt sich als Dokument übersetzen, in Teilen:', 'El texto supera los {max} caracteres (ahora {n}); se puede traducir como documento, por partes:', '文本超过 {max} 个字符（当前 {n}）——可以作为文档分段翻译：'],
+  'Текст из поля': ['Text from the field', 'Text aus dem Feld', 'Texto del campo', '输入框中的文本'],
+  '{n} · переведётся как документ': ['{n} · will be translated as a document', '{n} · wird als Dokument übersetzt', '{n} · se traducirá como documento', '{n} · 将作为文档翻译'],
+  'Не ограничивать длину текста': ['Do not limit the length of the text', 'Textlänge nicht begrenzen', 'No limitar la longitud del texto', '不限制文本长度'],
+  'Текст длиннее 1000 знаков переводится как документ: по частям, в окне документа (перевод можно сохранить в .docx, .odt или .txt).': ['A text longer than 1000 characters is translated as a document: part by part, in the document view (the translation can be saved as .docx, .odt or .txt).', 'Ein Text mit mehr als 1000 Zeichen wird als Dokument übersetzt: in Teilen, im Dokumentfenster (die Übersetzung lässt sich als .docx, .odt oder .txt speichern).', 'Un texto de más de 1000 caracteres se traduce como documento: por partes, en la ventana del documento (la traducción se puede guardar en .docx, .odt o .txt).', '超过 1000 个字符的文本将作为文档在文档窗口中分段翻译（译文可保存为 .docx、.odt 或 .txt）。'],
+  'Распознать и перевести всё': ['Recognize and translate all', 'Alles erkennen und übersetzen', 'Reconocer y traducir todo', '全部识别并翻译'],
+  'Страница за страницей: модель распознаёт текст страницы-картинки (или части записи) и сразу переводит его, потом берётся за следующую. «Стоп» останавливает': ['Page by page: the model recognizes the text of a picture page (or of a part of a recording) and translates it right away, then moves on to the next one. “Stop” stops', 'Seite für Seite: Das Modell erkennt den Text einer Bildseite (oder eines Teils einer Aufnahme) und übersetzt ihn sofort, dann kommt die nächste. „Stopp“ hält an', 'Página a página: el modelo reconoce el texto de una página-imagen (o de una parte de una grabación) y lo traduce enseguida; luego pasa a la siguiente. «Detener» lo detiene', '逐页处理：模型识别图片页面（或录音片段）的文字并立即翻译，然后处理下一页。“停止”可中止'],
+  'Всё уже распознано и переведено': ['Everything is already recognized and translated', 'Alles ist bereits erkannt und übersetzt', 'Todo ya está reconocido y traducido', '已全部识别并翻译'],
+  'Готово за {t} — перевод можно сохранить: «{b}»': ['Done in {t} — you can save the translation: “{b}”', 'Fertig in {t} – die Übersetzung können Sie speichern: „{b}“', 'Terminado en {t}: puede guardar la traducción con «{b}»', '用时 {t} 完成——可以保存译文：“{b}”'],
+  'Сохранить перевод в файл': ['Save the translation to a file', 'Übersetzung in eine Datei speichern', 'Guardar la traducción en un archivo', '将译文保存到文件'],
+  'Формат файла: .docx (Word), .odt (LibreOffice) или .txt (текст)': ['File format: .docx (Word), .odt (LibreOffice) or .txt (text)', 'Dateiformat: .docx (Word), .odt (LibreOffice) oder .txt (Text)', 'Formato del archivo: .docx (Word), .odt (LibreOffice) o .txt (texto)', '文件格式：.docx（Word）、.odt（LibreOffice）或 .txt（文本）'],
+  'Формат файла': ['File format', 'Dateiformat', 'Formato del archivo', '文件格式'],
+  'документ Word': ['a Word document', 'ein Word-Dokument', 'un documento de Word', 'Word 文档'],
+  'документ LibreOffice и OpenOffice': ['a LibreOffice and OpenOffice document', 'ein Dokument für LibreOffice und OpenOffice', 'un documento de LibreOffice y OpenOffice', 'LibreOffice 和 OpenOffice 文档'],
+  'простой текст': ['plain text', 'reiner Text', 'texto sin formato', '纯文本'],
+  'Документ Word': ['Word document', 'Word-Dokument', 'Documento de Word', 'Word 文档'],
+  'Документ OpenDocument': ['OpenDocument text', 'OpenDocument-Text', 'Texto OpenDocument', 'OpenDocument 文本'],
+  'Оригинал': ['Original', 'Original', 'Original', '原文'],
+  'Перевод': ['Translation', 'Übersetzung', 'Traducción', '译文'],
+  'Часть {n} ({a}–{b})': ['Part {n} ({a}–{b})', 'Teil {n} ({a}–{b})', 'Parte {n} ({a}–{b})', '第 {n} 部分（{a}–{b}）'],
+  'Окно программы не умеет сохранять такие файлы — обновите Ttranslator целиком': ['The program window cannot save such files — update the whole Ttranslator folder', 'Das Programmfenster kann solche Dateien nicht speichern — aktualisieren Sie Ttranslator vollständig', 'La ventana del programa no puede guardar este tipo de archivos: actualice Ttranslator por completo', '程序窗口无法保存此类文件——请完整更新 Ttranslator'],
   'Страница': ['Page', 'Seite', 'Página', '页面'],
   'Страница {n}': ['Page {n}', 'Seite {n}', 'Página {n}', '第 {n} 页'],
   'Страница крупно': ['Page, large', 'Seite, groß', 'Página en grande', '页面大图'],
@@ -8818,7 +9380,6 @@ const I18N = {
   'Скопировано': ['Copied', 'Kopiert', 'Copiado', '已复制'],
   'Удалить': ['Delete', 'Löschen', 'Eliminar', '删除'],
   'Не удалось удалить: {e}': ['Could not delete: {e}', 'Löschen nicht möglich: {e}', 'No se pudo eliminar: {e}', '无法删除：{e}'],
-  'Текст длиннее {max} знаков — сократите его или переводите по частям': ['The text is longer than {max} characters — shorten it or translate it in parts', 'Der Text ist länger als {max} Zeichen – kürzen Sie ihn oder übersetzen Sie in Teilen', 'El texto tiene más de {max} caracteres: acórtelo o tradúzcalo por partes', '文本超过 {max} 个字符——请缩短或分段翻译'],
   'Текст в поле — нажмите «{b}»': ['The text is in the field — press “{b}”', 'Der Text steht im Feld – klicken Sie auf „{b}“', 'El texto está en el campo: pulse «{b}»', '文本已在输入框中——请点击“{b}”'],
   'Новый файл…': ['New file…', 'Neue Datei…', 'Nuevo archivo…', '新建文件…'],
   'пустой файл в папке сохранённых': ['an empty file in the folder of saved translations', 'eine leere Datei im Ordner der gespeicherten Übersetzungen', 'un archivo vacío en la carpeta de guardados', '在已保存文件夹中新建空文件'],
@@ -9080,8 +9641,9 @@ function updateCounter() {
   const v = $('#src').value, n = v.length;
   const f = MATH.on && v.indexOf('$') >= 0 ? findMath(v).length : 0;
   const c = $('#counter');
-  c.textContent = t('{n} из {max}', { n, max: MAX_CHARS }) + (f ? ' · ' + t('формул: {n}', { n: f }) : '');
-  c.style.color = n > MAX_CHARS ? 'var(--danger)' : '';
+  const doc = n > MAX_CHARS && noTextLimit();   // 1.5: длинный текст переведётся как документ
+  c.textContent = (doc ? t('{n} · переведётся как документ', { n }) : t('{n} из {max}', { n, max: MAX_CHARS })) + (f ? ' · ' + t('формул: {n}', { n: f }) : '');
+  c.style.color = n > MAX_CHARS && !doc ? 'var(--danger)' : '';
   fitSrc();
 }
 
@@ -9279,6 +9841,13 @@ function init() {
   $('#setMax').addEventListener('change', () => setStartOption({ start_maximized: $('#setMax').checked }));
   $('#welcomeShow').addEventListener('change', () => setStartOption({ show_welcome: $('#welcomeShow').checked }));
   $('#setWelcome').addEventListener('change', () => setStartOption({ show_welcome: $('#setWelcome').checked }));
+  $('#setNoLimit').addEventListener('change', () => { setStartOption({ no_text_limit: $('#setNoLimit').checked }); updateCounter(); formError(''); });
+  $('#setHistory').addEventListener('change', () => setHistoryOn($('#setHistory').checked));
+  $('#welcomeHistory').addEventListener('change', () => setHistoryOn($('#welcomeHistory').checked));
+  $('#historyBtn').onclick = () => openHistory();
+  $('#closeHistoryBtn').onclick = () => showPane('results');
+  $('#historyClearBtn').onclick = () => historyClearAll();
+  $('#historySearch').addEventListener('input', () => { clearTimeout(historyTimer); historyTimer = setTimeout(loadHistory, 250); });
   $('#welcomeStart').onclick = closeWelcome;
   $('#welcomeQuit').onclick = quitApp;
   initWelcomeDrag();

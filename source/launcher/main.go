@@ -270,6 +270,10 @@ type Config struct {
 	ChatTemperature float64 `json:"chat_temperature"` // 0.1–1.0
 	ChatAnswers     string  `json:"chat_answers"`     // "short", "normal" or "detailed"
 	SpeechSpeed     int     `json:"speech_speed"`     // 70–120
+	// 1.5 (the author's decisions of 02.12.2026): a text longer than 1000 characters goes to the document view and is
+	// translated by parts without asking (a user's wish); the history of translations (off by default, data/history).
+	NoTextLimit bool `json:"no_text_limit"`
+	History     bool `json:"history"`
 	// read aloud: the voice chosen for each language (language code → voice id, tts.go)
 	Voices map[string]string `json:"voices,omitempty"`
 	// the speaker of the Supertonic voice in every language it reads (1.3): 0–4 female, 5–9 male (tts.go); not set —
@@ -338,7 +342,7 @@ func (a *App) settingsJSON() map[string]any { // call under a.mu
 	return map[string]any{"ui_language": a.cfg.UILanguage, "theme": a.cfg.Theme, "font_scale": a.cfg.FontScale,
 		"show_welcome": a.cfg.ShowWelcome, "launch_mode": a.cfg.LaunchMode, "load_model_at_start": a.cfg.LoadModelAtStart,
 		"start_maximized": a.cfg.StartMaximized, "chat_temperature": a.cfg.ChatTemperature, "chat_answers": a.cfg.ChatAnswers,
-		"speech_speed": a.cfg.SpeechSpeed}
+		"speech_speed": a.cfg.SpeechSpeed, "no_text_limit": a.cfg.NoTextLimit, "history": a.cfg.History}
 }
 
 func defaultConfig() Config {
@@ -429,7 +433,8 @@ type App struct {
 	ownPages   int           // event streams of pages inside the own window
 
 	savedMu     sync.Mutex
-	lastSavedID int64 // last id given to a saved row (milliseconds), under savedMu
+	historyMu   sync.Mutex // data/history (history.go)
+	lastSavedID int64      // last id given to a saved row (milliseconds), under savedMu
 	glossMu     sync.Mutex
 	ttsMu       sync.Mutex // one phrase is spoken at a time
 	uiURL       string
@@ -816,6 +821,7 @@ func (a *App) stateJSON() map[string]any {
 		"engine_info":       a.engInfo,
 		"saved_dir":         a.savedDir(),
 		"settings":          a.settingsJSON(),
+		"history_count":     a.historyCount(),
 		"data_dir":          a.dataDir,
 		"data_root":         a.root,       // config.json, data, models, engine (macOS: ~/Library/Application Support/Ttranslator)
 		"platform":          runtime.GOOS, // windows, linux, darwin
@@ -1794,6 +1800,8 @@ func (a *App) routes() http.Handler {
 				ChatTemperature  *float64 `json:"chat_temperature"`
 				ChatAnswers      *string  `json:"chat_answers"`
 				SpeechSpeed      *int     `json:"speech_speed"`
+				NoTextLimit      *bool    `json:"no_text_limit"`
+				History          *bool    `json:"history"`
 			}
 			if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
 				jsonError(w, 400, tr("неверный запрос"))
@@ -1841,6 +1849,12 @@ func (a *App) routes() http.Handler {
 			if req.SpeechSpeed != nil {
 				a.cfg.SpeechSpeed = *req.SpeechSpeed
 			}
+			if req.NoTextLimit != nil {
+				a.cfg.NoTextLimit = *req.NoTextLimit
+			}
+			if req.History != nil {
+				a.cfg.History = *req.History
+			}
 			a.saveConfig(a.cfg)
 			lang := a.cfg.UILanguage
 			st := a.settingsJSON()
@@ -1861,6 +1875,8 @@ func (a *App) routes() http.Handler {
 	a.ttsRoutes(mux)
 	a.visionRoutes(mux)
 	a.docTextRoutes(mux)
+	a.docExportRoutes(mux)
+	a.historyRoutes(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { jsonError(w, 404, "not found") })
 
 	proxy := http.HandlerFunc(a.handleProxy)

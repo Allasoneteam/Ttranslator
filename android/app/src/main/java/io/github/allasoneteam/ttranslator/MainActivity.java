@@ -15,12 +15,14 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
+import android.util.Base64;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -56,7 +58,9 @@ import java.util.concurrent.Executors;
  * The window of Ttranslator on Android: the page of the launcher (ui/index.html, the same as on a computer) in a WebView.
  *
  * The page gets the functions of the app window of the computer version (source/window, ttranslator-window):
- * ttwSaveFile — the system's "Save as" (here: the Android file picker), ttwOpenExternal — a link in the browser or
+ * ttwSaveFile — the system's "Save as" (here: the Android file picker; 1.5: with "base64" as the 6th argument — the bytes
+ * of a binary file, .docx or .odt), ttwKeepScreenOn(on) (1.5) — the screen stays on during long work, ttwOpenExternal
+ * — a link in the browser or
  * the mail app, ttwClose — close the window. They are put into the page before its own scripts run (the page decides
  * at start whether it is in the app window: OWN_WINDOW), as ttranslator-window does it with webview's init script.
  */
@@ -73,15 +77,18 @@ public class MainActivity extends Activity {
         + "(function () {\n"
         + "  var B = window.TtwAndroid; if (!B) return;\n"
         + "  window.ttwPlatform = 'android';\n"
+        + "  window.ttwSaveBase64 = true;\n"
         + "  var seq = 0, wait = {};\n"
         + "  window.__ttwDone = function (id, r) { var f = wait[id]; delete wait[id]; if (f) f(r || {}); };\n"
         + "  function call(fn) { return new Promise(function (res, rej) { var id = ++seq;\n"
         + "    wait[id] = function (r) { if (r.error) rej(new Error(r.error)); else res(r); };\n"
         + "    try { fn(id); } catch (e) { delete wait[id]; rej(e); } }); }\n"
-        + "  window.ttwSaveFile = function (name, text, ext, title, label) { return call(function (id) {\n"
-        + "    B.saveFile(id, String(name || ''), String(text == null ? '' : text), String(ext || ''), String(label || '')); }); };\n"
+        + "  window.ttwSaveFile = function (name, text, ext, title, label, enc) { return call(function (id) {\n"
+        + "    var a = [id, String(name || ''), String(text == null ? '' : text), String(ext || ''), String(label || '')];\n"
+        + "    if (enc === 'base64') B.saveFileBase64(a[0], a[1], a[2], a[3], a[4]); else B.saveFile(a[0], a[1], a[2], a[3], a[4]); }); };\n"
         + "  window.ttwOpenExternal = function (url) { return call(function (id) { B.openExternal(id, String(url)); }); };\n"
         + "  window.ttwClose = function () { return call(function (id) { B.close(id); }); };\n"
+        + "  window.ttwKeepScreenOn = function (on) { B.keepScreenOn(!!on); };\n"
         + "})();\n</script>\n";
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -99,7 +106,8 @@ public class MainActivity extends Activity {
     /** text from another app (selected text → «Ttranslator», or «Поделиться»), until the page can take it */
     private String pendingText;
     private int saveId;
-    private String saveText;
+    /** the bytes of the file the page saves, until the user picks where (onActivityResult) */
+    private byte[] saveData;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -539,21 +547,33 @@ public class MainActivity extends Activity {
             openCallback = null;
         } else if (req == REQ_SAVE) {
             final int id = saveId;
-            final String text = saveText;
-            saveText = null;
-            if (uri == null || text == null) {
+            final byte[] bytes = saveData;
+            saveData = null;
+            if (uri == null || bytes == null) {
                 done(id, "{\"cancelled\":true}");
                 return;
             }
             work.execute(() -> {
                 try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
                     if (out == null) throw new IOException("no file");
-                    out.write(text.getBytes(StandardCharsets.UTF_8));
+                    out.write(bytes);
                     done(id, json("path", displayName(uri)));
                 } catch (IOException | SecurityException e) {
                     done(id, json("error", String.valueOf(e.getMessage())));
                 }
             });
+        }
+    }
+
+    /** The type of a saved file for the file picker of Android (it shows and keeps the extension by it). */
+    static String mimeOf(String ext) {
+        switch (ext) {
+            case "txt": return "text/plain";
+            case "tsv": return "text/tab-separated-values";
+            case "md": return "text/markdown";
+            case "docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            case "odt": return "application/vnd.oasis.opendocument.text";
+            default: return "application/octet-stream";
         }
     }
 
@@ -591,19 +611,35 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface
         public void saveFile(int id, String name, String text, String ext, String label) {
+            save(id, name, text.getBytes(StandardCharsets.UTF_8), ext);
+        }
+
+        /** 1.5: a binary file (.docx, .odt); the page passes its bytes as base64. */
+        @JavascriptInterface
+        public void saveFileBase64(int id, String name, String b64, String ext, String label) {
+            byte[] bytes;
+            try {
+                bytes = Base64.decode(b64, Base64.DEFAULT);
+            } catch (IllegalArgumentException e) {
+                done(id, json("error", "not base64"));
+                return;
+            }
+            save(id, name, bytes, ext);
+        }
+
+        private void save(int id, String name, byte[] bytes, String ext) {
             ui.post(() -> {
-                if (saveText != null) done(saveId, "{\"cancelled\":true}"); // only one "Save as" at a time
+                if (saveData != null) done(saveId, "{\"cancelled\":true}"); // only one "Save as" at a time
                 saveId = id;
-                saveText = text;
+                saveData = bytes;
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("txt".equals(ext) ? "text/plain" : "tsv".equals(ext) ? "text/tab-separated-values"
-                    : "md".equals(ext) ? "text/markdown" : "application/octet-stream");
+                i.setType(mimeOf(ext));
                 i.putExtra(Intent.EXTRA_TITLE, name);
                 try {
                     startActivityForResult(i, REQ_SAVE);
                 } catch (ActivityNotFoundException e) {
-                    saveText = null;
+                    saveData = null;
                     done(id, json("error", Texts.noApp(lang)));
                 }
             });
@@ -618,6 +654,15 @@ public class MainActivity extends Activity {
                 } catch (ActivityNotFoundException e) {
                     done(id, json("error", Texts.noApp(lang)));
                 }
+            });
+        }
+
+        /** 1.5: the screen stays on while the page works on a long document (Android would pause the window). */
+        @JavascriptInterface
+        public void keepScreenOn(boolean on) {
+            ui.post(() -> {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });
         }
 

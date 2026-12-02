@@ -3,10 +3,11 @@
 #   window.TTW; ttwOpenExternal (a stand-in default browser records the address); navigation to another site is
 #   not shown inside the window but goes to the browser; a link with target=_blank too; ttwSaveFile (the "Save as"
 #   dialog of GTK is confirmed with the Enter key through xdotool) writes the text byte for byte; a cancelled
-#   dialog; ttwClose ends the program with code 0.
+#   dialog; ttwClose ends the program with code 0. 1.5: version 2 — ttwSaveFile with "base64" writes the bytes of a
+#   binary file (.docx, .odt), and refuses a text that is not base64 (no dialog).
 # Runs under a virtual screen (xvfb-run), needs xdotool.
 # Usage: window_functions.py <work> <window program> <port>
-import sys, os, json, time, shutil, subprocess, threading, http.server
+import sys, os, json, time, shutil, subprocess, threading, http.server, base64
 W, HELPER, PORT = sys.argv[1], sys.argv[2], int(sys.argv[3])
 res = []
 def ok(c, m): res.append(('OK  ' if c else 'FAIL') + ' ' + m); print(res[-1], flush=True)
@@ -26,6 +27,7 @@ open(os.path.join(home, '.config', 'mimeapps.list'), 'w').write(
     '[Default Applications]\nx-scheme-handler/http=fake-browser.desktop\nx-scheme-handler/https=fake-browser.desktop\nx-scheme-handler/mailto=fake-browser.desktop\n')
 open(os.path.join(home, '.config', 'user-dirs.dirs'), 'w').write('XDG_DOWNLOAD_DIR="$HOME/Downloads"\n')
 
+BIN = bytes(range(256)) * 3 + b'PK\x03\x04 end'   # 1.5: every byte value
 TEXT = '﻿Термин\tTerm\r\n«кавычки» "quotes" \\ back\\slash\ttab\r\n😀 emoji   line separator\r\n'
 results = {}
 got = threading.Event()
@@ -46,10 +48,13 @@ const report = (k, v) => fetch('/result', { method: 'POST', body: JSON.stringify
   try { await report('save', await window.ttwSaveFile('Мой словарь.tsv', TEXT, 'tsv', 'Сохранить файл', 'Таблица словаря')); } catch (e) { await report('save', 'error: ' + e); }
   await report('saving2', 1);
   try { await report('cancel', await window.ttwSaveFile('x.txt', 'x', 'txt', 'Save', 'Text')); } catch (e) { await report('cancel', 'error: ' + e); }
+  try { await window.ttwSaveFile('bad.docx', 'not base64!', 'docx', 'Save', 'Word', 'base64'); await report('bad', 'saved'); } catch (e) { await report('bad', String(e)); }
+  await report('saving3', 1);
+  try { await report('bin', await window.ttwSaveFile('Перевод.docx', B64, 'docx', 'Сохранить файл', 'Документ Word', 'base64')); } catch (e) { await report('bin', 'error: ' + e); }
   await report('closing', 1);
   await window.ttwClose();
 })();
-</script>'''.replace('TEXT', json.dumps(TEXT))
+</script>'''.replace('TEXT', json.dumps(TEXT)).replace('B64', json.dumps(base64.b64encode(BIN).decode()))
 
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -87,7 +92,7 @@ err = open(os.path.join(W, 'window-functions.err'), 'w')
 p = subprocess.Popen([HELPER, 'http://127.0.0.1:%d/' % PORT, '--size', '900x600'], env=env, stdout=subprocess.PIPE, stderr=err, text=True)
 ready = p.stdout.readline().strip()
 ok(ready == 'ready', 'the program says ready: %r' % ready)
-ok(wait_key('ttw', 30) and results['ttw'] == {'TTW': {'version': 1}, 'fns': ['function', 'function', 'function']}, 'window.TTW and the three functions: %s' % results.get('ttw'))
+ok(wait_key('ttw', 30) and results['ttw'] == {'TTW': {'version': 2}, 'fns': ['function', 'function', 'function']}, 'window.TTW and the three functions: %s' % results.get('ttw'))
 ok(wait_key('ext', 10) and results['ext'] is True, 'ttwOpenExternal resolves: %s' % results.get('ext'))
 ok(wait_key('file', 10) and 'only http, https and mailto' in str(results['file']), 'ttwOpenExternal refuses file: addresses: %s' % results.get('file'))
 ok(wait_key('stayed', 15) and results['stayed'] == 'http://127.0.0.1:%d/' % PORT, 'navigation to another site does not leave the page: %s' % results.get('stayed'))
@@ -101,6 +106,12 @@ data = open(want, 'rb').read() if os.path.exists(want) else b''
 ok(data == TEXT.encode('utf-8'), 'the file holds the text byte for byte (%d bytes)' % len(data))
 ok(wait_key('saving2', 10) and dialog_key('Escape'), 'second dialog: Escape')
 ok(wait_key('cancel', 20) and results['cancel'] == {'cancelled': True}, 'a cancelled dialog: %s' % results.get('cancel'))
+ok(wait_key('bad', 10) and 'not base64' in str(results['bad']), 'a text that is not base64: an error, no dialog: %s' % results.get('bad'))
+ok(wait_key('saving3', 10) and dialog_key('Return'), 'third dialog (a binary file): Enter')
+want = os.path.join(home, 'Downloads', 'Перевод.docx')
+ok(wait_key('bin', 20) and results['bin'] == {'path': want}, 'ttwSaveFile (base64) resolves with the path: %s' % results.get('bin'))
+data = open(want, 'rb').read() if os.path.exists(want) else b''
+ok(data == BIN, 'the binary file holds the bytes (%d of %d)' % (len(data), len(BIN)))
 ok(wait_key('closing', 10), 'the page asks to close the window')
 try: code = p.wait(15)
 except subprocess.TimeoutExpired: p.kill(); code = None

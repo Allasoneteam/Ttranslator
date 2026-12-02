@@ -74,8 +74,9 @@ with sync_playwright() as p:
     page.click('#themeSeg button[data-v="light"]'); page.click('#fontSeg button[data-v="100"]')
     page.click('#speedSeg button[data-v="90"]'); page.wait_for_timeout(200)
     st = page.evaluate("JSON.parse(localStorage.getItem('tdoc.settings'))")
-    ok(st == {'ui_language': 'ru', 'theme': 'light', 'font_scale': 100, 'chat_temperature': 0.6, 'chat_answers': 'normal', 'speech_speed': 90},
-       'settings in localStorage (1.0: with «Спросить модель» and the speed of reading): %s' % st)
+    ok(st == {'ui_language': 'ru', 'theme': 'light', 'font_scale': 100, 'chat_temperature': 0.6, 'chat_answers': 'normal', 'speech_speed': 90, 'no_text_limit': False},
+       'settings in localStorage (1.0: with «Спросить модель» and the speed of reading; 1.5: «Не ограничивать длину текста»): %s' % st)
+    ok(page.is_hidden('#historyRow') and page.is_hidden('#historyBtn'), '1.5: no history without the launcher (it keeps it in data/history)')
     page.reload(); page.wait_for_selector('body[data-model="ready"]', timeout=30000)
     ok(page.evaluate('[SETTINGS.speech_speed, SETTINGS.chat_temperature, speechSpeed()]') == [90, 0.6, 0.9], 'the speed of reading from the browser memory: %s' % page.evaluate('[SETTINGS.speech_speed, SETTINGS.chat_temperature, speechSpeed()]'))
     ok(not errs, 'no page errors %s' % errs[:2])

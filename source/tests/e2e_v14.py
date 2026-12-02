@@ -223,8 +223,9 @@ with sync_playwright() as pw:
     ok(wait(lambda: 'on' in pb.get_attribute('class'), 5), '▶ plays the part')
     pb.click()
     ok(wait(lambda: 'on' not in pb.get_attribute('class'), 5), 'and stops on the second click')
+    page.click('#docSaveMore')
     with page.expect_download() as dl:
-        page.click('#docSaveBtn')
+        page.locator('#popMenu .mi', has_text='Сохранить .txt').click()
     data = open(dl.value.path(), 'rb').read().decode('utf-8-sig')
     ok(dl.value.suggested_filename == 'разговор (английский).txt' and '— Часть 2 (0:26–0:44) —' in data and data.count('EN[') == 3,
        'saved .txt: %s; parts with their time: %s' % (dl.value.suggested_filename, data[:60].replace('\r\n', ' | ')))
@@ -233,6 +234,14 @@ with sync_playwright() as pw:
         page.click('#docSaveBtn')
     data = open(dl.value.path(), 'rb').read().decode('utf-8-sig')
     ok('Вторая часть разговора.' in data, 'with the original: the recognized text too')
+    page.click('#docSaveMore')   # 1.5: .odt with the original — the parts with their time as headings, a table
+    with page.expect_download() as dl:
+        page.locator('#popMenu .mi', has_text='Сохранить .odt').click()
+    import zipfile
+    content = zipfile.ZipFile(dl.value.path()).read('content.xml').decode()
+    ok(dl.value.suggested_filename == 'разговор (английский).odt' and '>Часть 2 (0:26–0:44)<' in content and 'Вторая часть разговора.' in content
+       and content.count('<table:table ') == 3, 'saved .odt: the parts with their time, a table each: %s' % dl.value.suggested_filename)
+    page.evaluate("store.set('docSaveFormat', 'txt'); renderDocSave()")
     page.uncheck('#docWithSrc')
 
     # silence and an unreadable file

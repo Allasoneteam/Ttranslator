@@ -100,7 +100,8 @@ try:
       ok(page.evaluate('document.documentElement.lang') == 'en' and page.inner_text('#setupTitle') == 'First start' and page.inner_text('#dlBtn') == 'Download', 'first-start screen in English')
       ok(page.input_value('#setupLangSel') == 'en' and cfg().get('ui_language') == 'en', 'choice kept in config.json: %s' % cfg().get('ui_language'))
       ok(api('/api/state')['settings'] == {'ui_language': 'en', 'theme': 'light', 'font_scale': 100, 'show_welcome': True, 'launch_mode': 'window', 'load_model_at_start': True, 'start_maximized': True,
-                                           'chat_temperature': 0.6, 'chat_answers': 'normal', 'speech_speed': 100}, 'state reports the settings: %s' % api('/api/state')['settings'])
+                                           'chat_temperature': 0.6, 'chat_answers': 'normal', 'speech_speed': 100, 'no_text_limit': False, 'history': False},
+         'state reports the settings (1.5: no limit and history off): %s' % api('/api/state')['settings'])
       page.click('#manualHelp summary')
       bad = page.evaluate(SCAN)
       ok(not bad, 'no Russian on the first-start screen: %s' % bad[:5])

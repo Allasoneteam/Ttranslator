@@ -3,7 +3,10 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -220,5 +223,119 @@ func TestFormulaPieces(t *testing.T) {
 	}
 	if got := formatNum(14, "upperRoman") + " " + formatNum(28, "lowerLetter") + " " + formatNum(3, "decimalZero"); got != "XIV bb 03" {
 		t.Errorf("numbers: %q", got)
+	}
+}
+
+// pngOf: a PNG picture of w×h pixels.
+func pngOf(t *testing.T, w, h int) string {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewGray(image.Rect(0, 0, w, h))); err != nil {
+		t.Fatal(err)
+	}
+	return buf.String()
+}
+
+// 1.5: pictures inside DOCX and ODT — where they stand (page, paragraphs before them), each file once; small ones
+// left out; what a browser cannot show (WMF, EMF) only counted; a page with only a picture stays a page.
+func TestDocImages(t *testing.T) {
+	const rNS = `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ` +
+		`xmlns:v="urn:schemas-microsoft-com:vml" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"`
+	blip := func(id string) string {
+		return `<w:r><w:drawing><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="` + id + `"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></w:drawing></w:r>`
+	}
+	doc := `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ` + wNS + ` ` + rNS + `><w:body>` +
+		`<w:p><w:r><w:t>Первый абзац.</w:t></w:r></w:p>` +
+		`<w:p><w:r><w:t>Второй абзац с картинкой и значком:</w:t></w:r>` + blip("rId10") + blip("rId11") + `</w:p>` +
+		`<w:p><w:r><w:t>Третий абзац.</w:t></w:r>` + blip("rId10") + `</w:p>` + // the same picture again: once
+		`<w:p><w:r><w:object><v:shape><v:imagedata r:id="rId12"/></v:shape></w:object></w:r><w:r><w:br w:type="page"/></w:r></w:p>` +
+		`<w:p>` + blip("rId13") + `<w:r><w:br w:type="page"/></w:r></w:p>` + // a page with only a picture
+		`<w:p><w:r><w:t>Последняя страница.</w:t></w:r></w:p>` +
+		`</w:body></w:document>`
+	rels := `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+		`<Relationship Id="rId10" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>` +
+		`<Relationship Id="rId11" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/icon.png"/>` +
+		`<Relationship Id="rId12" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.wmf"/>` +
+		`<Relationship Id="rId13" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/scan.png"/>` +
+		`<Relationship Id="rId14" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.org" TargetMode="External"/>` +
+		`</Relationships>`
+	big, scan := pngOf(t, 400, 300), pngOf(t, 600, 800)
+	data := zipOf(t, "[Content_Types].xml", `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>`,
+		"word/document.xml", doc, "word/_rels/document.xml.rels", rels, "word/media/image1.png", big, "word/media/icon.png", pngOf(t, 24, 24),
+		"word/media/image2.wmf", "\xd7\xcd\xc6\x9a\x00\x00not really a picture", "word/media/scan.png", scan)
+	res, err := docText("Bericht.docx", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Pages) != 3 || res.Pages[0] != "Первый абзац.\n\nВторой абзац с картинкой и значком:\n\nТретий абзац." || res.Pages[1] != "" ||
+		res.Pages[2] != "Последняя страница." {
+		t.Errorf("pages: %q", res.Pages)
+	}
+	if len(res.Images) != 2 || res.Unshown != 1 {
+		t.Fatalf("images: %d, unshown %d", len(res.Images), res.Unshown)
+	}
+	if im := res.Images[0]; im.Page != 0 || im.Para != 2 || im.Name != "image1.png" || im.Type != "image/png" || im.Width != 400 || im.Height != 300 || string(im.Data) != big {
+		t.Errorf("the first picture: page %d, para %d, %s %s %dx%d", im.Page, im.Para, im.Name, im.Type, im.Width, im.Height)
+	}
+	if im := res.Images[1]; im.Page != 1 || im.Para != 0 || im.Name != "scan.png" || im.Width != 600 {
+		t.Errorf("the picture alone on page 2: page %d, para %d, %s", im.Page, im.Para, im.Name)
+	}
+	// in JSON the bytes are base64
+	b, _ := json.Marshal(res)
+	if !strings.Contains(string(b), `"images":[{"page":0,"para":2,"name":"image1.png","type":"image/png","width":400,"height":300,"data":"iVBOR`) ||
+		!strings.Contains(string(b), `"unshown":1`) || strings.Contains(string(b), "refs") {
+		t.Errorf("JSON: %.300s", b)
+	}
+
+	// ODT: draw:image in a frame; the picture of a formula object is not a picture
+	content := `<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" ` +
+		`xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" ` +
+		`xmlns:xlink="http://www.w3.org/1999/xlink"><office:body><office:text>` +
+		`<text:p>Абзац.</text:p>` +
+		`<text:p>С картинкой: <draw:frame><draw:image xlink:href="Pictures/photo.png"/></draw:frame></text:p>` +
+		`<text:p>Формула: <draw:frame><draw:object xlink:href="./Object 1"/><draw:image xlink:href="./ObjectReplacements/Object 1"/></draw:frame></text:p>` +
+		`</office:text></office:body></office:document-content>`
+	data = zipOf(t, "mimetype", "application/vnd.oasis.opendocument.text", "content.xml", content, "Pictures/photo.png", big,
+		"ObjectReplacements/Object 1", "not a picture")
+	res, err = docText("заметки.odt", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Images) != 1 || res.Unshown != 0 || res.Images[0].Para != 2 || res.Images[0].Name != "photo.png" {
+		t.Errorf("ODT pictures: %d, unshown %d, %+v", len(res.Images), res.Unshown, res.Images)
+	}
+
+	// a document of only pictures opens; of only an unshowable one — «no text»
+	only := `<?xml version="1.0" encoding="UTF-8"?><w:document ` + wNS + ` ` + rNS + `><w:body><w:p>` + blip("rId10") + `</w:p></w:body></w:document>`
+	if res, err := docText("scan.docx", zipOf(t, "word/document.xml", only, "word/_rels/document.xml.rels", rels, "word/media/image1.png", big)); err != nil || len(res.Images) != 1 {
+		t.Errorf("only a picture: %v", err)
+	}
+	if _, err := docText("scan.docx", zipOf(t, "word/document.xml", strings.Replace(only, "rId10", "rId12", 1), "word/_rels/document.xml.rels", rels,
+		"word/media/image2.wmf", "\xd7\xcd\xc6\x9a")); err == nil {
+		t.Error("only a WMF picture: «в файле нет текста»")
+	}
+}
+
+func TestImageInfo(t *testing.T) {
+	bmp := make([]byte, 54)
+	copy(bmp, "BM")
+	binary.LittleEndian.PutUint32(bmp[18:], 640)
+	binary.LittleEndian.PutUint32(bmp[22:], uint32(0xFFFFFE20)) // -480: rows from the top
+	webp := []byte("RIFF\x00\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x00\x00\x00\x00\x7f\x02\x00\xdf\x01\x00")
+	for _, c := range []struct {
+		data string
+		typ  string
+		w, h int
+	}{
+		{pngOf(t, 300, 200), "image/png", 300, 200},
+		{string(bmp), "image/bmp", 640, 480},
+		{string(webp), "image/webp", 640, 480},
+		{"\x01\x00\x00\x00 EMF", "", 0, 0},
+		{"II*\x00tiff", "", 0, 0},
+	} {
+		typ, w, h := imageInfo([]byte(c.data))
+		if typ != c.typ || w != c.w || h != c.h {
+			t.Errorf("%q: %s %dx%d, want %s %dx%d", c.data[:4], typ, w, h, c.typ, c.w, c.h)
+		}
 	}
 }

@@ -26,7 +26,7 @@ SUMMARY=""; FAILED=0; PIDS=""
 
 say() { printf '\n=== %s\n' "$*"; }
 cleanup() {
-  for p in 18771 18772 18773 18774 18775 18776 18777 18778 18780 18781 18782 18783 18785 18786 18787 18788 18789 18791 18792; do curl -s -m 1 -o /dev/null -X POST -H "Origin: http://127.0.0.1:$p" "http://127.0.0.1:$p/api/quit"; done
+  for p in 18771 18772 18773 18774 18775 18776 18777 18778 18780 18781 18782 18783 18785 18786 18787 18788 18789 18791 18792 18793 18794; do curl -s -m 1 -o /dev/null -X POST -H "Origin: http://127.0.0.1:$p" "http://127.0.0.1:$p/api/quit"; done
   [ -n "$PIDS" ] && kill $PIDS 2>/dev/null
 }
 trap cleanup EXIT
@@ -312,6 +312,13 @@ XENV="TDOC_TEST_VISION=$W/vision13.json TDOC_TTS_URL=http://127.0.0.1:$MIRROR/$T
 make_ready 18793
 run "e2e 1.4: dictation (🎤), speech recordings, the speech test" \
   python3 "$T/e2e_v14.py" "$W" http://127.0.0.1:18793/ "$W/r20"
+
+# 1.5 (the author's decisions of 02.12.2026): a text longer than 1000 characters — «Перевести как документ» and
+# «Не ограничивать длину текста»; the history of translations (off by default; welcome window, Settings, data/history)
+start_launcher "$W/r21" 18794
+make_ready 18794
+run "e2e 1.5: a long text as a document; the history of translations" \
+  python3 "$T/e2e_v15.py" "$W" http://127.0.0.1:18794/ "$W/r21"
 
 # v0.9.1–0.9.3: the app window (ttranslator-window, source/window): the Windows program builds and needs only system
 # DLLs; the Linux program on WebKitGTK under a virtual screen (with openbox, if there is one: the maximized start) —
