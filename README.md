@@ -297,6 +297,8 @@ Third-party components:
 <details>
 <summary>Русский</summary>
 
+Простая инструкция по шагам — одной ссылкой, удобно переслать друзьям: [INSTALL.ru.md](INSTALL.ru.md).
+
 Скачать: [Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.4/Ttranslator-1.4-windows-x64.zip) · [Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.4/Ttranslator-1.4-linux-x64.tar.gz) ·
 [Mac — Apple Silicon](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.4/Ttranslator-1.4-macos-arm64.zip) · [Mac — Intel](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.4/Ttranslator-1.4-macos-x64.zip)
 · [Android (APK)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.4/Ttranslator-1.4-android-arm64.apk)

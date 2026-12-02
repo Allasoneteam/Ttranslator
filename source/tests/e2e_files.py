@@ -93,6 +93,29 @@ with zipfile.ZipFile(docx, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('word/numbering.xml', '<w:numbering ' + W + '><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/>'
         '<w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>')
     z.writestr('word/footnotes.xml', '<w:footnotes ' + W + '><w:footnote w:id="1"><w:p><w:r><w:t>Сноска из Word.</w:t></w:r></w:p></w:footnote></w:footnotes>')
+# 1.5: a Word document with pictures — a scan inside the first page, an icon, an old WMF formula, a page of only a picture
+def png_bytes(w, h, text=''):
+    im = Image.new('RGB', (w, h), 'white'); d = ImageDraw.Draw(im)
+    if text: d.text((20, 20), text, fill='black')
+    b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
+docx_img = os.path.join(fx, 'сканы.docx')
+RNS = ('xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+       'xmlns:v="urn:schemas-microsoft-com:vml"')
+BLIP = lambda rid: '<w:r><w:drawing><a:graphic><a:graphicData><a:blip r:embed="' + rid + '"/></a:graphicData></a:graphic></w:drawing></w:r>'
+with zipfile.ZipFile(docx_img, 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('[Content_Types].xml', '<Types/>')
+    z.writestr('word/document.xml', '<w:document ' + W + ' ' + RNS + '><w:body>'
+        '<w:p><w:r><w:t>Текст перед сканом.</w:t></w:r></w:p>'
+        '<w:p>' + BLIP('rId1') + BLIP('rId2') + '</w:p>'
+        '<w:p><w:r><w:t>Текст после скана.</w:t></w:r><w:r><w:object><v:shape><v:imagedata r:id="rId3"/></v:shape></w:object></w:r>'
+        '<w:r><w:br w:type="page"/></w:r></w:p>'
+        '<w:p>' + BLIP('rId4') + '<w:r><w:br w:type="page"/></w:r></w:p>'
+        '<w:p><w:r><w:t>Последняя страница.</w:t></w:r></w:p></w:body></w:document>')
+    z.writestr('word/_rels/document.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="image" Target="media/scan1.png"/><Relationship Id="rId2" Type="image" Target="media/icon.png"/>'
+        '<Relationship Id="rId3" Type="image" Target="media/formula.wmf"/><Relationship Id="rId4" Type="image" Target="media/scan2.png"/></Relationships>')
+    z.writestr('word/media/scan1.png', png_bytes(800, 600, 'Scan one')); z.writestr('word/media/icon.png', png_bytes(20, 20))
+    z.writestr('word/media/formula.wmf', b'\xd7\xcd\xc6\x9a\x00\x00 wmf'); z.writestr('word/media/scan2.png', png_bytes(600, 800, 'Scan two'))
 odt = os.path.join(fx, 'заметки.odt')
 with zipfile.ZipFile(odt, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('mimetype', 'application/vnd.oasis.opendocument.text', compress_type=zipfile.ZIP_STORED)
@@ -391,6 +414,25 @@ with sync_playwright() as pw:
        and rows[2] == [{'src': 'A1.\n\nA2. Ещё.', 'tgt': 'B1.\n\nB2.'}] and rows[3] == 'X Y\n\nZ' and rows[4] == 'XY\n\nZ',
        'rows of the table: paragraph by paragraph; a part with other paragraphs — one row; a changed text — the page in one row; parts of a paragraph join: %s' % rows)
     page.evaluate("store.set('docSaveFormat', 'txt'); renderDocSave()")
+    # ================= 1.5: pictures inside a DOCX — pages of their own after theirs; small ones skipped, WMF counted
+    page.set_input_files('#fileInput', docx_img)
+    page.wait_for_function("document.querySelector('#docName').textContent === 'сканы.docx' && document.querySelectorAll('.doc-page').length === 4", timeout=15000)
+    pg = page.locator('.doc-page')
+    metas = [pg.nth(i).locator('.doc-meta').inner_text() for i in range(4)]
+    ok(pg.nth(0).locator('.doc-src').input_value() == 'Текст перед сканом.\n\nТекст после скана.' and 'картинка из файла: scan1.png' in metas[1]
+       and 'картинка из файла: scan2.png' in metas[2] and pg.nth(3).locator('.doc-src').input_value() == 'Последняя страница.'
+       and pg.nth(0).locator('.doc-img').count() == 0 and pg.nth(1).locator('.doc-img img').get_attribute('src').startswith('data:image/jpeg'),
+       'pictures: page 1 (text), its scan, the page of only a scan, page 3; the icon is not a page; text pages have no picture column: %s' % metas)
+    note = page.inner_text('#docNote')
+    ok('Картинки из файла — отдельными страницами после своих (2)' in note and 'WMF, EMF или TIFF (1)' in note, 'the note: two pictures, one WMF: ' + note)
+    calls.clear()
+    pg.nth(1).locator('button', has_text='Распознать').click()
+    ok(wait(lambda: pg.nth(1).locator('.doc-src').input_value().startswith('Отсканированная'), 20), 'a picture of the document is recognized like a scan')
+    ocr = [c for c in calls if isinstance(c['messages'][0]['content'], list)]
+    pim = Image.open(io.BytesIO(base64.b64decode(ocr[0]['messages'][0]['content'][0]['image_url']['url'].split(',', 1)[1]))) if ocr else None
+    ok(pim is not None and pim.size == (800, 600), 'the model got the picture itself: %s' % (pim.size if pim else None,))
+    page.wait_for_selector('#docTransBtn:not([hidden])')
+    page.screenshot(path=os.path.join(shots, '7-docx-pictures.png'), full_page=True)
     page.set_input_files('#fileInput', odt)
     page.wait_for_function("document.querySelector('#docName').textContent === 'заметки.odt' && document.querySelectorAll('.doc-page .doc-src').length === 1", timeout=15000)
     ok(page.input_value('.doc-page .doc-src') == 'Заметки\n\nАбзац из LibreOffice.' and 'текст из ODT' in page.inner_text('.doc-page .doc-meta'), 'an ODT opens: ' + page.input_value('.doc-page .doc-src'))

@@ -1568,7 +1568,7 @@ const HELP = {
       'Кнопка «Файл» под полем текста открывает картинку (скан, фото страницы, снимок экрана), PDF, документ Word или LibreOffice (.docx, .odt) или текстовый файл (.txt, .tex). Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V). Откроется окно документа: у каждой страницы — картинка, текст и перевод рядом.',
       '- «Распознать»: модель Gemma 4 читает текст страниц-картинок (сканов, фото). Для этого ей нужен ещё один файл — около 0,6 ГБ на размер модели (E2B или E4B); программа предложит скачать его при первом распознавании (его можно скачать и в меню моделей). Пока читаются картинки, модель занимает в памяти примерно на 0,6 ГБ больше. На компьютере страница распознаётся за одну–три минуты: сначала модель около минуты смотрит на страницу — крутится фиолетовый значок и идёт время, — потом пишет её текст.',
       '- В PDF с текстом (большинство статей и документов) текст страниц берётся как есть, без модели; распознаются только страницы-сканы. PDF открывает библиотека PDF.js прямо в окне, без интернета.',
-      '- Документы .docx и .odt: текст по абзацам, таблицы — строка за строкой (ячейки через «|»), списки — с номерами, сноски — в конце текста, формулы — в LaTeX между знаками $ (перевод их не меняет). Страницы — как в файле, если он их помнит. Старый формат .doc не читается — сохраните файл в Word или LibreOffice как .docx.',
+      '- Документы .docx и .odt: текст по абзацам, таблицы — строка за строкой (ячейки через «|»), списки — с номерами, сноски — в конце текста, формулы — в LaTeX между знаками $ (перевод их не меняет). Страницы — как в файле, если он их помнит. Старый формат .doc не читается — сохраните файл в Word или LibreOffice как .docx. Картинки внутри документа (например, вставленные сканы) — отдельными страницами сразу после своей: их текст распознаёт модель; мелкие значки пропускаются, картинки WMF и EMF показать нельзя.',
       '- «Распознать и перевести всё» делает всё сразу, страница за страницей: модель распознаёт страницу-картинку и тут же переводит её, потом берётся за следующую; у страницы в работе — значок и часы, в строке вверху — номер страницы и общее время, «Стоп» останавливает. На телефоне экран в это время не гаснет. В конце программа напомнит сохранить перевод.',
       '- Распознанный текст можно поправить перед переводом. «Перевести» переводит страницы по абзацам на язык результата вверху — со словарём и формулами, как в рабочем окне. Если поправить текст после перевода, перевод помечается устаревшим; «Перевести» обновит его. Под текстом страницы и под переводом — кнопки 🔊 (прочитать вслух) и «Копировать».',
       '- «Сохранить» сохраняет перевод в .docx (Word), .odt (LibreOffice) или .txt — формат выбирается стрелкой ▾ рядом с кнопкой и запоминается. С галочкой «с оригиналом» в .docx и .odt — таблица в две колонки (слева текст страницы, справа перевод, абзац к абзацу), в .txt — текст страницы и за ним перевод. Модель может ошибиться при распознавании — сверяйте важное с картинкой (щелчок по ней показывает её крупно).'],
@@ -1643,7 +1643,7 @@ const HELP = {
       'The “File” button under the text field opens a picture (a scan, a photo of a page, a screenshot), a PDF, a Word or LibreOffice document (.docx, .odt) or a text file (.txt, .tex). A file can also be dragged into the window, and a picture pasted (Ctrl+V). The document window opens: each page shows its picture, its text and the translation side by side.',
       '- “Recognize”: Gemma 4 reads the text of picture pages (scans, photos). For this it needs one more file, about 0.6 GB per model size (E2B or E4B); the program offers to download it the first time (it can also be downloaded in the model menu). While it reads pictures, the model takes about 0.6 GB more memory. On a computer a page takes one to three minutes: first the model looks at the page for about a minute (a purple icon spins and the time runs), then it writes out its text.',
       '- In PDFs with text (most papers and documents) the text of the pages is taken as it is, without the model; only scanned pages are recognized. PDFs are opened by the PDF.js library right in the window, without the internet.',
-      '- .docx and .odt documents: the text by paragraphs, tables row by row (cells divided by “|”), lists with their numbers, footnotes at the end of the text, formulas in LaTeX between $ signs (the translation does not change them). The pages are those of the file if it remembers them. The old .doc format cannot be read: save the file in Word or LibreOffice as .docx.',
+      '- .docx and .odt documents: the text by paragraphs, tables row by row (cells divided by “|”), lists with their numbers, footnotes at the end of the text, formulas in LaTeX between $ signs (the translation does not change them). The pages are those of the file if it remembers them. The old .doc format cannot be read: save the file in Word or LibreOffice as .docx. Pictures inside the document (inserted scans, for example) become pages of their own right after theirs: the model recognizes their text; small icons are skipped, WMF and EMF pictures cannot be shown.',
       '- “Recognize and translate all” does everything at once, page by page: the model recognizes a picture page and translates it right away, then moves on to the next one; the page at work shows a spinner and a clock, the line at the top shows the page number and the total time, “Stop” stops. On a phone the screen stays on meanwhile. At the end the program reminds you to save the translation.',
       '- You can correct the recognized text before translating. “Translate” translates the pages paragraph by paragraph into the result language at the top, with the glossary and formulas as in the main window. If you change the text after translating, the translation is marked out of date; “Translate” updates it. Under the text of a page and under its translation there are the 🔊 (read aloud) and “Copy” buttons.',
       '- “Save” saves the translation as .docx (Word), .odt (LibreOffice) or .txt — choose the format with the arrow ▾ next to the button; it is remembered. With “with the original” checked, .docx and .odt get a table in two columns (the text of the page on the left, the translation on the right, paragraph by paragraph), .txt gets the text of the page followed by its translation. The model can make recognition mistakes: check important things against the picture (a click on it shows it larger).'],
@@ -1718,7 +1718,7 @@ const HELP = {
       'Die Schaltfläche „Datei“ unter dem Textfeld öffnet ein Bild (Scan, Foto einer Seite, Bildschirmfoto), ein PDF, ein Word- oder LibreOffice-Dokument (.docx, .odt) oder eine Textdatei (.txt, .tex). Eine Datei kann man auch ins Fenster ziehen und ein Bild einfügen (Strg+V). Es öffnet sich das Dokumentfenster: Zu jeder Seite stehen Bild, Text und Übersetzung nebeneinander.',
       '- „Erkennen“: Gemma 4 liest den Text von Bildseiten (Scans, Fotos). Dafür braucht es eine weitere Datei, etwa 0,6 GB je Modellgröße (E2B oder E4B); das Programm bietet beim ersten Erkennen an, sie herunterzuladen (auch im Modellmenü möglich). Solange es Bilder liest, braucht das Modell etwa 0,6 GB mehr Speicher. Am Computer dauert eine Seite ein bis drei Minuten: Zuerst betrachtet das Modell die Seite etwa eine Minute lang (ein violettes Symbol dreht sich, die Zeit läuft), dann schreibt es ihren Text.',
       '- In PDFs mit Text (die meisten Artikel und Dokumente) wird der Text der Seiten so übernommen, wie er ist, ohne Modell; erkannt werden nur gescannte Seiten. PDFs öffnet die Bibliothek PDF.js direkt im Fenster, ohne Internet.',
-      '- Dokumente .docx und .odt: der Text absatzweise, Tabellen Zeile für Zeile (Zellen durch „|“ getrennt), Listen mit ihren Nummern, Fußnoten am Ende des Textes, Formeln als LaTeX zwischen $-Zeichen (die Übersetzung ändert sie nicht). Die Seiten sind die der Datei, wenn sie sie kennt. Das alte Format .doc lässt sich nicht lesen – speichern Sie die Datei in Word oder LibreOffice als .docx.',
+      '- Dokumente .docx und .odt: der Text absatzweise, Tabellen Zeile für Zeile (Zellen durch „|“ getrennt), Listen mit ihren Nummern, Fußnoten am Ende des Textes, Formeln als LaTeX zwischen $-Zeichen (die Übersetzung ändert sie nicht). Die Seiten sind die der Datei, wenn sie sie kennt. Das alte Format .doc lässt sich nicht lesen – speichern Sie die Datei in Word oder LibreOffice als .docx. Bilder im Dokument (etwa eingefügte Scans) werden eigene Seiten direkt nach ihrer Seite: Ihren Text erkennt das Modell; kleine Symbole werden übersprungen, Bilder im Format WMF und EMF lassen sich nicht anzeigen.',
       '- „Alles erkennen und übersetzen“ erledigt alles auf einmal, Seite für Seite: Das Modell erkennt eine Bildseite und übersetzt sie sofort, dann kommt die nächste; die Seite in Arbeit zeigt ein Symbol und eine Uhr, die Zeile oben die Seitennummer und die Gesamtzeit, „Stopp“ hält an. Auf dem Telefon bleibt der Bildschirm dabei an. Am Ende erinnert das Programm daran, die Übersetzung zu speichern.',
       '- Den erkannten Text können Sie vor der Übersetzung korrigieren. „Übersetzen“ übersetzt die Seiten absatzweise in die Zielsprache oben, mit Glossar und Formeln wie im Hauptfenster. Ändern Sie den Text nach der Übersetzung, wird die Übersetzung als veraltet markiert; „Übersetzen“ erneuert sie. Unter dem Text einer Seite und unter ihrer Übersetzung stehen die Schaltflächen 🔊 (vorlesen) und „Kopieren“.',
       '- „Speichern“ speichert die Übersetzung als .docx (Word), .odt (LibreOffice) oder .txt – das Format wählen Sie mit dem Pfeil ▾ neben der Schaltfläche; es wird gespeichert. Mit Häkchen „mit Original“ enthalten .docx und .odt eine Tabelle in zwei Spalten (links der Text der Seite, rechts die Übersetzung, Absatz für Absatz), .txt den Text der Seite und danach die Übersetzung. Das Modell kann sich beim Erkennen irren – prüfen Sie Wichtiges am Bild (ein Klick darauf zeigt es groß).'],
@@ -1793,7 +1793,7 @@ const HELP = {
       'El botón «Archivo» debajo del campo de texto abre una imagen (escaneo, foto de una página, captura de pantalla), un PDF, un documento de Word o LibreOffice (.docx, .odt) o un archivo de texto (.txt, .tex). También puede arrastrar un archivo a la ventana o pegar una imagen (Ctrl+V). Se abre la ventana del documento: cada página muestra su imagen, su texto y la traducción, uno junto a otro.',
       '- «Reconocer»: Gemma 4 lee el texto de las páginas de imagen (escaneos, fotos). Para ello necesita un archivo más, de unos 0,6 GB por tamaño de modelo (E2B o E4B); el programa le ofrecerá descargarlo la primera vez (también puede descargarlo en el menú de modelos). Mientras lee imágenes, el modelo ocupa unos 0,6 GB más de memoria. En un ordenador, una página tarda de uno a tres minutos: primero el modelo mira la página durante un minuto aproximadamente (gira un icono violeta y corre el tiempo) y luego escribe su texto.',
       '- En los PDF con texto (la mayoría de artículos y documentos) el texto de las páginas se toma tal cual, sin el modelo; solo se reconocen las páginas escaneadas. Los PDF los abre la biblioteca PDF.js en la propia ventana, sin internet.',
-      '- Documentos .docx y .odt: el texto por párrafos, las tablas fila a fila (celdas separadas por «|»), las listas con sus números, las notas al pie al final del texto y las fórmulas en LaTeX entre signos $ (la traducción no las cambia). Las páginas son las del archivo, si las recuerda. El formato antiguo .doc no se puede leer: guarde el archivo en Word o LibreOffice como .docx.',
+      '- Documentos .docx y .odt: el texto por párrafos, las tablas fila a fila (celdas separadas por «|»), las listas con sus números, las notas al pie al final del texto y las fórmulas en LaTeX entre signos $ (la traducción no las cambia). Las páginas son las del archivo, si las recuerda. El formato antiguo .doc no se puede leer: guarde el archivo en Word o LibreOffice como .docx. Las imágenes del documento (por ejemplo, escaneos insertados) se convierten en páginas propias justo después de la suya: el modelo reconoce su texto; los iconos pequeños se omiten y las imágenes WMF y EMF no se pueden mostrar.',
       '- «Reconocer y traducir todo» lo hace todo de una vez, página a página: el modelo reconoce una página-imagen y la traduce enseguida; luego pasa a la siguiente; la página en curso muestra un icono y un reloj, la línea de arriba, el número de página y el tiempo total, y «Detener» lo detiene. En el teléfono la pantalla no se apaga mientras tanto. Al final el programa le recordará guardar la traducción.',
       '- Puede corregir el texto reconocido antes de traducirlo. «Traducir» traduce las páginas párrafo a párrafo al idioma de destino de arriba, con el glosario y las fórmulas como en la ventana principal. Si cambia el texto después de traducirlo, la traducción se marca como desactualizada; «Traducir» la actualiza. Debajo del texto de cada página y de su traducción están los botones 🔊 (leer en voz alta) y «Copiar».',
       '- «Guardar» guarda la traducción en .docx (Word), .odt (LibreOffice) o .txt; el formato se elige con la flecha ▾ junto al botón y se recuerda. Con la casilla «con el original», .docx y .odt llevan una tabla de dos columnas (a la izquierda el texto de la página, a la derecha la traducción, párrafo a párrafo) y .txt, el texto de la página seguido de la traducción. El modelo puede equivocarse al reconocer: compruebe lo importante con la imagen (al pulsarla se ve en grande).'],
@@ -1868,7 +1868,7 @@ const HELP = {
       '文本框下方的“文件”按钮可打开图片（扫描件、页面照片、屏幕截图）、PDF、Word 或 LibreOffice 文档（.docx、.odt）或文本文件（.txt、.tex）。文件也可以拖进窗口，图片也可以粘贴（Ctrl+V）。随后会打开文档窗口：每一页的图片、文字和译文并排显示。',
       '- “识别”：Gemma 4 读取图片页面（扫描件、照片）上的文字。为此它还需要一个文件，每种模型大小（E2B 或 E4B）约 0.6 GB；首次识别时程序会提示下载（也可在模型菜单中下载）。读取图片时，模型多占用约 0.6 GB 内存。在电脑上每页需要一到三分钟：模型先查看页面约一分钟（紫色图标旋转，并显示用时），然后写出页面文字。',
       '- 对于含文字的 PDF（大多数论文和文档），页面文字直接提取，无需模型；只有扫描页需要识别。PDF 由 PDF.js 库直接在窗口中打开，无需联网。',
-      '- .docx 和 .odt 文档：文字按段落提取，表格逐行显示（单元格以“|”分隔），列表保留编号，脚注位于文末，公式以 LaTeX 写在 $ 符号之间（翻译不会改动）。如果文件记录了分页，页面与文件一致。旧的 .doc 格式无法读取：请在 Word 或 LibreOffice 中将文件另存为 .docx。',
+      '- .docx 和 .odt 文档：文字按段落提取，表格逐行显示（单元格以“|”分隔），列表保留编号，脚注位于文末，公式以 LaTeX 写在 $ 符号之间（翻译不会改动）。如果文件记录了分页，页面与文件一致。旧的 .doc 格式无法读取：请在 Word 或 LibreOffice 中将文件另存为 .docx。文档中的图片（例如插入的扫描件）作为单独页面紧跟在所在页之后：其中的文字由模型识别；小图标会被跳过，WMF 和 EMF 图片无法显示。',
       '- “全部识别并翻译”一次完成全部工作，逐页进行：模型识别一页图片后立即翻译，然后处理下一页；正在处理的页面显示图标和计时，上方一行显示页码和总用时，“停止”可中止。在手机上，处理期间屏幕不会熄灭。完成后程序会提醒保存译文。',
       '- 翻译前可以修改识别出的文字。“翻译”会把页面逐段翻译成上方选择的目标语言，术语表和公式的处理与主窗口相同。翻译后若修改了文字，译文会被标记为过时，再点“翻译”即可更新。页面文字和译文下方都有 🔊（朗读）和“复制”按钮。',
       '- “保存”将译文保存为 .docx（Word）、.odt（LibreOffice）或 .txt——用按钮旁的箭头 ▾ 选择格式，程序会记住所选格式。勾选“包含原文”时，.docx 和 .odt 中为两栏表格（左栏为页面原文，右栏为译文，逐段对照），.txt 中先写页面原文，再写译文。模型识别可能出错——重要内容请对照图片核对（点击图片可放大查看）。'],
@@ -6438,9 +6438,24 @@ async function openDocFile(file) {
   docStatus('');
   renderDocPages();
   const scans = doc.pages.filter(p => p.kind === 'scan').length;
-  if (scans && !docVisionReady()) docNote(docVisionHint());
+  if (scans && !docVisionReady()) docNote([$('#docNote').textContent, docVisionHint()].filter(Boolean).join(' '));
   docRefresh();
   if (kind === 'audio') docListenAll();   // запись распознаётся сразу (1.4)
+}
+
+// Картинка из документа (1.5) — страница-скан: её текст читает модель, как у скана. false — картинку не прочитать.
+async function docImagePage(doc, im) {
+  const p = docPage(doc.pages.length + 1, 'scan');
+  try {
+    const bin = atob(im.data || '');
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    p.bitmap = await loadBitmap(new Blob([bytes], { type: im.type }));
+  } catch (e) { return false; }
+  p.thumb = toJpeg(p.bitmap, DOCS.thumbSide, 0.8);
+  p.picture = im.name || '';
+  doc.pages.push(p);
+  return true;
 }
 
 // Освободить прежний документ: PDF.js держит файл и картинки страниц.
@@ -6566,13 +6581,26 @@ async function docOpenText(doc) {
 
 // «Страницы» текста по границам абзацев, не длиннее limit знаков: так их удобно читать и переводить по частям.
 function docTextPages(doc, text, from, limit) {
-  let cur = '';
-  const push = () => { if (cur.trim()) { const p = docPage(doc.pages.length + 1, 'text'); p.src = cur.trim(); p.from = from; doc.pages.push(p); } cur = ''; };
+  for (const part of docTextParts(text, limit)) docTextPage(doc, part.text, from);
+}
+function docTextPage(doc, text, from) {
+  const p = docPage(doc.pages.length + 1, 'text');
+  p.src = text; p.from = from;
+  doc.pages.push(p);
+}
+// Части текста: { text, to } — to: сколько абзацев текста до конца этой части (картинки документа встают после части,
+// в которой их абзац, 1.5).
+function docTextParts(text, limit) {
+  const out = [];
+  let cur = '', n = 0;
+  const push = () => { if (cur.trim()) out.push({ text: cur.trim(), to: n }); cur = ''; };
   for (const para of text.split(/\n{2,}/)) {
     if (cur && cur.length + para.length + 2 > limit) push();
     cur = cur ? cur + '\n\n' + para : para;
+    n++;
   }
   push();
+  return out;
 }
 
 // DOCX и ODT (1.3): текст достаёт программа запуска (такой файл — zip с XML): абзацы, таблицы (строка — абзац,
@@ -6587,16 +6615,27 @@ async function docOpenOffice(doc) {
   let j = {}; try { j = await r.json(); } catch (e) { /* пусто */ }
   if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
   const from = j.kind === 'odt' ? 'odt' : 'docx';
-  let total = 0, cut = false;
-  for (let text of (j.pages || [])) {
+  const images = j.images || [];
+  let total = 0, cut = false, shown = 0;
+  const pages = j.pages || [];
+  for (let i = 0; i < pages.length && !cut; i++) {
+    let text = pages[i];
     if (total + text.length > DOCS.maxTextChars) { text = text.slice(0, Math.max(0, DOCS.maxTextChars - total)); cut = true; }
     total += text.length;
-    // страница файла — одна страница окна; слишком длинная (или файл без страниц) — по DOCS.textPage знаков
-    docTextPages(doc, text, from, j.paged ? DOCS.textPage * 2 : DOCS.textPage);
-    if (cut) break;
+    // страница файла — одна страница окна; слишком длинная (или файл без страниц) — по DOCS.textPage знаков;
+    // картинки (1.5, решение автора от 24.11.2026) — отдельными страницами сразу после части с их абзацем
+    const mine = images.filter(im => im.page === i);
+    let k = 0;
+    for (const part of docTextParts(text, j.paged ? DOCS.textPage * 2 : DOCS.textPage)) {
+      docTextPage(doc, part.text, from);
+      while (k < mine.length && Math.max(mine[k].para - 1, 0) < part.to) if (await docImagePage(doc, mine[k++])) shown++;
+    }
+    while (k < mine.length) if (await docImagePage(doc, mine[k++])) shown++;
   }
   if (!doc.pages.length) throw new Error(t('в файле нет текста'));
   const notes = [];
+  if (shown) notes.push(t('Картинки из файла — отдельными страницами после своих ({n}); их текст прочитает модель: «Распознать».', { n: shown }));
+  if (j.unshown) notes.push(t('Картинки в форматах WMF, EMF или TIFF ({n}) показать нельзя — их текст не распознать.', { n: j.unshown }));
   if (cut) notes.push(t('Файл длинный: открыты первые {n} знаков.', { n: DOCS.maxTextChars.toLocaleString(LOCALE) }));
   if (j.formulas) notes.push(t('Формулы из файла записаны в LaTeX между знаками $ — перевод их не меняет.'));
   if (j.notes) notes.push(t('Сноски — в конце текста.'));
@@ -6629,7 +6668,9 @@ function renderDocPages() {
   }, { rootMargin: '400px' }) : null;
   const many = DOC.pages.length > 1;
   for (const p of DOC.pages) {
-    const sec = el('section', 'doc-page' + (DOC.kind === 'audio' ? ' has-audio' : DOC.kind !== 'text' ? ' has-img' : ''));
+    // столбец с картинкой — у страниц PDF и картинок, у страниц-картинок из документов (1.5); у текста — нет
+    const pic = DOC.kind === 'pdf' || DOC.kind === 'image' || p.kind === 'scan';
+    const sec = el('section', 'doc-page' + (DOC.kind === 'audio' ? ' has-audio' : pic ? ' has-img' : ''));
     sec._page = p;
     const head = el('div', 'doc-page-head');
     head.appendChild(el('b', '', DOC.kind === 'audio' ? (many ? t('Часть {n}', { n: p.n }) : t('Запись'))
@@ -6657,7 +6698,7 @@ function renderDocPages() {
       play.onclick = () => docPlay(p, play);
       box.appendChild(play);
       cols.appendChild(box);
-    } else if (DOC.kind !== 'text') {
+    } else if (pic) {
       const fig = el('figure', 'doc-img');
       img = el('img');
       img.alt = t('Страница {n}', { n: p.n });
@@ -6754,7 +6795,7 @@ function closeDocZoom() { const z = $('#docZoom'); if (z) { z.hidden = true; z.q
 function docPageMeta(p) {
   if (!p.ui) return;
   const parts = [];
-  parts.push(p.kind === 'scan' ? t('картинка') : p.kind === 'audio' ? (p.silent ? t('тишина') : t('часть записи')) : p.from === 'pdf' ? t('текст из PDF')
+  parts.push(p.kind === 'scan' ? (p.picture ? t('картинка из файла: {f}', { f: p.picture }) : t('картинка')) : p.kind === 'audio' ? (p.silent ? t('тишина') : t('часть записи')) : p.from === 'pdf' ? t('текст из PDF')
     : p.from === 'docx' || p.from === 'odt' ? t('текст из {f}', { f: p.from.toUpperCase() }) : t('текст'));
   if ((p.from === 'ocr' || p.from === 'asr') && p.ocrMs) parts.push(t('распознано за {t}', { t: fmtDur(p.ocrMs) }) + (p.ocrInfo ? ' (' + p.ocrInfo + ')' : ''));
   if (p.src) parts.push(p.src.length.toLocaleString(LOCALE) + ' ' + plural(p.src.length, 'знак', 'знака', 'знаков'));
@@ -9287,6 +9328,9 @@ const I18N = {
   'Снимок экрана': ['Screenshot', 'Bildschirmfoto', 'Captura de pantalla', '屏幕截图'],
   'Сохранить {f}': ['Save {f}', '{f} speichern', 'Guardar {f}', '保存 {f}'],
   'Перевести как документ': ['Translate as a document', 'Als Dokument übersetzen', 'Traducir como documento', '作为文档翻译'],
+  'Картинки из файла — отдельными страницами после своих ({n}); их текст прочитает модель: «Распознать».': ['The pictures of the file are pages of their own after theirs ({n}); the model reads their text: “Recognize”.', 'Die Bilder der Datei sind eigene Seiten nach ihrer Seite ({n}); ihren Text liest das Modell: „Erkennen“.', 'Las imágenes del archivo son páginas propias tras la suya ({n}); el modelo lee su texto: «Reconocer».', '文件中的图片作为单独页面放在所在页之后（{n}）；其中的文字由模型读取：“识别”。'],
+  'Картинки в форматах WMF, EMF или TIFF ({n}) показать нельзя — их текст не распознать.': ['Pictures in WMF, EMF or TIFF format ({n}) cannot be shown — their text cannot be recognized.', 'Bilder im Format WMF, EMF oder TIFF ({n}) lassen sich nicht anzeigen – ihr Text lässt sich nicht erkennen.', 'Las imágenes en formato WMF, EMF o TIFF ({n}) no se pueden mostrar: su texto no se puede reconocer.', 'WMF、EMF 或 TIFF 格式的图片（{n}）无法显示——其中的文字无法识别。'],
+  'картинка из файла: {f}': ['a picture from the file: {f}', 'Bild aus der Datei: {f}', 'imagen del archivo: {f}', '文件中的图片：{f}'],
   'История': ['History', 'Verlauf', 'Historial', '历史记录'],
   'История переводов: последние переводы и документы на этом компьютере': ['Translation history: your latest translations and documents, on this computer', 'Übersetzungsverlauf: die letzten Übersetzungen und Dokumente auf diesem Computer', 'Historial de traducciones: las últimas traducciones y documentos, en este ordenador', '翻译历史：本机上最近的译文和文档'],
   'Стереть всю историю переводов с этого компьютера': ['Erase the whole translation history from this computer', 'Den gesamten Übersetzungsverlauf von diesem Computer löschen', 'Borrar todo el historial de traducciones de este ordenador', '从本机清除全部翻译历史'],
