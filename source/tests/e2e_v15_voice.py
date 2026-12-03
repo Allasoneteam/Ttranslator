@@ -8,6 +8,8 @@
 #   - a phrase the window stops waiting for: the program keeps its voice and reads the next phrase;
 #   - after the idle time (TDOC_TTS_IDLE) the voice leaves the memory by itself;
 #   - another voice (the Piper voice Dmitri for Russian) — another program; deleting it while loaded ends the program;
+#   - every answer came whole (the hash line after the speech; 03.12.2026 on Windows the output was in text mode and
+#     the speech came with noise);
 #   - a broken program: sherpa-onnx-offline-tts reads the phrase (the log says why).
 # Usage: e2e_v15_voice.py <work> <ui_url> <root>   (a ready launcher started with TDOC_TTS_URL,
 #        TDOC_TEST_VOICES=voices13.json and TDOC_TTS_IDLE; ttranslator-tts-linux in its folder)
@@ -151,6 +153,9 @@ ok(st8 == 200 and not re.search(r'tts ru-dmitri: \d+ pieces', log()),
 ok(delete('/api/voice/ru-dmitri') == 200 and wait(lambda: not programs(), 10) and 'tts program stopped (a voice is deleted)' in log(),
    'deleting the voice in memory: the program ends first, the folder is deleted')
 ok(not os.path.exists(os.path.join(ROOT, 'models', 'voices', 'vits-piper-ru_RU-dmitri-medium')), 'the folder of Dmitri is gone')
+
+ok('came damaged' not in log() and 'a wrong answer' not in log() and 'other version' not in log(),
+   'every answer of the program came whole: the hash of the speech matched (answers version 2)')
 
 # ---------------------------------------------------------------- a broken program: sherpa-onnx-offline-tts reads
 os.rename(PROG, PROG + '.good')

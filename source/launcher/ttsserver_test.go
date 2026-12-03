@@ -1,8 +1,12 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/binary"
+	"errors"
+	"fmt"
+	"hash/fnv"
 	"reflect"
 	"strings"
 	"testing"
@@ -104,5 +108,46 @@ func TestTTSVoiceArgs(t *testing.T) {
 	pv := &VoiceSpec{ID: "x", Lang: "ru", Dir: "vits-x", Model: "x.onnx"}
 	if got := ttsVoiceArgs(pv); !reflect.DeepEqual(got, []string{"--vits-model=vits-x/x.onnx", "--vits-tokens=vits-x/tokens.txt", "--vits-data-dir=vits-x/espeak-ng-data"}) {
 		t.Errorf("Piper: %q", got)
+	}
+}
+
+// An answer of ttranslator-tts: the line, the speech and the hash line. Speech that came damaged — as on Windows
+// before 03.12.2026, when the output was in text mode and every byte 0x0A of the speech became 0x0D 0x0A — is
+// refused (the launcher reads the phrase with sherpa-onnx-offline-tts and does not use the program for a while).
+func TestTTSAnswer(t *testing.T) {
+	pcm := []int16{0x0a, -1, 0x0a0a, 300, 0}
+	var raw bytes.Buffer
+	_ = binary.Write(&raw, binary.LittleEndian, pcm)
+	h := fnv.New32a()
+	h.Write(raw.Bytes())
+	answer := func(id string, speech []byte, hash uint32) []byte {
+		var b bytes.Buffer
+		fmt.Fprintf(&b, "%s\tok\t%d\t44100\n", id, len(pcm))
+		b.Write(speech)
+		fmt.Fprintf(&b, "%s\tend\t%08x\n", id, hash)
+		return b.Bytes()
+	}
+	read := func(data []byte, id string) ttsAnswer {
+		s := &ttsServer{out: bufio.NewReader(bytes.NewReader(data))}
+		return s.read(id)
+	}
+	good := answer("7", raw.Bytes(), h.Sum32())
+	if r := read(good, "7"); r.err != nil || r.rate != 44100 || !reflect.DeepEqual(r.pcm, pcm) {
+		t.Fatalf("a good answer: %v %d %v", r.err, r.rate, r.pcm)
+	}
+	// text mode: every line end — in the lines and in the speech — written as \r\n
+	textMode := bytes.ReplaceAll(good, []byte("\n"), []byte("\r\n"))
+	if r := read(textMode, "7"); r.err == nil || !strings.Contains(r.err.Error(), "damaged") {
+		t.Errorf("speech of a text-mode output must be refused: %v", r.err)
+	}
+	if r := read(answer("7", raw.Bytes(), h.Sum32()+1), "7"); r.err == nil || !strings.Contains(r.err.Error(), "damaged") {
+		t.Errorf("a wrong hash must be refused: %v", r.err)
+	}
+	var reply ttsReply
+	if r := read([]byte("8\terror\tno speech was generated\n"), "8"); !errors.As(r.err, &reply) || reply.msg != "no speech was generated" {
+		t.Errorf("an error answer of the program: %v", r.err)
+	}
+	if r := read(good, "8"); r.err == nil || !strings.Contains(r.err.Error(), "a wrong answer") {
+		t.Errorf("an answer to another phrase: %v", r.err)
 	}
 }

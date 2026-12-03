@@ -21,6 +21,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"os"
 	"os/exec"
@@ -40,8 +41,18 @@ const (
 
 var ttsIdleOverride time.Duration // tests: TDOC_TTS_IDLE (seconds)
 
-// ttsStartFailed: when the program did not start with a voice (key of ttsServer), under App.ttsMu.
-var ttsStartFailed = map[string]time.Time{}
+// ttsFailed: when the program did not start with a voice (key of ttsServer) or its answers came damaged; it is not
+// tried again for ttsIdle (sherpa-onnx-offline-tts reads meanwhile). Under App.ttsMu.
+var ttsFailed = map[string]time.Time{}
+
+// ttsProtocol is the version of the program's answers the launcher understands (the 4th field of "ready"): 2 — each
+// answer ends with the hash of its speech (1.5, after the noise of 03.12.2026 on Windows).
+const ttsProtocol = "2"
+
+// ttsReply is an "error" answer of the program: the program is fine, only this phrase was not read.
+type ttsReply struct{ msg string }
+
+func (e ttsReply) Error() string { return e.msg }
 
 // ttsServerName is the program in the program folder (on Android — next to the sherpa-onnx library in the app's
 // folder of libraries, as libttranslator-tts.so).
@@ -165,16 +176,16 @@ func (a *App) speakServer(ctx context.Context, prog, lib string, v *VoiceSpec, t
 		}
 	}
 	if s == nil {
-		// a program that did not start is not tried again for a while: it may hang until ttsLoadLimit
-		if t, ok := ttsStartFailed[key]; ok && time.Since(t) < ttsIdle {
-			return nil, errors.New("the voice program did not start a short while ago")
+		// a program that failed is not tried again for a while: it may hang until ttsLoadLimit, or damage the speech
+		if t, ok := ttsFailed[key]; ok && time.Since(t) < ttsIdle {
+			return nil, errors.New("the voice program failed a short while ago")
 		}
 		var err error
 		if s, err = a.startTTSServer(prog, lib, args, key, v.ID); err != nil {
-			ttsStartFailed[key] = time.Now()
+			ttsFailed[key] = time.Now()
 			return nil, err
 		}
-		delete(ttsStartFailed, key)
+		delete(ttsFailed, key)
 	}
 	pieces := ttsPieces(v, text)
 	audio := make([][]int16, 0, len(pieces))
@@ -185,7 +196,12 @@ func (a *App) speakServer(ctx context.Context, prog, lib string, v *VoiceSpec, t
 			if ctx.Err() != nil {
 				return nil, ctx.Err() // the window no longer needs it; the program finishes the phrase and stays
 			}
-			logger.Printf("tts program: %v\n%s", err, lastLines(s.errLog.String(), 10))
+			var reply ttsReply
+			if errors.As(err, &reply) { // the program could not read this phrase, but it is fine
+				return nil, err
+			}
+			logger.Printf("tts program: %v — sherpa-onnx-offline-tts reads for %s\n%s", err, ttsIdle, lastLines(s.errLog.String(), 10))
+			ttsFailed[key] = time.Now()
 			a.stopTTSServer("")
 			return nil, err
 		}
@@ -230,6 +246,9 @@ func (a *App) startTTSServer(prog, lib string, args []string, key, voiceID strin
 	s.in, s.out = in, bufio.NewReaderSize(out, 1<<16)
 	line, err := s.readLine(ttsLoadLimit) // not cut short by the window: the next phrase needs the voice anyway
 	f := strings.Split(line, "\t")
+	if err == nil && len(f) >= 2 && f[0] == "ready" && (len(f) < 4 || f[3] != ttsProtocol) {
+		err = fmt.Errorf("its answers are of another version (%q, the launcher needs %s)", line, ttsProtocol)
+	}
 	if err != nil || len(f) < 2 || f[0] != "ready" {
 		s.kill()
 		if err == nil {
@@ -323,25 +342,43 @@ func (s *ttsServer) read(id string) ttsAnswer {
 	line = strings.TrimRight(line, "\r\n")
 	f := strings.Split(line, "\t")
 	if len(f) >= 3 && f[0] == id && f[1] == "error" {
-		return ttsAnswer{err: errors.New(f[2])}
+		return ttsAnswer{err: ttsReply{f[2]}}
 	}
 	if len(f) != 4 || f[0] != id || f[1] != "ok" {
-		return ttsAnswer{err: fmt.Errorf("a wrong answer: %q", line)}
+		return ttsAnswer{err: fmt.Errorf("a wrong answer: %q", clipBytes(line, 80))}
 	}
 	n, err1 := strconv.Atoi(f[2])
 	rate, err2 := strconv.Atoi(f[3])
 	if err1 != nil || err2 != nil || n <= 0 || n > 48000*600 || rate < 8000 || rate > 192000 {
-		return ttsAnswer{err: fmt.Errorf("a wrong answer: %q", line)}
+		return ttsAnswer{err: fmt.Errorf("a wrong answer: %q", clipBytes(line, 80))}
 	}
 	buf := make([]byte, 2*n)
 	if _, err := io.ReadFull(s.out, buf); err != nil {
 		return ttsAnswer{err: err}
+	}
+	// the hash of the speech: damaged speech (bytes added or lost on the way) is not played
+	end, err := s.out.ReadString('\n')
+	if err != nil {
+		return ttsAnswer{err: err}
+	}
+	h := fnv.New32a()
+	h.Write(buf)
+	if want := fmt.Sprintf("%s\tend\t%08x", id, h.Sum32()); strings.TrimRight(end, "\r\n") != want {
+		return ttsAnswer{err: fmt.Errorf("the speech came damaged (%q, wanted %q)", clipBytes(end, 60), want)}
 	}
 	pcm := make([]int16, n)
 	for i := range pcm {
 		pcm[i] = int16(binary.LittleEndian.Uint16(buf[2*i:]))
 	}
 	return ttsAnswer{pcm: pcm, rate: rate}
+}
+
+// clipBytes: the start of a string for the log.
+func clipBytes(s string, n int) string {
+	if len(s) > n {
+		return s[:n] + "…"
+	}
+	return s
 }
 
 func (s *ttsServer) kill() {

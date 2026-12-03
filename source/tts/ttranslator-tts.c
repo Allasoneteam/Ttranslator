@@ -17,18 +17,21 @@
 //   ttranslator-tts --lib=PATH --vits-model=M --vits-tokens=T (--vits-data-dir=D | --vits-lexicon=L)
 //       [--tts-rule-fsts=F] [--num-threads=N]
 //
-// After the voice is loaded it writes "ready <sample rate> <speakers>\n" (or "error <message>\n" and ends with code 1).
-// Then it reads phrases, one per line of its input (UTF-8; the text has no tabs and no line ends):
+// After the voice is loaded it writes "ready\t<sample rate>\t<speakers>\t2\n" (2: the version of these answers) — or
+// "error\t<message>\n" and ends with code 1. Then it reads phrases, one per line of its input (UTF-8; the text has no
+// tabs and no line ends):
 //
 //   <id>\t<lang>\t<sid>\t<speed>\t<text>\n          lang: the language of a Supertonic voice ("-" for others)
 //
-// and answers each with a line and the speech — 16-bit mono PCM, little-endian:
+// and answers each with a line, the speech — 16-bit mono PCM, little-endian — and a line with the FNV-1a hash (32 bits)
+// of the speech's bytes, so that the launcher can tell speech that came damaged:
 //
-//   <id>\tok\t<samples>\t<sample rate>\n  followed by <samples>×2 bytes
+//   <id>\tok\t<samples>\t<sample rate>\n  <samples>×2 bytes  <id>\tend\t<hash, 8 hex digits>\n
 //   <id>\terror\t<message>\n
 //
 // Its own messages and those of the library go to the error output; the answers have the output to themselves
-// (the library's own output is moved to the error output).
+// (the library's own output is moved to the error output). On Windows the output is binary: the C library writes a
+// line end of a text output as \r\n — in the speech that is noise (1.5 test build, 03.12.2026: answers version 2).
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -214,10 +217,15 @@ int main(int argc, char **argv) {
     }
     if (!argv) return 2;
   }
-  // the answers carry bytes of speech: no conversion of line ends
+  // the answers carry bytes of speech: no conversion of line ends. The copy of the output keeps the text mode of the
+  // output — it is made binary itself ("wb" of _fdopen does not do it); the library's C runtime takes its output from
+  // the standard handle — that goes to the error output too.
   _setmode(_fileno(stdin), _O_BINARY);
   int out = _dup(_fileno(stdout));
+  if (out < 0) return 2;
+  _setmode(out, _O_BINARY);
   _dup2(_fileno(stderr), _fileno(stdout));
+  SetStdHandle(STD_OUTPUT_HANDLE, (HANDLE)_get_osfhandle(_fileno(stderr)));
   answers = _fdopen(out, "wb");
 #else
   int out = dup(STDOUT_FILENO);
@@ -307,7 +315,7 @@ int main(int argc, char **argv) {
     fflush(answers);
     return 1;
   }
-  fprintf(answers, "ready\t%d\t%d\n", (int)sample_rate(tts), (int)num_speakers(tts));
+  fprintf(answers, "ready\t%d\t%d\t2\n", (int)sample_rate(tts), (int)num_speakers(tts));
   fflush(answers);
 
   int16_t *pcm = NULL;
@@ -371,8 +379,14 @@ int main(int argc, char **argv) {
       ((unsigned char *)&pcm[i])[0] = (unsigned char)(u & 0xff);
       ((unsigned char *)&pcm[i])[1] = (unsigned char)(u >> 8);
     }
+    uint32_t hash = 2166136261u; // FNV-1a over the bytes as they are written
+    for (size_t i = 0; i < 2 * n; i++) {
+      hash ^= ((const unsigned char *)pcm)[i];
+      hash *= 16777619u;
+    }
     fprintf(answers, "%s\tok\t%lu\t%d\n", id, (unsigned long)n, (int)audio->sample_rate);
     fwrite(pcm, sizeof(int16_t), n, answers);
+    fprintf(answers, "%s\tend\t%08lx\n", id, (unsigned long)hash);
     fflush(answers);
     free_audio(audio);
   }
