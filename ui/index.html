@@ -158,10 +158,20 @@ body.doc-open .left { display: none; }
 .doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 40vw; }
 .doc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
 /* «Сохранить .docx» и ▾ рядом (1.5): формат файла выбирается в меню, последний выбранный запоминается */
-#docSaveBtn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+#docSaveBtn, .doc-save-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 #docSaveBtn.done, #docSaveMore.done { animation: doc-done 1.2s ease-in-out 3; }
 @keyframes doc-done { 50% { background: var(--accent-bg); border-color: var(--accent); } }
 #docSaveMore { margin-left: -9px; padding-left: 4px; padding-right: 4px; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-color: transparent; }
+/* У каждой страницы — свои «Сохранить .docx», ▾ и «что сохранить» (1.5, просьба автора от 07.12.2026) */
+.doc-page-save { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+/* История (1.5, просьба автора от 07.12.2026): папка и файл каждой записи */
+.history-dir { margin: 2px 0 8px; overflow-wrap: anywhere; }
+.history-dir code, .hist-file { font-size: .9em; }
+.hist-file { color: var(--muted); overflow-wrap: anywhere; }
+html.android .history-dir, html.android .hist-file { display: none; }
+.doc-save-btn + .doc-save-more { margin-left: -6px; padding-left: 3px; padding-right: 3px; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-color: transparent; }
+.doc-save-what { padding-top: 2px; padding-bottom: 2px; font-size: inherit; }
+.doc-save-btn.done, .doc-save-more.done { animation: doc-done 1.2s ease-in-out 3; }
 .doc-pages { display: flex; flex-direction: column; gap: 14px; }
 .doc-page { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
 .doc-page.working { border-color: var(--work); }
@@ -678,6 +688,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
         <span id="historyInfo" class="note"></span>
       </div>
       <div id="historyNote" class="note saved-note"></div>
+      <div id="historyDir" class="note history-dir"></div>
       <div id="historyList" class="list"></div>
     </div>
 
@@ -1508,47 +1519,47 @@ const WHATS_NEW = {
   version: '1.5',
   ru: [
     'Документы: «Сохранить» пишет и .docx (Word), и .odt (LibreOffice) — формат выбирается стрелкой ▾ рядом с кнопкой, а что сохранить — в списке рядом: только перевод, оригинал и перевод (таблицей в две колонки или по страницам — текст страницы, за ним перевод) или только текст страниц, без перевода.',
-    '«Распознать и перевести всё» делает всё сразу, страница за страницей: модель распознаёт страницу-скан и тут же переводит её. На телефоне экран в это время не гаснет.',
+    '«Распознать и перевести всё» делает всё сразу, страница за страницей: модель распознаёт страницу-скан и тут же переводит её. На телефоне экран в это время не гаснет. У каждой страницы — те же кнопки для неё одной: «Распознать и перевести», «Распознать», «Перевести» и «Сохранить». «Стоп» во время распознавания перезапускает модель за несколько секунд — она не дочитывает картинку, и следующие запросы не ждут.',
     'Картинки внутри документов Word и LibreOffice (например, вставленные сканы) — отдельными страницами сразу после своей; их текст распознаёт модель.',
     'DjVu: кнопка «Файл» открывает и DjVu — сканы книг и статей. Страницы со слоем текста открываются сразу, без модели, остальные распознаёт модель. Если слой текста плохой (и в PDF тоже), модель прочитает и такие страницы: кнопка «Распознать моделью» у страницы или галочка «распознавать и страницы с текстом».',
     'Текст длиннее 1000 знаков: вместо ошибки — кнопка «Перевести как документ». А галочка «Не ограничивать длину текста» в «Настройках» снимает ограничение совсем.',
-    'История переводов — по желанию (по умолчанию её нет): «Вести историю переводов» в «Настройках» или в этом окне. Последние 300 переводов и документов: поиск, повтор одним нажатием, удаление записи и «Стереть всё».',
+    'История переводов — по желанию (по умолчанию её нет): «Вести историю переводов» в «Настройках» или в этом окне. Последние 300 переводов и документов: поиск, повтор одним нажатием, удаление записи и «Стереть всё»; в окне «История» видны папка и файл каждой записи.',
     'Голос без задержки: голос для чтения вслух загружается один раз и держится в памяти 10 минут после чтения — следующие фразы звучат сразу (выгрузить раньше — ⏏ «Память»). Голос Supertonic читает английские названия в русском и других текстах не латиницей — Python, C++, Windows — по-английски.',
   ],
   en: [
     'Documents: “Save” also writes .docx (Word) and .odt (LibreOffice) — choose the format with the arrow ▾ next to the button and what to save in the list next to it: the translation only, the original and the translation (a table in two columns, or page by page: the text of a page, then its translation) or only the text of the pages, without the translation.',
-    '“Recognize and translate all” does everything at once, page by page: the model recognizes a scanned page and translates it right away. On a phone the screen stays on meanwhile.',
+    '“Recognize and translate all” does everything at once, page by page: the model recognizes a scanned page and translates it right away. On a phone the screen stays on meanwhile. Each page has the same buttons for itself alone: “Recognize and translate”, “Recognize”, “Translate” and “Save”. “Stop” during recognition restarts the model in a few seconds — it does not finish reading the picture, and the next requests do not wait.',
     'Pictures inside Word and LibreOffice documents (inserted scans, for example) become pages of their own right after theirs; the model recognizes their text.',
     'DjVu: the “File” button also opens DjVu files — scanned books and papers. Pages with a text layer open at once, without the model; the model recognizes the others. If the text layer is bad (in PDFs too), the model reads such pages as well: the “Recognize with the model” button of a page, or the “recognize pages with text too” checkbox.',
     'A text longer than 1000 characters: instead of an error, the button “Translate as a document”. The “Do not limit the length of the text” box in “Settings” removes the limit altogether.',
-    'A history of translations, if you wish (off by default): “Keep a history of translations” in “Settings” or in this window. The last 300 translations and documents: search, repeat with one click, delete an entry or “Erase all”.',
+    'A history of translations, if you wish (off by default): “Keep a history of translations” in “Settings” or in this window. The last 300 translations and documents: search, repeat with one click, delete an entry or “Erase all”; the “History” window shows the folder and the file of each entry.',
     'Reading aloud without delays: the voice is loaded once and stays in memory for 10 minutes after reading — the next sentences sound at once (to unload it earlier: ⏏ “Memory”). The Supertonic voice reads English names in Russian and other texts not written in Latin letters — Python, C++, Windows — in English.',
   ],
   de: [
     'Dokumente: „Speichern“ schreibt auch .docx (Word) und .odt (LibreOffice) – das Format wählen Sie mit dem Pfeil ▾ neben der Schaltfläche, was gespeichert wird, in der Liste daneben: nur die Übersetzung, Original und Übersetzung (als Tabelle in zwei Spalten oder seitenweise: der Text einer Seite, danach die Übersetzung) oder nur der Text der Seiten, ohne Übersetzung.',
-    '„Alles erkennen und übersetzen“ erledigt alles auf einmal, Seite für Seite: Das Modell erkennt eine gescannte Seite und übersetzt sie sofort. Auf dem Telefon bleibt der Bildschirm dabei an.',
+    '„Alles erkennen und übersetzen“ erledigt alles auf einmal, Seite für Seite: Das Modell erkennt eine gescannte Seite und übersetzt sie sofort. Auf dem Telefon bleibt der Bildschirm dabei an. Jede Seite hat dieselben Schaltflächen nur für sich: „Erkennen und übersetzen“, „Erkennen“, „Übersetzen“ und „Speichern“. „Stopp“ während des Erkennens startet das Modell in wenigen Sekunden neu – es liest das Bild nicht zu Ende, und die nächsten Anfragen warten nicht.',
     'Bilder in Word- und LibreOffice-Dokumenten (etwa eingefügte Scans) werden eigene Seiten direkt nach ihrer Seite; ihren Text erkennt das Modell.',
     'DjVu: Die Schaltfläche „Datei“ öffnet auch DjVu-Dateien – gescannte Bücher und Artikel. Seiten mit Textebene öffnen sich sofort, ohne Modell; die übrigen erkennt das Modell. Ist die Textebene schlecht (auch in PDFs), liest das Modell auch solche Seiten: die Schaltfläche „Mit dem Modell erkennen“ einer Seite oder das Häkchen „auch Seiten mit Text erkennen“.',
     'Ein Text mit mehr als 1000 Zeichen: statt eines Fehlers die Schaltfläche „Als Dokument übersetzen“. Das Häkchen „Textlänge nicht begrenzen“ in den „Einstellungen“ hebt die Grenze ganz auf.',
-    'Ein Übersetzungsverlauf, wenn Sie möchten (anfangs aus): „Übersetzungsverlauf führen“ in den „Einstellungen“ oder in diesem Fenster. Die letzten 300 Übersetzungen und Dokumente: Suche, Wiederholen mit einem Klick, einen Eintrag löschen oder „Alles löschen“.',
+    'Ein Übersetzungsverlauf, wenn Sie möchten (anfangs aus): „Übersetzungsverlauf führen“ in den „Einstellungen“ oder in diesem Fenster. Die letzten 300 Übersetzungen und Dokumente: Suche, Wiederholen mit einem Klick, einen Eintrag löschen oder „Alles löschen“; das Fenster „Verlauf“ zeigt den Ordner und die Datei jedes Eintrags.',
     'Vorlesen ohne Wartezeit: Die Stimme wird einmal geladen und bleibt nach dem Vorlesen 10 Minuten im Speicher – die nächsten Sätze klingen sofort (früher entladen: ⏏ „Speicher“). Die Stimme Supertonic liest englische Namen in russischen und anderen nicht lateinisch geschriebenen Texten – Python, C++, Windows – auf Englisch.',
   ],
   es: [
     'Documentos: «Guardar» también escribe .docx (Word) y .odt (LibreOffice); el formato se elige con la flecha ▾ junto al botón y qué guardar, en la lista de al lado: solo la traducción, el original y la traducción (en una tabla de dos columnas o página a página: el texto de una página y después su traducción) o solo el texto de las páginas, sin traducción.',
-    '«Reconocer y traducir todo» lo hace todo de una vez, página a página: el modelo reconoce una página escaneada y la traduce enseguida. En el teléfono, la pantalla no se apaga mientras tanto.',
+    '«Reconocer y traducir todo» lo hace todo de una vez, página a página: el modelo reconoce una página escaneada y la traduce enseguida. En el teléfono, la pantalla no se apaga mientras tanto. Cada página tiene los mismos botones solo para ella: «Reconocer y traducir», «Reconocer», «Traducir» y «Guardar». «Detener» durante el reconocimiento reinicia el modelo en unos segundos: no termina de leer la imagen y las siguientes solicitudes no esperan.',
     'Las imágenes dentro de documentos de Word y LibreOffice (por ejemplo, escaneos insertados) se convierten en páginas propias justo después de la suya; su texto lo reconoce el modelo.',
     'DjVu: el botón «Archivo» abre también archivos DjVu (libros y artículos escaneados). Las páginas con capa de texto se abren al instante, sin el modelo; las demás las reconoce el modelo. Si la capa de texto es mala (también en los PDF), el modelo lee también esas páginas: el botón «Reconocer con el modelo» de una página o la casilla «reconocer también las páginas con texto».',
     'Un texto de más de 1000 caracteres: en lugar de un error, el botón «Traducir como documento». La casilla «No limitar la longitud del texto» en «Ajustes» quita el límite por completo.',
-    'Un historial de traducciones, si lo desea (desactivado de inicio): «Guardar un historial de traducciones» en «Ajustes» o en esta ventana. Las últimas 300 traducciones y documentos: búsqueda, repetir con un clic, borrar una entrada o «Borrar todo».',
+    'Un historial de traducciones, si lo desea (desactivado de inicio): «Guardar un historial de traducciones» en «Ajustes» o en esta ventana. Las últimas 300 traducciones y documentos: búsqueda, repetir con un clic, borrar una entrada o «Borrar todo»; la ventana «Historial» muestra la carpeta y el archivo de cada entrada.',
     'Lectura en voz alta sin esperas: la voz se carga una vez y permanece en memoria 10 minutos después de leer; las frases siguientes suenan enseguida (para liberarla antes: ⏏ «Memoria»). La voz Supertonic lee en inglés los nombres ingleses de textos en ruso y otros idiomas que no usan el alfabeto latino: Python, C++, Windows.',
   ],
   zh: [
     '文档：“保存”现在也能写成 .docx（Word）和 .odt（LibreOffice）——用按钮旁的箭头 ▾ 选择格式，在旁边的列表中选择保存内容：仅译文、原文和译文（两栏表格，或逐页：先页面原文，后译文），或仅页面文字（不含译文）。',
-    '“全部识别并翻译”一次完成全部工作，逐页进行：模型识别一页扫描件后立即翻译。在手机上，这期间屏幕不会熄灭。',
+    '“全部识别并翻译”一次完成全部工作，逐页进行：模型识别一页扫描件后立即翻译。在手机上，这期间屏幕不会熄灭。每一页都有只作用于本页的同样按钮：“识别并翻译”“识别”“翻译”和“保存”。识别过程中按“停止”会在几秒内重新启动模型——不再读完图片，后续请求无需等待。',
     'Word 和 LibreOffice 文档中的图片（例如插入的扫描件）作为单独页面紧跟在所在页之后，其中的文字由模型识别。',
     'DjVu：“文件”按钮也能打开 DjVu 文件（扫描的书籍和文章）。带文字层的页面立即打开，无需模型；其余页面由模型识别。如果文字层质量差（PDF 也一样），模型也可以读取这些页面：使用该页的“用模型识别”按钮，或勾选“带文字的页面也识别”。',
     '超过 1000 个字符的文本：不再报错，而是显示“作为文档翻译”按钮。在“设置”中勾选“不限制文本长度”可完全取消限制。',
-    '翻译历史（可选，默认关闭）：在“设置”或此窗口中勾选“保留翻译历史”。最近 300 条翻译和文档：可搜索、一键重复、删除单条或“全部清除”。',
+    '翻译历史（可选，默认关闭）：在“设置”或此窗口中勾选“保留翻译历史”。最近 300 条翻译和文档：可搜索、一键重复、删除单条或“全部清除”；“历史记录”窗口会显示文件夹和每条记录的文件。',
     '朗读无需等待：朗读语音只加载一次，朗读后在内存中保留 10 分钟，后续句子立即播放（如需提前卸载：⏏“内存”）。Supertonic 语音会用英语朗读俄语等非拉丁字母文本中的英文名称，例如 Python、C++、Windows。',
   ],
 };
@@ -1579,15 +1590,15 @@ const HELP = {
       'Вкладка «Словарь» рядом с перепиской. Термины, найденные в тексте, передаются модели; кнопка рядом с «Перевести» показывает, сколько их. Словарей может быть несколько; меню «⋯» — новый словарь, копия, импорт таблицы (.tsv, .csv, .txt, в том числе из Excel) и экспорт.'],
     ['Сохранённые',
       'Закладка у варианта сохраняет перевод в выбранный файл (папка data\\saved). В панели «Сохранённые»: выбор файла, поиск, «В поле» — вернуть текст записи в поле перевода; меню «⋯» — новый файл, копия, импорт, экспорт в таблицу (.tsv) или в текст (.txt).',
-      '- История переводов (по желанию): «Настройки» → «Вести историю переводов» (или окно приветствия). Тогда последние 300 переводов и документов записываются на этом компьютере (папка data/history); кнопка «История» вверху показывает их: поиск, «Перевести снова» (текст — в поле, и сразу перевод), «Все варианты», у документа — «Открыть» (текст и перевод, без картинок). Значок корзины удаляет запись, «Стереть всё» — всю историю (например, после конфиденциального документа). По умолчанию история не ведётся.'],
+      '- История переводов (по желанию): «Настройки» → «Вести историю переводов» (или окно приветствия). Тогда последние 300 переводов и документов записываются на этом компьютере (папка data/history); кнопка «История» вверху показывает их: поиск, «Перевести снова» (текст — в поле, и сразу перевод), «Все варианты», у документа — «Открыть» (текст и перевод, без картинок). Значок корзины удаляет запись, «Стереть всё» — всю историю (например, после конфиденциального документа). По умолчанию история не ведётся. Полный путь к папке виден в окне «История» (там же «Открыть папку»), у каждой записи — её файл: по файлу на запись, имя — дата и время.'],
     ['Файлы: картинки, PDF, документы',
       'Кнопка «Файл» под полем текста открывает картинку (скан, фото страницы, снимок экрана), PDF, DjVu, документ Word или LibreOffice (.docx, .odt) или текстовый файл (.txt, .tex). Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V). Откроется окно документа: у каждой страницы — картинка, текст и перевод рядом.',
       '- «Распознать»: модель Gemma 4 читает текст страниц-картинок (сканов, фото). Для этого ей нужен ещё один файл — около 0,6 ГБ на размер модели (E2B или E4B); программа предложит скачать его при первом распознавании (его можно скачать и в меню моделей). Пока читаются картинки, модель занимает в памяти примерно на 0,6 ГБ больше. На компьютере страница распознаётся за одну–три минуты: сначала модель около минуты смотрит на страницу — крутится фиолетовый значок и идёт время, — потом пишет её текст.',
       '- В PDF с текстом (большинство статей и документов) текст страниц берётся как есть, без модели; распознаются только страницы-сканы. PDF открывает библиотека PDF.js прямо в окне, без интернета.',
       '- DjVu (сканы книг и статей): страницы со слоем текста (его оставляет программа, которая распознала скан) берутся как есть, без модели, остальные — картинками, их распознаёт модель. DjVu открывает библиотека djvu-rs прямо в окне, без интернета; книгу, разделённую на несколько файлов, не открыть — нужен один файл.',
-       '- Слой текста плохой (скан когда-то распознан плохо)? Кнопка «Распознать моделью» у страницы PDF или DjVu отдаёт её модели — текст модели заменит текст из файла. Галочка «распознавать и страницы с текстом» вверху делает так со всеми такими страницами: их прочитают «Распознать» и «Распознать и перевести всё» (страницы, текст которых вы уже поправили, остаются как есть).',
+      '- Слой текста плохой (скан когда-то распознан плохо)? Кнопка «Распознать моделью» у страницы PDF или DjVu отдаёт её модели — текст модели заменит текст из файла. Галочка «распознавать и страницы с текстом» вверху делает так со всеми такими страницами: их прочитают «Распознать» и «Распознать и перевести всё» (страницы, текст которых вы уже поправили, остаются как есть).',
       '- Документы .docx и .odt: текст по абзацам, таблицы — строка за строкой (ячейки через «|»), списки — с номерами, сноски — в конце текста, формулы — в LaTeX между знаками $ (перевод их не меняет). Страницы — как в файле, если он их помнит. Старый формат .doc не читается — сохраните файл в Word или LibreOffice как .docx. Картинки внутри документа (например, вставленные сканы) — отдельными страницами сразу после своей: их текст распознаёт модель; мелкие значки пропускаются, картинки WMF и EMF показать нельзя.',
-      '- «Распознать и перевести всё» делает всё сразу, страница за страницей: модель распознаёт страницу-картинку и тут же переводит её, потом берётся за следующую; у страницы в работе — значок и часы, в строке вверху — номер страницы и общее время, «Стоп» останавливает. На телефоне экран в это время не гаснет. В конце программа напомнит сохранить перевод.',
+      '- «Распознать и перевести всё» делает всё сразу, страница за страницей: модель распознаёт страницу-картинку и тут же переводит её, потом берётся за следующую; у страницы в работе — значок и часы, в строке вверху — номер страницы и общее время, «Стоп» останавливает. На телефоне экран в это время не гаснет. В конце программа напомнит сохранить перевод. У каждой страницы — те же кнопки для неё одной: «Распознать и перевести», «Распознать», «Перевести» и «Сохранить» (формат и что сохранить — общие с кнопками вверху). «Стоп» во время распознавания перезапускает модель — это несколько секунд: иначе она дочитывала бы картинку ещё до минуты, и все запросы ждали бы её.',
       '- Распознанный текст можно поправить перед переводом. «Перевести» переводит страницы по абзацам на язык результата вверху — со словарём и формулами, как в рабочем окне. Если поправить текст после перевода, перевод помечается устаревшим; «Перевести» обновит его. Под текстом страницы и под переводом — кнопки 🔊 (прочитать вслух) и «Копировать».',
       '- «Сохранить» сохраняет в .docx (Word), .odt (LibreOffice) или .txt — формат выбирается стрелкой ▾ рядом с кнопкой, а что сохранить — в списке рядом (оба выбора запоминаются): только перевод; оригинал и перевод — таблицей в две колонки (слева текст страницы, справа перевод, абзац к абзацу; в .txt — как по страницам) или по страницам (текст страницы, за ним её перевод); или только текст страниц — распознанный моделью или из файла, без перевода. Модель может ошибиться при распознавании — сверяйте важное с картинкой (щелчок по ней показывает её крупно).'],
     ['Диктовка и записи речи',
@@ -1657,7 +1668,7 @@ const HELP = {
       'The “Glossary” tab next to the chat. Terms found in the text are passed to the model; the button next to “Translate” shows how many. You can have several glossaries; the “⋯” menu offers a new glossary, a copy, import of a table (.tsv, .csv, .txt, also from Excel) and export.'],
     ['Saved',
       'The bookmark on a variant saves the translation to the chosen file (folder data\\saved). The “Saved” panel offers file choice, search and “To field” to put the entry’s text back into the input field; the “⋯” menu offers a new file, a copy, import, and export to a table (.tsv) or text (.txt).',
-      '- Translation history (optional): Settings → “Keep a history of translations” (or the welcome window). Then the latest 300 translations and documents are recorded on this computer (the data/history folder); the “History” button at the top shows them: search, “Translate again” (the text goes into the field and is translated at once), “All variants”, and “Open” for a document (text and translation, without pictures). The bin icon deletes an entry, “Erase all” the whole history (for example after a confidential document). By default no history is kept.'],
+      '- Translation history (optional): Settings → “Keep a history of translations” (or the welcome window). Then the latest 300 translations and documents are recorded on this computer (the data/history folder); the “History” button at the top shows them: search, “Translate again” (the text goes into the field and is translated at once), “All variants”, and “Open” for a document (text and translation, without pictures). The bin icon deletes an entry, “Erase all” the whole history (for example after a confidential document). By default no history is kept. The “History” window shows the full path of the folder (with “Open the folder”) and the file of each entry: one file per entry, named after its date and time.'],
     ['Files: pictures, PDF, documents',
       'The “File” button under the text field opens a picture (a scan, a photo of a page, a screenshot), a PDF, a DjVu, a Word or LibreOffice document (.docx, .odt) or a text file (.txt, .tex). A file can also be dragged into the window, and a picture pasted (Ctrl+V). The document window opens: each page shows its picture, its text and the translation side by side.',
       '- “Recognize”: Gemma 4 reads the text of picture pages (scans, photos). For this it needs one more file, about 0.6 GB per model size (E2B or E4B); the program offers to download it the first time (it can also be downloaded in the model menu). While it reads pictures, the model takes about 0.6 GB more memory. On a computer a page takes one to three minutes: first the model looks at the page for about a minute (a purple icon spins and the time runs), then it writes out its text.',
@@ -1665,7 +1676,7 @@ const HELP = {
       '- DjVu (scanned books and papers): pages with a text layer (left by the program that recognized the scan) are taken as they are, without the model; the others are pictures for the model to recognize. DjVu files are opened by the djvu-rs library right in the window, without the internet; a book split into several files cannot be opened: one file is needed.',
        '- Is the text layer bad (the scan was once recognized badly)? The “Recognize with the model” button of a PDF or DjVu page gives the page to the model, and the model’s text replaces the text from the file. The “recognize pages with text too” checkbox at the top does this with all such pages: “Recognize” and “Recognize and translate all” read them (pages whose text you have already corrected stay as they are).',
       '- .docx and .odt documents: the text by paragraphs, tables row by row (cells divided by “|”), lists with their numbers, footnotes at the end of the text, formulas in LaTeX between $ signs (the translation does not change them). The pages are those of the file if it remembers them. The old .doc format cannot be read: save the file in Word or LibreOffice as .docx. Pictures inside the document (inserted scans, for example) become pages of their own right after theirs: the model recognizes their text; small icons are skipped, WMF and EMF pictures cannot be shown.',
-      '- “Recognize and translate all” does everything at once, page by page: the model recognizes a picture page and translates it right away, then moves on to the next one; the page at work shows a spinner and a clock, the line at the top shows the page number and the total time, “Stop” stops. On a phone the screen stays on meanwhile. At the end the program reminds you to save the translation.',
+      '- “Recognize and translate all” does everything at once, page by page: the model recognizes a picture page and translates it right away, then moves on to the next one; the page at work shows a spinner and a clock, the line at the top shows the page number and the total time, “Stop” stops. On a phone the screen stays on meanwhile. At the end the program reminds you to save the translation. Each page has the same buttons for itself alone: “Recognize and translate”, “Recognize”, “Translate” and “Save” (the format and what to save are shared with the buttons at the top). “Stop” during recognition restarts the model, which takes a few seconds: otherwise it would go on reading the picture for up to a minute, and every request would wait for it.',
       '- You can correct the recognized text before translating. “Translate” translates the pages paragraph by paragraph into the result language at the top, with the glossary and formulas as in the main window. If you change the text after translating, the translation is marked out of date; “Translate” updates it. Under the text of a page and under its translation there are the 🔊 (read aloud) and “Copy” buttons.',
       '- “Save” saves as .docx (Word), .odt (LibreOffice) or .txt — choose the format with the arrow ▾ next to the button and what to save in the list next to it (both are remembered): the translation only; the original and the translation, as a table in two columns (the text of the page on the left, the translation on the right, paragraph by paragraph; in .txt the same as page by page) or page by page (the text of a page, then its translation); or only the text of the pages, recognized by the model or taken from the file, without the translation. The model can make recognition mistakes: check important things against the picture (a click on it shows it larger).'],
     ['Dictation and speech recordings',
@@ -1735,7 +1746,7 @@ const HELP = {
       'Der Reiter „Glossar“ neben dem Chat. Im Text gefundene Begriffe werden an das Modell übergeben; die Schaltfläche neben „Übersetzen“ zeigt, wie viele. Es kann mehrere Glossare geben; das Menü „⋯“ bietet ein neues Glossar, eine Kopie, den Import einer Tabelle (.tsv, .csv, .txt, auch aus Excel) und den Export.'],
     ['Gespeichert',
       'Das Lesezeichen an einer Variante speichert die Übersetzung in der gewählten Datei (Ordner data\\saved). Der Bereich „Gespeichert“ bietet Dateiauswahl, Suche und „Ins Feld“ – den Text des Eintrags zurück ins Eingabefeld; das Menü „⋯“ bietet eine neue Datei, eine Kopie, Import sowie Export als Tabelle (.tsv) oder Text (.txt).',
-      '- Übersetzungsverlauf (auf Wunsch): Einstellungen → „Übersetzungsverlauf führen“ (oder im Begrüßungsfenster). Dann werden die letzten 300 Übersetzungen und Dokumente auf diesem Computer gespeichert (Ordner data/history); die Schaltfläche „Verlauf“ oben zeigt sie: Suche, „Erneut übersetzen“ (der Text kommt ins Feld und wird sofort übersetzt), „Alle Varianten“, bei einem Dokument „Öffnen“ (Text und Übersetzung, ohne Bilder). Das Papierkorb-Symbol löscht einen Eintrag, „Alles löschen“ den ganzen Verlauf (etwa nach einem vertraulichen Dokument). Standardmäßig wird kein Verlauf geführt.'],
+      '- Übersetzungsverlauf (auf Wunsch): Einstellungen → „Übersetzungsverlauf führen“ (oder im Begrüßungsfenster). Dann werden die letzten 300 Übersetzungen und Dokumente auf diesem Computer gespeichert (Ordner data/history); die Schaltfläche „Verlauf“ oben zeigt sie: Suche, „Erneut übersetzen“ (der Text kommt ins Feld und wird sofort übersetzt), „Alle Varianten“, bei einem Dokument „Öffnen“ (Text und Übersetzung, ohne Bilder). Das Papierkorb-Symbol löscht einen Eintrag, „Alles löschen“ den ganzen Verlauf (etwa nach einem vertraulichen Dokument). Standardmäßig wird kein Verlauf geführt. Das Fenster „Verlauf“ zeigt den vollständigen Pfad des Ordners (mit „Ordner öffnen“) und die Datei jedes Eintrags: eine Datei pro Eintrag, benannt nach Datum und Uhrzeit.'],
     ['Dateien: Bilder, PDF, Dokumente',
       'Die Schaltfläche „Datei“ unter dem Textfeld öffnet ein Bild (Scan, Foto einer Seite, Bildschirmfoto), ein PDF, ein DjVu, ein Word- oder LibreOffice-Dokument (.docx, .odt) oder eine Textdatei (.txt, .tex). Eine Datei kann man auch ins Fenster ziehen und ein Bild einfügen (Strg+V). Es öffnet sich das Dokumentfenster: Zu jeder Seite stehen Bild, Text und Übersetzung nebeneinander.',
       '- „Erkennen“: Gemma 4 liest den Text von Bildseiten (Scans, Fotos). Dafür braucht es eine weitere Datei, etwa 0,6 GB je Modellgröße (E2B oder E4B); das Programm bietet beim ersten Erkennen an, sie herunterzuladen (auch im Modellmenü möglich). Solange es Bilder liest, braucht das Modell etwa 0,6 GB mehr Speicher. Am Computer dauert eine Seite ein bis drei Minuten: Zuerst betrachtet das Modell die Seite etwa eine Minute lang (ein violettes Symbol dreht sich, die Zeit läuft), dann schreibt es ihren Text.',
@@ -1743,7 +1754,7 @@ const HELP = {
       '- DjVu (gescannte Bücher und Artikel): Seiten mit Textebene (sie stammt vom Programm, das den Scan erkannt hat) werden so übernommen, ohne Modell; die übrigen sind Bilder, die das Modell erkennt. DjVu-Dateien öffnet die Bibliothek djvu-rs direkt im Fenster, ohne Internet; ein auf mehrere Dateien verteiltes Buch lässt sich nicht öffnen – nötig ist eine Datei.',
        '- Ist die Textebene schlecht (der Scan wurde einmal schlecht erkannt)? Die Schaltfläche „Mit dem Modell erkennen“ einer PDF- oder DjVu-Seite gibt die Seite dem Modell, sein Text ersetzt den Text aus der Datei. Das Häkchen „auch Seiten mit Text erkennen“ oben macht das mit allen solchen Seiten: „Erkennen“ und „Alles erkennen und übersetzen“ lesen sie (Seiten, deren Text Sie schon korrigiert haben, bleiben, wie sie sind).',
       '- Dokumente .docx und .odt: der Text absatzweise, Tabellen Zeile für Zeile (Zellen durch „|“ getrennt), Listen mit ihren Nummern, Fußnoten am Ende des Textes, Formeln als LaTeX zwischen $-Zeichen (die Übersetzung ändert sie nicht). Die Seiten sind die der Datei, wenn sie sie kennt. Das alte Format .doc lässt sich nicht lesen – speichern Sie die Datei in Word oder LibreOffice als .docx. Bilder im Dokument (etwa eingefügte Scans) werden eigene Seiten direkt nach ihrer Seite: Ihren Text erkennt das Modell; kleine Symbole werden übersprungen, Bilder im Format WMF und EMF lassen sich nicht anzeigen.',
-      '- „Alles erkennen und übersetzen“ erledigt alles auf einmal, Seite für Seite: Das Modell erkennt eine Bildseite und übersetzt sie sofort, dann kommt die nächste; die Seite in Arbeit zeigt ein Symbol und eine Uhr, die Zeile oben die Seitennummer und die Gesamtzeit, „Stopp“ hält an. Auf dem Telefon bleibt der Bildschirm dabei an. Am Ende erinnert das Programm daran, die Übersetzung zu speichern.',
+      '- „Alles erkennen und übersetzen“ erledigt alles auf einmal, Seite für Seite: Das Modell erkennt eine Bildseite und übersetzt sie sofort, dann kommt die nächste; die Seite in Arbeit zeigt ein Symbol und eine Uhr, die Zeile oben die Seitennummer und die Gesamtzeit, „Stopp“ hält an. Auf dem Telefon bleibt der Bildschirm dabei an. Am Ende erinnert das Programm daran, die Übersetzung zu speichern. Jede Seite hat dieselben Schaltflächen nur für sich: „Erkennen und übersetzen“, „Erkennen“, „Übersetzen“ und „Speichern“ (Format und was gespeichert wird, gelten wie bei den Schaltflächen oben). „Stopp“ während des Erkennens startet das Modell neu – das dauert ein paar Sekunden: Sonst würde es das Bild noch bis zu einer Minute weiterlesen, und jede Anfrage müsste warten.',
       '- Den erkannten Text können Sie vor der Übersetzung korrigieren. „Übersetzen“ übersetzt die Seiten absatzweise in die Zielsprache oben, mit Glossar und Formeln wie im Hauptfenster. Ändern Sie den Text nach der Übersetzung, wird die Übersetzung als veraltet markiert; „Übersetzen“ erneuert sie. Unter dem Text einer Seite und unter ihrer Übersetzung stehen die Schaltflächen 🔊 (vorlesen) und „Kopieren“.',
       '- „Speichern“ speichert als .docx (Word), .odt (LibreOffice) oder .txt – das Format wählen Sie mit dem Pfeil ▾ neben der Schaltfläche, was gespeichert wird, in der Liste daneben (beides merkt sich das Programm): nur die Übersetzung; Original und Übersetzung als Tabelle in zwei Spalten (links der Text der Seite, rechts die Übersetzung, Absatz für Absatz; in .txt wie seitenweise) oder seitenweise (der Text einer Seite, danach ihre Übersetzung); oder nur der Text der Seiten – vom Modell erkannt oder aus der Datei, ohne Übersetzung. Das Modell kann sich beim Erkennen irren – prüfen Sie Wichtiges am Bild (ein Klick darauf zeigt es groß).'],
     ['Diktieren und Sprachaufnahmen',
@@ -1813,7 +1824,7 @@ const HELP = {
       'La pestaña «Glosario», junto a la conversación. Los términos que aparecen en el texto se envían al modelo; el botón junto a «Traducir» muestra cuántos. Puede tener varios glosarios; el menú «⋯» ofrece un glosario nuevo, una copia, importar una tabla (.tsv, .csv, .txt, también de Excel) y exportar.'],
     ['Guardados',
       'El marcador de una variante guarda la traducción en el archivo elegido (carpeta data\\saved). El panel «Guardados» ofrece elegir el archivo, buscar y «Al campo» para volver a poner el texto de la entrada en el campo de entrada; el menú «⋯» ofrece un archivo nuevo, una copia, importar y exportar a una tabla (.tsv) o a texto (.txt).',
-      '- Historial de traducciones (opcional): Configuración → «Guardar un historial de traducciones» (o la ventana de bienvenida). Así se guardan en este ordenador las últimas 300 traducciones y documentos (carpeta data/history); el botón «Historial» de arriba los muestra: búsqueda, «Traducir de nuevo» (el texto pasa al campo y se traduce enseguida), «Todas las variantes» y, en un documento, «Abrir» (texto y traducción, sin imágenes). El icono de la papelera borra una entrada y «Borrar todo», todo el historial (por ejemplo, tras un documento confidencial). De forma predeterminada no se guarda historial.'],
+      '- Historial de traducciones (opcional): Configuración → «Guardar un historial de traducciones» (o la ventana de bienvenida). Así se guardan en este ordenador las últimas 300 traducciones y documentos (carpeta data/history); el botón «Historial» de arriba los muestra: búsqueda, «Traducir de nuevo» (el texto pasa al campo y se traduce enseguida), «Todas las variantes» y, en un documento, «Abrir» (texto y traducción, sin imágenes). El icono de la papelera borra una entrada y «Borrar todo», todo el historial (por ejemplo, tras un documento confidencial). De forma predeterminada no se guarda historial. La ventana «Historial» muestra la ruta completa de la carpeta (con «Abrir la carpeta») y el archivo de cada entrada: un archivo por entrada, con la fecha y la hora como nombre.'],
     ['Archivos: imágenes, PDF, documentos',
       'El botón «Archivo» debajo del campo de texto abre una imagen (escaneo, foto de una página, captura de pantalla), un PDF, un DjVu, un documento de Word o LibreOffice (.docx, .odt) o un archivo de texto (.txt, .tex). También puede arrastrar un archivo a la ventana o pegar una imagen (Ctrl+V). Se abre la ventana del documento: cada página muestra su imagen, su texto y la traducción, uno junto a otro.',
       '- «Reconocer»: Gemma 4 lee el texto de las páginas de imagen (escaneos, fotos). Para ello necesita un archivo más, de unos 0,6 GB por tamaño de modelo (E2B o E4B); el programa le ofrecerá descargarlo la primera vez (también puede descargarlo en el menú de modelos). Mientras lee imágenes, el modelo ocupa unos 0,6 GB más de memoria. En un ordenador, una página tarda de uno a tres minutos: primero el modelo mira la página durante un minuto aproximadamente (gira un icono violeta y corre el tiempo) y luego escribe su texto.',
@@ -1821,7 +1832,7 @@ const HELP = {
       '- DjVu (libros y artículos escaneados): las páginas con capa de texto (la deja el programa que reconoció el escaneo) se toman tal cual, sin el modelo; las demás son imágenes que reconoce el modelo. Los DjVu los abre la biblioteca djvu-rs en la propia ventana, sin internet; un libro dividido en varios archivos no se puede abrir: se necesita un solo archivo.',
        '- ¿La capa de texto es mala (el escaneo se reconoció mal en su día)? El botón «Reconocer con el modelo» de una página de PDF o DjVu se la pasa al modelo, y el texto del modelo sustituye al del archivo. La casilla «reconocer también las páginas con texto» de arriba hace lo mismo con todas esas páginas: las leen «Reconocer» y «Reconocer y traducir todo» (las páginas cuyo texto usted ya corrigió quedan como están).',
       '- Documentos .docx y .odt: el texto por párrafos, las tablas fila a fila (celdas separadas por «|»), las listas con sus números, las notas al pie al final del texto y las fórmulas en LaTeX entre signos $ (la traducción no las cambia). Las páginas son las del archivo, si las recuerda. El formato antiguo .doc no se puede leer: guarde el archivo en Word o LibreOffice como .docx. Las imágenes del documento (por ejemplo, escaneos insertados) se convierten en páginas propias justo después de la suya: el modelo reconoce su texto; los iconos pequeños se omiten y las imágenes WMF y EMF no se pueden mostrar.',
-      '- «Reconocer y traducir todo» lo hace todo de una vez, página a página: el modelo reconoce una página-imagen y la traduce enseguida; luego pasa a la siguiente; la página en curso muestra un icono y un reloj, la línea de arriba, el número de página y el tiempo total, y «Detener» lo detiene. En el teléfono la pantalla no se apaga mientras tanto. Al final el programa le recordará guardar la traducción.',
+      '- «Reconocer y traducir todo» lo hace todo de una vez, página a página: el modelo reconoce una página-imagen y la traduce enseguida; luego pasa a la siguiente; la página en curso muestra un icono y un reloj, la línea de arriba, el número de página y el tiempo total, y «Detener» lo detiene. En el teléfono la pantalla no se apaga mientras tanto. Al final el programa le recordará guardar la traducción. Cada página tiene los mismos botones solo para ella: «Reconocer y traducir», «Reconocer», «Traducir» y «Guardar» (el formato y qué guardar son los mismos que en los botones de arriba). «Detener» durante el reconocimiento reinicia el modelo, lo que lleva unos segundos: de lo contrario seguiría leyendo la imagen hasta un minuto y todas las solicitudes lo esperarían.',
       '- Puede corregir el texto reconocido antes de traducirlo. «Traducir» traduce las páginas párrafo a párrafo al idioma de destino de arriba, con el glosario y las fórmulas como en la ventana principal. Si cambia el texto después de traducirlo, la traducción se marca como desactualizada; «Traducir» la actualiza. Debajo del texto de cada página y de su traducción están los botones 🔊 (leer en voz alta) y «Copiar».',
       '- «Guardar» guarda en .docx (Word), .odt (LibreOffice) o .txt; el formato se elige con la flecha ▾ junto al botón y qué guardar, en la lista de al lado (ambas cosas se recuerdan): solo la traducción; el original y la traducción, en una tabla de dos columnas (a la izquierda el texto de la página, a la derecha la traducción, párrafo a párrafo; en .txt, como por páginas) o página a página (el texto de una página y después su traducción); o solo el texto de las páginas, reconocido por el modelo o tomado del archivo, sin traducción. El modelo puede equivocarse al reconocer: compruebe lo importante con la imagen (al pulsarla se ve en grande).'],
     ['Dictado y grabaciones de voz',
@@ -1891,7 +1902,7 @@ const HELP = {
       '对话旁边的“术语表”标签页。文本中出现的词条会发送给模型；“翻译”旁的按钮显示词条数量。可以有多个术语表；“⋯”菜单可新建术语表、创建副本、导入表格（.tsv、.csv、.txt，也可来自 Excel）和导出。'],
     ['已保存',
       '版本上的书签会把译文保存到所选文件（data\\saved 文件夹）。“已保存”面板可以选择文件、搜索，以及用“填入”把条目的文本放回输入框；“⋯”菜单可新建文件、创建副本、导入，以及导出为表格（.tsv）或文本（.txt）。',
-      '- 翻译历史（可选）：“设置”→“保留翻译历史”（或在欢迎窗口中开启）。开启后，最近 300 条译文和文档会保存在本机（data/history 文件夹）；上方的“历史记录”按钮可查看：搜索、“重新翻译”（文本放入输入框并立即翻译）、“全部译文”，文档可“打开”（文字和译文，不含图片）。垃圾桶图标删除一条记录，“全部清除”清除全部历史（例如处理机密文档之后）。默认不保留历史。'],
+      '- 翻译历史（可选）：“设置”→“保留翻译历史”（或在欢迎窗口中开启）。开启后，最近 300 条译文和文档会保存在本机（data/history 文件夹）；上方的“历史记录”按钮可查看：搜索、“重新翻译”（文本放入输入框并立即翻译）、“全部译文”，文档可“打开”（文字和译文，不含图片）。垃圾桶图标删除一条记录，“全部清除”清除全部历史（例如处理机密文档之后）。默认不保留历史。“历史记录”窗口会显示文件夹的完整路径（以及“打开文件夹”按钮）和每条记录的文件：每条记录一个文件，以日期和时间命名。'],
     ['文件：图片、PDF、文档',
       '文本框下方的“文件”按钮可打开图片（扫描件、页面照片、屏幕截图）、PDF、DjVu、Word 或 LibreOffice 文档（.docx、.odt）或文本文件（.txt、.tex）。文件也可以拖进窗口，图片也可以粘贴（Ctrl+V）。随后会打开文档窗口：每一页的图片、文字和译文并排显示。',
       '- “识别”：Gemma 4 读取图片页面（扫描件、照片）上的文字。为此它还需要一个文件，每种模型大小（E2B 或 E4B）约 0.6 GB；首次识别时程序会提示下载（也可在模型菜单中下载）。读取图片时，模型多占用约 0.6 GB 内存。在电脑上每页需要一到三分钟：模型先查看页面约一分钟（紫色图标旋转，并显示用时），然后写出页面文字。',
@@ -1899,7 +1910,7 @@ const HELP = {
       '- DjVu（扫描的书籍和文章）：带文字层的页面（由识别扫描件的程序生成）直接提取，无需模型；其余页面作为图片由模型识别。DjVu 由 djvu-rs 库直接在窗口中打开，无需联网；拆分成多个文件的书无法打开，需要单个文件。',
        '- 文字层质量差（扫描件当初识别得不好）？PDF 或 DjVu 页面上的“用模型识别”按钮会把该页交给模型，模型识别的文字将替换文件中的文字。上方的“带文字的页面也识别”复选框会对所有此类页面这样做：“识别”和“全部识别并翻译”都会读取它们（您已修改过文字的页面保持不变）。',
       '- .docx 和 .odt 文档：文字按段落提取，表格逐行显示（单元格以“|”分隔），列表保留编号，脚注位于文末，公式以 LaTeX 写在 $ 符号之间（翻译不会改动）。如果文件记录了分页，页面与文件一致。旧的 .doc 格式无法读取：请在 Word 或 LibreOffice 中将文件另存为 .docx。文档中的图片（例如插入的扫描件）作为单独页面紧跟在所在页之后：其中的文字由模型识别；小图标会被跳过，WMF 和 EMF 图片无法显示。',
-      '- “全部识别并翻译”一次完成全部工作，逐页进行：模型识别一页图片后立即翻译，然后处理下一页；正在处理的页面显示图标和计时，上方一行显示页码和总用时，“停止”可中止。在手机上，处理期间屏幕不会熄灭。完成后程序会提醒保存译文。',
+      '- “全部识别并翻译”一次完成全部工作，逐页进行：模型识别一页图片后立即翻译，然后处理下一页；正在处理的页面显示图标和计时，上方一行显示页码和总用时，“停止”可中止。在手机上，处理期间屏幕不会熄灭。完成后程序会提醒保存译文。每一页都有只作用于本页的同样按钮：“识别并翻译”“识别”“翻译”和“保存”（格式和保存内容与上方按钮共用）。识别过程中按“停止”会重新启动模型，只需几秒：否则模型还会继续读取图片长达一分钟，所有请求都得等它。',
       '- 翻译前可以修改识别出的文字。“翻译”会把页面逐段翻译成上方选择的目标语言，术语表和公式的处理与主窗口相同。翻译后若修改了文字，译文会被标记为过时，再点“翻译”即可更新。页面文字和译文下方都有 🔊（朗读）和“复制”按钮。',
       '- “保存”可保存为 .docx（Word）、.odt（LibreOffice）或 .txt——用按钮旁的箭头 ▾ 选择格式，在旁边的列表中选择保存内容（两者都会被记住）：仅译文；原文和译文——两栏表格（左栏为页面原文，右栏为译文，逐段对照；.txt 中与逐页相同）或逐页（先页面原文，后其译文）；或仅页面文字——模型识别的或取自文件的，不含译文。模型识别可能出错——重要内容请对照图片核对（点击图片可放大查看）。'],
     ['听写与语音录音',
@@ -4114,9 +4125,24 @@ async function loadHistory() {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
     if (STATE) STATE.history_count = j.total;
+    HIST_DIR = j.dir || '';
+    renderHistoryDir(j.max || 300);
     renderHistoryList(j.items || [], j.total || 0, q);
     renderHistoryBtn();
   } catch (e) { $('#historyNote').textContent = t('Историю не прочитать: {e}', { e: errText(e) }); }
+}
+
+// Где лежит история (1.5, просьба автора от 07.12.2026): папка — полный путь, по файлу на запись (имя — дата и время
+// записи), «Открыть папку»; на Android папок нет — строки не видно.
+let HIST_DIR = '';
+function renderHistoryDir(max) {
+  const box = $('#historyDir');
+  box.textContent = '';
+  if (!HIST_DIR || ANDROID) return;
+  box.append(t('Папка истории:') + ' ', el('code', '', HIST_DIR), ' · ' + t('по файлу на запись, последние {n}', { n: max }) + ' ');
+  const b = el('button', 'mini', t('Открыть папку'));
+  b.onclick = () => post('/api/open', { what: 'history' }).catch(e => toast(e.message));
+  box.appendChild(b);
 }
 
 function renderHistoryList(items, total, q) {
@@ -4146,6 +4172,11 @@ function historyItemEl(it, words) {
   const m = el('div', 'meta');
   const what = it.kind === 'doc' ? [it.name || t('Документ'), it.pages > 1 ? `${it.pages} ${plural(it.pages, 'страница', 'страницы', 'страниц')}` : ''] : [];
   m.appendChild(el('span', '', [savedDirText({ from: it.src_lang, to: it.edit ? it.src_lang : it.tgt_lang }), ...what, savedWhen(it.time)].filter(Boolean).join(' · ')));
+  if (it.id) {
+    const f = el('span', 'hist-file', it.id + '.json');
+    f.title = t('Файл этой записи в папке истории') + (HIST_DIR ? ': ' + HIST_DIR + (HIST_DIR.includes('\\') ? '\\' : '/') + it.id + '.json' : '');
+    m.appendChild(f);
+  }
   m.appendChild(el('span', 'spacer'));
   if (it.kind === 'doc') {
     const ob = el('button', 'mini', t('Открыть'));
@@ -6403,7 +6434,7 @@ function initDocs() {
   $('#docSaveBtn').onclick = () => docSave(docSaveFormat());
   $('#docSaveMore').innerHTML = ICON.caret;
   $('#docSaveMore').onclick = (e) => { e.stopPropagation(); if (popAnchor === e.currentTarget) closePop(); else openDocSaveMenu(e.currentTarget); };
-  $('#docSaveWhat').onchange = (e) => { store.set('docSaveWhat', e.target.value); docRefresh(); };
+  $('#docSaveWhat').onchange = (e) => setDocSaveWhat(e.target.value);
   $('#docOcrLayer').onchange = (e) => { if (DOC) { DOC.ocrLayer = e.target.checked; docRefresh(); } };
   renderDocSave();
   $('#docZoomClose').onclick = closeDocZoom;
@@ -6848,13 +6879,36 @@ function renderDocPages() {
     const meta = el('span', 'doc-meta');
     head.appendChild(meta);
     head.appendChild(el('span', 'spacer'));
+    // У каждой страницы — те же кнопки, что вверху (просьба автора от 07.12.2026): распознать и перевести, распознать,
+    // перевести только её и сохранить только её — формат (▾) и что сохранить общие для всех страниц и для верха.
+    const allB = el('button', 'ghost small-btn needs-model', t('Распознать и перевести'));
+    allB.type = 'button';
+    allB.title = t('Распознать и перевести только эту страницу');
+    allB.onclick = () => docAll([p]);
     const readB = el('button', 'ghost small-btn needs-model', t('Распознать'));
     readB.type = 'button';
     readB.onclick = () => docRecognize([p]);
     const trB = el('button', 'ghost small-btn needs-model', t('Перевести'));
     trB.type = 'button';
     trB.onclick = () => docTranslate([p]);
-    head.appendChild(readB); head.appendChild(trB);
+    const save = el('span', 'doc-page-save');
+    const saveB = el('button', 'ghost small-btn doc-save-btn', '');
+    saveB.type = 'button';
+    saveB.title = t('Сохранить только эту страницу: формат — стрелкой ▾, что сохранить — в списке рядом');
+    saveB.onclick = () => docSave(docSaveFormat(), [p]);
+    const saveM = el('button', 'ghost small-btn doc-save-more');
+    saveM.type = 'button';
+    saveM.innerHTML = ICON.caret;
+    saveM.title = t('Формат файла: .docx (Word), .odt (LibreOffice) или .txt (текст)');
+    saveM.setAttribute('aria-label', saveM.title);
+    saveM.onclick = (e) => { e.stopPropagation(); if (popAnchor === e.currentTarget) closePop(); else openDocSaveMenu(e.currentTarget, [p]); };
+    const whatS = el('select', 'doc-save-what');
+    whatS.title = t('Что сохранить: только перевод; оригинал и перевод — таблицей в две колонки (абзац к абзацу) или по страницам (текст страницы, за ним её перевод); или только текст страниц — распознанный моделью или из файла, без перевода');
+    whatS.setAttribute('aria-label', t('Что сохранить'));
+    for (const [v, label] of docSaveChoices()) { const o = el('option', '', label); o.value = v; whatS.appendChild(o); }
+    whatS.onchange = (e) => setDocSaveWhat(e.target.value);
+    save.append(saveB, saveM, whatS);
+    head.append(allB, readB, trB, save);
     sec.appendChild(head);
     const cols = el('div', 'doc-cols');
     let img = null;
@@ -6914,7 +6968,7 @@ function renderDocPages() {
     cols.appendChild(right);
     sec.appendChild(cols);
     box.appendChild(sec);
-    p.ui = { sec, meta, readB, trB, img, src, tgt, sp, ssp };
+    p.ui = { sec, meta, allB, readB, trB, saveB, saveM, whatS, img, src, tgt, sp, ssp };
     docPageMeta(p);
     if (p.src) requestAnimationFrame(() => fitDocSrc(src));
     if ((DOC.pdf || DOC.djvu) && !p.thumb) { if (docObserver) docObserver.observe(sec); else queueThumb(p); }
@@ -6979,6 +7033,11 @@ function docPageMeta(p) {
   p.ui.readB.hidden = !docReadable(p) && !p.layer;
   p.ui.readB.textContent = p.src && (p.from === 'ocr' || p.from === 'asr') ? t('Распознать заново') : p.layer ? t('Распознать моделью') : t('Распознать');
   p.ui.readB.title = p.layer && p.from !== 'ocr' ? t('Текст этой страницы взят из файла (слой текста). Если он плохой, модель прочитает страницу как картинку, и её текст заменит этот') : '';
+  p.ui.allB.hidden = docPageAllHidden(p);
+  const what = docSaveWhat();
+  p.ui.saveB.textContent = t('Сохранить {f}', { f: '.' + docSaveFormat() });
+  p.ui.saveB.disabled = p.ui.saveM.disabled = !(what === 'src' ? p.src.trim() : p.tgt);
+  if (p.ui.whatS.value !== what) p.ui.whatS.value = what;
   p.ui.sp.dataset.lang = p.tgtLang || '';
   updateSpeakBtn(p.ui.sp);
   docSrcSpeakLang(p);
@@ -7034,7 +7093,7 @@ function docRefresh() {
   $('#docOpenBtn').disabled = run;
   const what = docSaveWhat();
   $('#docSaveBtn').disabled = $('#docSaveMore').disabled = !has || !DOC.pages.some(p => what === 'src' ? p.src.trim() : p.tgt);
-  for (const p of (has ? DOC.pages : [])) if (p.ui) { p.ui.readB.disabled = run; p.ui.trB.disabled = run; }
+  for (const p of (has ? DOC.pages : [])) if (p.ui) { p.ui.allB.disabled = p.ui.readB.disabled = p.ui.trB.disabled = run; p.ui.allB.hidden = docPageAllHidden(p); }
 }
 
 /* --- распознавание и перевод --- */
@@ -7123,6 +7182,9 @@ async function docRun(work) {
   try { await work(sig); } catch (e) {
     if (e.name !== 'AbortError') { docNote(errText(e)); refreshState(); }
   } finally {
+    // после «Стоп» программа запуска перезапускает модель, если та ещё дочитывала картинку (иначе любой запрос ждал бы
+    // её до минуты — замечание автора от 07.12.2026): плашка «Модель загружается» — сразу
+    if (sig.aborted) setTimeout(refreshState, 500);
     keepAwake(false);
     clearInterval(docAllTick); docAllTick = null;
     historyAddDoc();
@@ -7142,6 +7204,9 @@ const docReadable = (p) => p.kind === 'scan' || (p.kind === 'audio' && !p.silent
 // решение автора от 07.12.2026) — и страница PDF или DjVu с текстом из слоя файла, если модель её ещё не читала, а текст
 // не правили руками.
 const docUnread = (p) => (docReadable(p) && !p.src.trim()) || (!!DOC && !!DOC.ocrLayer && !!p.layer && p.from !== 'ocr' && !p.edited);
+// «Распознать и перевести» у страницы — как вверху: страница читается моделью (или с галочкой — текст из слоя файла)
+// и её ещё нужно распознать или перевести.
+const docPageAllHidden = (p) => !(docReadable(p) || (DOC.ocrLayer && p.layer)) || !docNeedsWork(p);
 // Страницу ещё нужно распознать или перевести (перевода нет или текст изменён после перевода).
 const docNeedsWork = (p) => docUnread(p) || (!!p.src.trim() && p.tgtFor !== p.src);
 
@@ -7159,35 +7224,43 @@ async function keepAwake(on) {
 // «Распознать и перевести всё» (1.5, решение автора от 24.11.2026): страница за страницей — распознать текст
 // страницы-картинки (или части записи), затем перевести его, потом следующая страница. В строке состояния — какая
 // страница и общее время, у страницы — значок и часы; «Стоп» (и Esc) останавливает. В конце — напоминание сохранить.
+// list — только эти страницы (кнопка «Распознать и перевести» у страницы, просьба автора от 07.12.2026).
 let docAllTick = null;
-function docAll() {
+function docAll(list) {
   return docRun(async (sig) => {
-    const pages = DOC.pages.filter(docNeedsWork);
+    const pages = (list || DOC.pages).filter(docNeedsWork);
     if (!pages.length) { toast(t('Всё уже распознано и переведено')); return; }
     if (pages.some(docUnread) && !(await ensureVision(sig))) return;
     const t0 = performance.now(), audio = docSpeech();
     let what = '';
     const show = () => docStatus(what + ' · ' + fmtClock(performance.now() - t0));
     docAllTick = setInterval(show, 1000);
-    let i = 0;
+    let k = 0;
     for (const p of pages) {
       if (sig.aborted) throw docAbort();
-      i++;
+      k++;
+      // по порядку среди страниц в работе; у одной страницы — её номер в документе: «страница 7 из 30»
+      const i = list ? p.n : k, n = list ? DOC.pages.length : pages.length;
       if (docUnread(p)) {
-        what = audio ? t('Распознаю: часть {i} из {n}', { i, n: pages.length }) : t('Распознаю: страница {i} из {n}', { i, n: pages.length });
+        what = audio ? t('Распознаю: часть {i} из {n}', { i, n }) : t('Распознаю: страница {i} из {n}', { i, n });
         show();
         try { await (p.kind === 'audio' ? docAsrPage(p, sig) : docOcrPage(p, sig)); } catch (e) { throw await visionFailed(e); }
       }
       if (sig.aborted) throw docAbort();
       if (p.src.trim() && p.tgtFor !== p.src) {
-        what = audio ? t('Перевожу: часть {i} из {n}', { i, n: pages.length }) : t('Перевожу: страница {i} из {n}', { i, n: pages.length });
+        what = audio ? t('Перевожу: часть {i} из {n}', { i, n }) : t('Перевожу: страница {i} из {n}', { i, n });
         show();
         await docTranslatePage(p, sig);
       }
     }
     clearInterval(docAllTick); docAllTick = null;
     const ms = performance.now() - t0;
-    if (DOC.pages.some(p => p.tgt)) {
+    if (list) {
+      // одна страница: подсвечивается её «Сохранить»
+      const p = list[0];
+      if (p && p.tgt && p.ui) for (const b of [p.ui.saveB, p.ui.saveM]) { b.classList.remove('done'); void b.offsetWidth; b.classList.add('done'); }
+      if (p && p.tgt) toast(t('Готово за {t} — перевод можно сохранить: «{b}»', { t: fmtDur(ms), b: p.ui ? p.ui.saveB.textContent : '' }));
+    } else if (DOC.pages.some(p => p.tgt)) {
       // в конце — «Сохранить»: окно возвращается к началу, кнопка подсвечивается
       $('#docView').scrollIntoView({ block: 'start', behavior: 'smooth' });
       for (const b of [$('#docSaveBtn'), $('#docSaveMore')]) { b.classList.remove('done'); void b.offsetWidth; b.classList.add('done'); }
@@ -7377,30 +7450,33 @@ function renderDocSave() {
   sel.innerHTML = '';
   for (const [v, label] of docSaveChoices()) { const o = el('option', '', label); o.value = v; sel.appendChild(o); }
   sel.value = docSaveWhat();
+  for (const p of (DOC ? DOC.pages : [])) docPageMeta(p);   // у страниц — те же формат и «что сохранить»
 }
-function openDocSaveMenu(anchor) {
+function setDocSaveWhat(w) { store.set('docSaveWhat', w); renderDocSave(); docRefresh(); }
+// Меню формата: сохранить всё (list — только эти страницы, ▾ у страницы) в выбранном формате; выбор запоминается.
+function openDocSaveMenu(anchor, list) {
   openPop(anchor, DOCS.saveFormats.map(f => ({
     label: t('Сохранить {f}', { f: '.' + f }), sub: docFormatNote(f),
-    run: () => { store.set('docSaveFormat', f); renderDocSave(); docSave(f); },
+    run: () => { store.set('docSaveFormat', f); renderDocSave(); docSave(f, list); },
   })), t('Формат файла'));
 }
 
 // Страницы для файла (docSaveChoices): только перевод — страницы с переводом, только текст — страницы с текстом,
 // оригинал и перевод — страницы с тем или другим. Пусто — сказать, чего не хватает.
-function docSavePages(what) {
-  const pages = DOC.pages.filter(p => what === 'src' ? p.src.trim() : what === 'tgt' ? p.tgt : p.tgt || p.src.trim());
+function docSavePages(what, list) {
+  const pages = (list || DOC.pages).filter(p => what === 'src' ? p.src.trim() : what === 'tgt' ? p.tgt : p.tgt || p.src.trim());
   if (what === 'src' ? pages.length : pages.some(p => p.tgt)) return pages;
   toast(what === 'src' ? t('Сначала нажмите «Распознать»: у страниц ещё нет текста') : t('Перевода ещё нет — нажмите «Перевести»'));
   return null;
 }
 
 // .txt: страницы — с заголовками; оригинал и перевод (таблицей или по страницам) — текст страницы, за ним перевод.
-// .docx и .odt — docSaveOffice.
-async function docSave(fmt = 'txt') {
+// .docx и .odt — docSaveOffice. list — только эти страницы (кнопка у страницы).
+async function docSave(fmt = 'txt', list) {
   if (!DOC) return;
   const what = docSaveWhat();
-  if (fmt === 'docx' || fmt === 'odt') { await docSaveOffice(fmt, what); return; }
-  const pages = docSavePages(what);
+  if (fmt === 'docx' || fmt === 'odt') { await docSaveOffice(fmt, what, list); return; }
+  const pages = docSavePages(what, list);
   if (!pages) return;
   const many = DOC.pages.length > 1;
   const parts = [];
@@ -7411,13 +7487,15 @@ async function docSave(fmt = 'txt') {
     if (what !== 'src' && p.tgt) b.push(p.tgt);
     parts.push(b.join('\n\n'));
   }
-  await saveTextFile(docSaveName('txt', what), '﻿' + parts.join('\n\n\n').replace(/\r?\n/g, '\r\n'), true);
+  await saveTextFile(docSaveName('txt', what, list), '﻿' + parts.join('\n\n\n').replace(/\r?\n/g, '\r\n'), true);
 }
 
-// Имя файла: имя документа и язык перевода — «отчёт (английский).docx»; только текст страниц — «отчёт (оригинал).docx».
-function docSaveName(ext, what) {
-  const lang = (DOC.pages.find(p => p.tgtLang) || {}).tgtLang;
-  const base = DOC.name.replace(/\.[^.]+$/, '') || t('Документ');
+// Имя файла: имя документа и язык перевода — «отчёт (английский).docx»; только текст страниц — «отчёт (оригинал).docx»;
+// одна страница многостраничного документа — «отчёт, страница 3 (английский).docx».
+function docSaveName(ext, what, list) {
+  const lang = ((list || DOC.pages).find(p => p.tgtLang) || {}).tgtLang;
+  let base = DOC.name.replace(/\.[^.]+$/, '') || t('Документ');
+  if (list && list.length === 1 && DOC.pages.length > 1) base += ', ' + (docSpeech() ? t('часть {n}', { n: list[0].n }) : t('страница {n}', { n: list[0].n }));
   const tag = what === 'src' ? t('оригинал') : lang && LANGS[lang] ? langLower(lang) : '';
   return base + (tag ? ' (' + tag + ')' : '') + '.' + ext;
 }
@@ -7447,8 +7525,8 @@ function docExportRows(p) {
 // .docx и .odt (1.5) пишет программа запуска (/api/docexport): заголовки страниц (если их несколько) и абзацы
 // перевода; оригинал и перевод — таблица в две колонки или по страницам (у текста и у перевода — подпись с языком);
 // только текст страниц — абзацы текста. Формулы остаются LaTeX между $.
-async function docSaveOffice(fmt, what) {
-  const list = docSavePages(what);
+async function docSaveOffice(fmt, what, only) {
+  const list = docSavePages(what, only);
   if (!list) return;
   const many = DOC.pages.length > 1;
   const pages = list.map(p => ({ title: many ? docPageTitle(p) : '', src_lang: docSrcLang(p), tgt_lang: p.tgtLang || '',
@@ -7467,7 +7545,7 @@ async function docSaveOffice(fmt, what) {
     mime = r.headers.get('Content-Type') || 'application/octet-stream';
     buf = await r.arrayBuffer();
   } catch (e) { toast(t('Не сохранено: {e}', { e: errText(e) })); return; }
-  await saveBinaryFile(docSaveName(fmt, what), buf, fmt, fmt === 'docx' ? t('Документ Word') : t('Документ OpenDocument'), mime);
+  await saveBinaryFile(docSaveName(fmt, what, only), buf, fmt, fmt === 'docx' ? t('Документ Word') : t('Документ OpenDocument'), mime);
 }
 
 // Меню моделей: файлы для картинок (и речи) у моделей Gemma 4 — скачать, удалить, состояние.
@@ -9526,6 +9604,14 @@ const I18N = {
   'Распознать': ['Recognize', 'Erkennen', 'Reconocer', '识别'],
   'Распознать заново': ['Recognize again', 'Erneut erkennen', 'Reconocer de nuevo', '重新识别'],
   'Распознать моделью': ['Recognize with the model', 'Mit dem Modell erkennen', 'Reconocer con el modelo', '用模型识别'],
+  'Распознать и перевести': ['Recognize and translate', 'Erkennen und übersetzen', 'Reconocer y traducir', '识别并翻译'],
+  'Папка истории:': ['History folder:', 'Ordner des Verlaufs:', 'Carpeta del historial:', '历史记录文件夹：'],
+  'по файлу на запись, последние {n}': ['one file per entry, the last {n}', 'eine Datei pro Eintrag, die letzten {n}', 'un archivo por entrada, las últimas {n}', '每条记录一个文件，保留最近 {n} 条'],
+  'Файл этой записи в папке истории': ['The file of this entry in the history folder', 'Die Datei dieses Eintrags im Ordner des Verlaufs', 'El archivo de esta entrada en la carpeta del historial', '此记录在历史记录文件夹中的文件'],
+  'Распознать и перевести только эту страницу': ['Recognize and translate this page only', 'Nur diese Seite erkennen und übersetzen', 'Reconocer y traducir solo esta página', '仅识别并翻译此页'],
+  'Сохранить только эту страницу: формат — стрелкой ▾, что сохранить — в списке рядом': ['Save this page only: the format with the arrow ▾, what to save in the list next to it', 'Nur diese Seite speichern: das Format mit dem Pfeil ▾, was gespeichert wird, in der Liste daneben', 'Guardar solo esta página: el formato con la flecha ▾ y qué guardar en la lista de al lado', '仅保存此页：用箭头 ▾ 选择格式，在旁边的列表中选择保存内容'],
+  'страница {n}': ['page {n}', 'Seite {n}', 'página {n}', '第 {n} 页'],
+  'часть {n}': ['part {n}', 'Teil {n}', 'parte {n}', '第 {n} 部分'],
   'Текст этой страницы взят из файла (слой текста). Если он плохой, модель прочитает страницу как картинку, и её текст заменит этот': ['The text of this page comes from the file (its text layer). If it is bad, the model will read the page as a picture, and its text will replace this one', 'Der Text dieser Seite stammt aus der Datei (Textebene). Ist er schlecht, liest das Modell die Seite als Bild, und sein Text ersetzt diesen', 'El texto de esta página viene del archivo (capa de texto). Si es malo, el modelo leerá la página como imagen y su texto sustituirá a este', '此页文字取自文件（文字层）。如果质量差，模型会把页面当作图片读取，并用识别出的文字替换现有文字'],
   'распознавать и страницы с текстом': ['recognize pages with text too', 'auch Seiten mit Text erkennen', 'reconocer también las páginas con texto', '带文字的页面也识别'],
   'У страниц PDF и DjVu со слоем текста берётся этот текст, без модели. Если он плохой (скан распознан плохо), отметьте: «Распознать» и «Распознать и перевести всё» прочитают моделью и эти страницы, их текст заменится. Одну страницу — кнопка «Распознать моделью» у неё': ['Pages of PDF and DjVu files with a text layer take that text, without the model. If it is bad (the scan was recognized badly), tick this: “Recognize” and “Recognize and translate all” will have the model read these pages too, and their text will be replaced. For one page, use its “Recognize with the model” button', 'Bei Seiten von PDF- und DjVu-Dateien mit Textebene wird dieser Text übernommen, ohne Modell. Ist er schlecht (der Scan wurde schlecht erkannt), setzen Sie dieses Häkchen: „Erkennen“ und „Alles erkennen und übersetzen“ lassen dann auch diese Seiten vom Modell lesen, ihr Text wird ersetzt. Für eine einzelne Seite: deren Schaltfläche „Mit dem Modell erkennen“', 'En las páginas de PDF y DjVu con capa de texto se toma ese texto, sin el modelo. Si es malo (el escaneo se reconoció mal), marque esta casilla: «Reconocer» y «Reconocer y traducir todo» harán que el modelo lea también esas páginas y su texto se sustituirá. Para una sola página, use su botón «Reconocer con el modelo»', 'PDF 和 DjVu 中带文字层的页面直接采用该文字，不用模型。如果文字层质量差（扫描件识别得不好），请勾选此项：“识别”和“全部识别并翻译”会让模型也读取这些页面，并替换其文字。只处理一页时，请用该页的“用模型识别”按钮'],

@@ -414,6 +414,8 @@ type App struct {
 	machine        Machine
 	accessKey      string       // Android: every request must carry it (android.go); "" on computers
 	engBusy        atomic.Int32 // requests to the engine under way (a translation, a question): "engine_busy" of /api/state
+	stuckRestart   atomic.Bool  // the engine restarts after a stopped request with a picture or speech (restartStuckEngine)
+	stuckAt        time.Time    // when it did: a request in the next minute waits for the engine instead of an error
 
 	// Open windows. Every page sends its own id with /api/events and, when the window is closed or reloaded,
 	// with /api/closing (pagehide): a page that said it is closing no longer counts as open even if its event
@@ -1056,6 +1058,26 @@ func tailFile(p string, n int) string {
 		lines = lines[len(lines)-n:]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// killEngine stops the engine at once, without the time to finish (stopEngine gives it 5 seconds on Linux and macOS:
+// an engine taking in a picture would use them all).
+func (a *App) killEngine() {
+	a.mu.Lock()
+	cmd, done := a.engCmd, a.engDone
+	if cmd == nil {
+		a.mu.Unlock()
+		return
+	}
+	a.engStopping = true
+	a.mu.Unlock()
+	if cmd.Process != nil {
+		_ = cmd.Process.Kill()
+	}
+	<-done
+	a.mu.Lock()
+	a.engStatus = "stopped"
+	a.mu.Unlock()
 }
 
 func (a *App) stopEngine() {
@@ -1776,6 +1798,9 @@ func (a *App) routes() http.Handler {
 		case "saved":
 			p = a.savedDir()
 			_ = os.MkdirAll(p, 0o755)
+		case "history": // 1.5: the history window shows its folder (the author's request of 07.12.2026)
+			p = a.historyDir()
+			_ = os.MkdirAll(p, 0o755)
 		}
 		if err := openFolder(p); err != nil {
 			jsonError(w, 500, err.Error())
@@ -1908,6 +1933,7 @@ var engineTransport = &http.Transport{
 }
 
 func (a *App) handleProxy(w http.ResponseWriter, r *http.Request) {
+	a.waitStuckRestart(r.Context())
 	a.mu.Lock()
 	port, key, ready, starting := a.engPort, a.engKey, a.engStatus == "ready", a.engStatus == "starting" && !a.unloaded
 	a.mu.Unlock()
@@ -1922,6 +1948,7 @@ func (a *App) handleProxy(w http.ResponseWriter, r *http.Request) {
 	}
 	// read the request body first, so the engine request does not depend on the browser connection; a page of a scan
 	// comes as a JPEG of 1–3 MB in base64
+	media := false
 	if r.Body != nil {
 		body, err := io.ReadAll(io.LimitReader(r.Body, maxEngineRequest))
 		r.Body.Close()
@@ -1932,9 +1959,20 @@ func (a *App) handleProxy(w http.ResponseWriter, r *http.Request) {
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		r.ContentLength = int64(len(body))
 		r.Header.Set("Content-Length", strconv.Itoa(len(body)))
+		media = bytes.Contains(body, []byte(`"image_url"`)) || bytes.Contains(body, []byte(`"input_audio"`))
 	}
+	aw := &answerWriter{ResponseWriter: w}
 	a.engBusy.Add(1)
-	defer a.engBusy.Add(-1)
+	defer func() {
+		a.engBusy.Add(-1)
+		// the page stopped a request with a picture or speech before the engine answered anything: the engine is still
+		// taking the picture in and cannot stop before it is done (up to a minute and more on a slow processor), and
+		// every request after it would wait (the author's report of 07.12.2026: «Случайно» after «Стоп» in the document
+		// window waited very long). A restart takes seconds. (Deferred: the proxy panics when the page goes away.)
+		if media && !aw.wrote && r.Context().Err() != nil {
+			engineStuck(a, port)
+		}
+	}()
 	target := &url.URL{Scheme: "http", Host: fmt.Sprintf("127.0.0.1:%d", port)}
 	rp := httputil.NewSingleHostReverseProxy(target)
 	rp.Transport = engineTransport
@@ -1954,7 +1992,79 @@ func (a *App) handleProxy(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, 502, map[string]any{"error": map[string]any{"code": 502, "message": tr("Движок не отвечает: ") + err.Error()}})
 	}
-	rp.ServeHTTP(w, r)
+	rp.ServeHTTP(aw, r)
+}
+
+// answerWriter notes whether the engine has sent any of its answer: a streamed answer begins with the first word,
+// after the engine has taken the request (and its picture) in.
+type answerWriter struct {
+	http.ResponseWriter
+	wrote bool
+}
+
+func (w *answerWriter) Write(b []byte) (int, error) {
+	if len(b) > 0 {
+		w.wrote = true
+	}
+	return w.ResponseWriter.Write(b)
+}
+
+func (w *answerWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func (w *answerWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// engineStuck: what the proxy does when a request with a picture or speech was stopped before the engine answered
+// (a test replaces it).
+var engineStuck = func(a *App, port int) { go a.restartStuckEngine(port) }
+
+// restartStuckEngine restarts the engine that is still taking in a stopped picture (or speech) — when it is the same
+// engine and no other request waits for it (that one would be lost; it waits as before).
+func (a *App) restartStuckEngine(port int) {
+	if !a.stuckRestart.CompareAndSwap(false, true) {
+		return
+	}
+	defer a.stuckRestart.Store(false)
+	a.mu.Lock()
+	same := a.engPort == port && a.engStatus == "ready" && a.engCmd != nil && !a.unloaded
+	if same && a.engBusy.Load() == 0 {
+		a.stuckAt = time.Now()
+	} else {
+		same = false
+	}
+	a.mu.Unlock()
+	if !same {
+		return
+	}
+	logger.Printf("engine restarts: a request with a picture or speech was stopped before the engine took it in (it would keep the engine busy)")
+	a.killEngine()
+	a.mu.Lock()
+	a.engStatus, a.engErr, a.engLog = "stopped", "", ""
+	a.engInfo = EngineInfo{}
+	a.mu.Unlock()
+	a.maybeStartEngine()
+}
+
+// waitStuckRestart: a request that comes while the engine restarts after a stopped picture waits for it (seconds)
+// instead of getting "the model is still loading".
+func (a *App) waitStuckRestart(ctx context.Context) {
+	for i := 0; i < 600; i++ { // a minute at most
+		a.mu.Lock()
+		wait := !a.stuckAt.IsZero() && time.Since(a.stuckAt) < time.Minute && !a.unloaded &&
+			(a.engStatus == "starting" || a.engStatus == "stopped")
+		a.mu.Unlock()
+		if !wait {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
 }
 
 func (a *App) handleStatic(w http.ResponseWriter, r *http.Request) {

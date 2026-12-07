@@ -17,14 +17,15 @@ SHA-256 checksums are in `SHA256SUMS.txt`. Which Mac: Apple menu → About This 
 ## What’s new in 1.5
 
 - **Save as .docx or .odt** in the document window: page headings, paragraphs, LaTeX formulas and the language of each paragraph (for spell checking; Arabic right to left). Choose **what to save**: the translation only; the original and the translation — as a two-column table, paragraph by paragraph, or **page by page**, the text of a page followed by its translation; or **only the text of the pages**, recognized by the model or taken from the file. Plain text (.txt) as before.
-- **Recognize and translate all**: page after page, a scanned page (or a part of a speech recording) is recognized and translated at once; the top line shows the page and the total time, **Stop** stops. While a document is being processed, the screen stays on.
+- **Recognize and translate all**: page after page, a scanned page (or a part of a speech recording) is recognized and translated at once; the top line shows the page and the total time, **Stop** stops. While a document is being processed, the screen stays on. Every page also has the same buttons for itself alone — recognize and translate, recognize, translate and **save just that page** — when one page is all you need.
+- **Stop** during recognition restarts the model in a few seconds instead of letting it finish the picture (up to a minute), so the next request does not wait.
 - **DjVu**: scans of books and articles open with the **File** button too. Pages with a text layer are taken as text at once, the other pages are recognized by the model. The DjVu reader (djvu-rs, WebAssembly) lies next to the page and works offline.
 - **A bad text layer** in a PDF or DjVu: **Recognize with the model** on a page — or the **recognize pages with text too** checkbox for the whole document — has the model read such pages as pictures, and its text replaces the text from the file.
 - **Pictures inside .docx and .odt** become pages of their own right after their part of the text; the model recognizes their text, as with scans.
 - **Reading aloud without a pause before each phrase**: the voice is loaded once and stays in memory — it is unloaded after 10 minutes of silence, from the ⏏ **Memory** menu or when you exit.
 - **English names in English**: the Supertonic voices read words in Latin letters within Russian, Greek, Arabic, Hindi, Japanese and Korean texts in English — “Python”, “Windows”, “C++” (“C plus plus”).
 - **Long texts**: a text longer than 1000 characters can be translated as a document, in pages of up to 3000 characters — the **Translate as a document** button, or the **Do not limit the length of the text** setting.
-- **History of translations** — off by default; turn it on in Settings or in the welcome window. It keeps the translations of the main window and whole documents, with search, **Translate again**, **Open** and **Erase all**.
+- **History of translations** — off by default; turn it on in Settings or in the welcome window. It keeps the translations of the main window and whole documents, with search, **Translate again**, **Open** and **Erase all**; the History window shows the folder and the file of each entry.
 - Updating from 1.0–1.4 keeps your models, voices, glossaries and settings.
 
 ## Getting started on Android

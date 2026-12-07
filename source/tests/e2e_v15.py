@@ -150,6 +150,15 @@ with sync_playwright() as pw:
     ok(items.count() == 2 and 'Текст из поля' in m0 and '2 страницы' in m0 and 'русский → английский' in m1 and items.nth(1).locator('.src').inner_text() == SHORT
        and page.inner_text('#historyInfo') == '2 записи' and page.inner_text('#historyNote') == '',
        'the list: the document first (name, pages), then the text; «2 записи»: %r | %r' % (m0, m1))
+    # 1.5 (the author's request of 07.12.2026): where the history lies — the folder (full path) and the file of each entry
+    hd = page.inner_text('#historyDir')
+    files = sorted(os.path.basename(f) for f in history_files())
+    shown = sorted(page.eval_on_selector_all('#historyList .item .hist-file', 'es => es.map(e => e.textContent)'))
+    tip = page.locator('#historyList .item .hist-file').nth(0).get_attribute('title') or ''
+    ok(os.path.join(ROOT, 'data', 'history') in hd and 'по файлу на запись, последние 300' in hd
+       and page.locator('#historyDir button', has_text='Открыть папку').count() == 1
+       and shown == files and os.path.join(ROOT, 'data', 'history') + '/' in tip,
+       '1.5: the folder of the history (full path, «Открыть папку») and the file of each entry: %r %s' % (hd, shown))
     page.screenshot(path=os.path.join(shots, '3-history.png'))
     items.nth(1).locator('button', has_text='Все варианты').click()
     ok(wait(lambda: items.nth(1).locator('.vars .var').count() >= 1, 10) and 'Нейтральный' in items.nth(1).locator('.vars').inner_text(),
