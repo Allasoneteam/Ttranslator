@@ -1,4 +1,4 @@
-# Устройство программы «Ttranslator» (версия 1.4)
+# Устройство программы «Ttranslator» (версия 1.5)
 
 ## Коротко
 
@@ -145,7 +145,7 @@ Go, только стандартная библиотека. Файлы: `main.
 
 ### config.json
 
-`active_model`, `ui_port` (8765), `ctx_size` (4096; это и память чата), `threads` (0 — авто), `engine_path` (свой llama-server), `extra_engine_args`, `open_window`, `ui_language` (en; в `config.json` без этого поля — ru), `theme` (light), `font_scale` (100), `show_welcome` (true), `launch_mode` (window — окно приложения; tab — вкладка браузера; прежнее app читается как window), `start_maximized` (true), `load_model_at_start` (true), `voices` (голос каждого языка: `{"ru": "ru-ruslan"}`; пока голосов нет — поля нет), `setup_skipped` (0.9.5: нажата «Пропустить», пока нет первой модели; иначе поля нет). В `config.json` прежних версий новых полей нет — берутся значения по умолчанию.
+`active_model`, `ui_port` (8765), `ctx_size` (4096; это и память чата), `threads` (0 — авто), `engine_path` (свой llama-server), `extra_engine_args`, `open_window`, `ui_language` (en; в `config.json` без этого поля — ru), `theme` (light), `font_scale` (100), `show_welcome` (true), `launch_mode` (window — окно приложения; tab — вкладка браузера; прежнее app читается как window), `start_maximized` (true), `load_model_at_start` (true), `chat_temperature` (0.6), `chat_answers` (normal), `speech_speed` (100), `no_text_limit` (false; 1.5: текст длиннее 1000 знаков сразу переводится как документ), `history` (false; 1.5: вести историю переводов в `data/history`), `voices` (голос каждого языка: `{"ru": "ru-ruslan"}`; пока голосов нет — поля нет), `supertonic_speaker` (1.3: голос Supertonic, 0–9; без поля — М4, 8), `setup_skipped` (0.9.5: нажата «Пропустить», пока нет первой модели; иначе поля нет). В `config.json` прежних версий новых полей нет — берутся значения по умолчанию.
 
 ## Интерфейс (`ui/index.html`)
 
