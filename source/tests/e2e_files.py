@@ -16,7 +16,11 @@
 #     the launcher starts it again without the file, the window says so (with the engine's words) and translates;
 #   - 1.5: «Распознать и перевести всё» — page by page, recognized and then translated at once;
 #   - 1.5: «Сохранить» with the format menu ▾ (.docx, .odt, .txt; the choice is remembered): the launcher writes .docx
-#     and .odt (/api/docexport) — with the original a table in two columns, paragraph by paragraph;
+#     and .odt (/api/docexport) — with the original a table in two columns, paragraph by paragraph; what to save is
+#     chosen in the list next to it (the author's request of 07.12.2026): the translation only, the original and the
+#     translation as a table or page by page (each after its label), or the text of the pages alone;
+#   - 1.5 (the author's decision of 07.12.2026): a PDF or DjVu page with a text layer — «Распознать моделью»; the
+#     checkbox «распознавать и страницы с текстом» makes «Распознать» read such pages too (not those corrected by hand);
 #   - 1.5: pictures inside a DOCX are pages of their own after theirs;
 #   - 1.5: DjVu (djvu-rs, the files of source/tests/fixtures): a page with a text layer — its text (paragraphs by the
 #     layer's separators, or by indents and gaps when it has lines only), scans — pictures for the model; a DjVu split
@@ -271,7 +275,11 @@ with sync_playwright() as pw:
        '🔊 under the translation — English, under the text — still Russian')
     page.fill('.doc-page .doc-src', page.input_value('.doc-page .doc-src') + ' Ещё.')
     ok('перевод устарел' in page.inner_text('.doc-page .doc-meta'), 'an edit: the translation is out of date')
-    page.check('#docWithSrc')
+    opts = page.eval_on_selector_all('#docSaveWhat option', 'es => es.map(e => e.value + ":" + e.textContent)')
+    ok(opts == ['tgt:только перевод', 'table:оригинал и перевод: таблица', 'pages:оригинал и перевод по страницам', 'src:только текст страниц']
+       and page.input_value('#docSaveWhat') == 'tgt', '1.5: what to save — the list, the translation only at first: %s' % opts)
+    page.select_option('#docSaveWhat', 'table')
+    ok(page.evaluate("store.get('docSaveWhat')") == 'table', 'the choice is remembered')
     ok(page.inner_text('#docSaveBtn') == 'Сохранить .docx', '1.5: «Сохранить .docx» at first')
     page.click('#docSaveMore')
     page.wait_for_selector('#popMenu:not([hidden])')
@@ -292,9 +300,10 @@ with sync_playwright() as pw:
     t1 = pg.nth(0).locator('.doc-src').input_value()
     ok(t1 == 'The first paragraph of the text page continues on this line.\n\nA second paragraph after a gap.', 'page 1: the text of the PDF, two paragraphs: %r' % t1)
     ok(pg.nth(0).locator('.doc-tools').nth(0).locator('button.speak').get_attribute('data-lang') == 'en', '🔊 under the English text of page 1 — English')
-    ok('текст из PDF' in pg.nth(0).locator('.doc-meta').inner_text() and pg.nth(0).locator('button', has_text='Распознать').is_hidden()
+    ok('текст из PDF' in pg.nth(0).locator('.doc-meta').inner_text() and pg.nth(0).locator('.doc-page-head button', has_text='Распознать моделью').is_visible()
        and 'картинка' in pg.nth(1).locator('.doc-meta').inner_text() and pg.nth(1).locator('.doc-src').input_value() == '',
-       'page 2: a scan, no text yet')
+       'page 2: a scan, no text yet; page 1 (the text of the PDF) offers «Распознать моделью»')
+    ok(page.is_visible('#docOcrLayerBox') and not page.is_checked('#docOcrLayer'), '1.5: the checkbox «распознавать и страницы с текстом» — there, off')
     ok(wait(lambda: page.evaluate("[...document.querySelectorAll('.doc-page .doc-img img')].every(i => (i.getAttribute('src') || '').startsWith('data:image/jpeg'))"), 20),
        'small pictures of both pages (PDF.js draws them)')
     ok(not calls, 'opening a PDF asks the model nothing')
@@ -324,6 +333,21 @@ with sync_playwright() as pw:
     for r in hold['routes']:
         try: r.abort()
         except Exception: pass
+    # 1.5: the text layer is bad — the checkbox gives such pages to the model too («Распознать»)
+    ok(page.is_hidden('#docReadBtn'), 'the scan is read: «Распознать» is hidden')
+    page.check('#docOcrLayer')
+    ok(page.is_visible('#docReadBtn') and page.evaluate('DOC.ocrLayer === true'), '1.5: with the checkbox «Распознать» is back — for the page with the text of the PDF')
+    page.uncheck('#docOcrLayer')
+    ok(page.is_hidden('#docReadBtn'), 'without it — hidden again')
+    page.check('#docOcrLayer')
+    calls.clear()
+    page.click('#docReadBtn')
+    page.wait_for_function("DOC.pages[0].from === 'ocr' && docCtl === null", timeout=20000)
+    ocr = [c for c in calls if isinstance(c['messages'][0]['content'], list)]
+    ok(len(ocr) == 1 and pg.nth(0).locator('.doc-src').input_value().startswith('Отсканированная') and 'распознано за' in pg.nth(0).locator('.doc-meta').inner_text()
+       and pg.nth(0).locator('.doc-page-head button', has_text='Распознать заново').is_visible() and page.is_hidden('#docReadBtn')
+       and pg.nth(1).locator('.doc-src').input_value().startswith('Отсканированная'),
+       '«Распознать» with the checkbox: page 1 went to the model as a picture, its text replaced; page 2 not again: %d requests' % len(ocr))
 
     # ================= a PDF made of a photo; text files; paste and drop
     page.set_input_files('#fileInput', photo_pdf)
@@ -392,7 +416,7 @@ with sync_playwright() as pw:
     ok(tr and '{F1}' in tr[0]['messages'][0]['content'] and '${m}^{2}$' not in tr[0]['messages'][0]['content'], 'the formula of the DOCX goes to the model as a mark')
     # ================= 1.5: «Сохранить» .docx and .odt (written by the launcher)
     ok(page.inner_text('#docSaveBtn') == 'Сохранить .txt' and page.evaluate("store.get('docSaveFormat')") == 'txt', 'the last format is remembered: .txt')
-    page.check('#docWithSrc')
+    ok(page.input_value('#docSaveWhat') == 'table', 'what to save is remembered: the table')
     page.click('#docSaveMore')
     with page.expect_download() as dl:
         page.locator('#popMenu .mi', has_text='Сохранить .docx').click()
@@ -403,7 +427,7 @@ with sync_playwright() as pw:
        and dx.count('<w:tbl>') == 2 and 'Оригинал · русский' in dx and 'Перевод · английский' in dx and '>Страница 1<' in dx and '>Страница 2<' in dx
        and '${m}^{2}$' in dx and 'EN[' in dx and 'Вторая страница статьи.' in dx and len(cells) % 2 == 0 and len(cells) >= 6,
        'saved .docx with the original: %s; a table per page, the header with the languages, %d cells' % (dl.value.suggested_filename, len(cells)))
-    page.uncheck('#docWithSrc')
+    page.select_option('#docSaveWhat', 'tgt')
     page.click('#docSaveMore')
     with page.expect_download() as dl:
         page.locator('#popMenu .mi', has_text='Сохранить .odt').click()
@@ -413,6 +437,30 @@ with sync_playwright() as pw:
        and 'EN[' in content and '<table:table ' not in content and '>Страница 1<' in content and 'Страница 2' not in content and '1. Первый пункт' not in content
        and page.evaluate("store.get('docSaveFormat')") == 'odt',
        'saved .odt without the original: only the translated page, no table; .odt is remembered: %s' % dl.value.suggested_filename)
+    # 1.5 (the author's request of 07.12.2026): page by page — the original, then the translation; the text alone
+    page.select_option('#docSaveWhat', 'pages')
+    page.click('#docSaveMore')
+    with page.expect_download() as dl:
+        page.locator('#popMenu .mi', has_text='Сохранить .docx').click()
+    dx = zipfile.ZipFile(dl.value.path()).read('word/document.xml').decode()
+    order = [dx.find(x) for x in ('>Страница 1<', '>Оригинал · русский<', '>Введение<', '>Перевод · английский<', 'EN[', '>Страница 2<', 'Вторая страница статьи.')]
+    ok(dl.value.suggested_filename == 'статья (английский).docx' and '<w:tbl>' not in dx and -1 not in order and order == sorted(order)
+       and dx.count('>Оригинал · русский<') == 2 and dx.count('>Перевод · английский<') == 1 and dx.count('w:val="TtLabel"') == 3,
+       'saved .docx page by page: page 1 — the original, then the translation, each after its label; page 2 — its original alone: %s' % order)
+    page.select_option('#docSaveWhat', 'src')
+    page.click('#docSaveMore')
+    with page.expect_download() as dl:
+        page.locator('#popMenu .mi', has_text='Сохранить .txt').click()
+    data = open(dl.value.path(), 'rb').read().decode('utf-8-sig')
+    ok(dl.value.suggested_filename == 'статья (оригинал).txt' and data.startswith('— Страница 1 —\r\n\r\nВведение') and 'Вторая страница статьи.' in data
+       and 'EN[' not in data, 'saved the text of the pages alone (.txt): %s' % dl.value.suggested_filename)
+    page.click('#docSaveMore')
+    with page.expect_download() as dl:
+        page.locator('#popMenu .mi', has_text='Сохранить .odt').click()
+    content = zipfile.ZipFile(dl.value.path()).read('content.xml').decode()
+    ok(dl.value.suggested_filename == 'статья (оригинал).odt' and 'Введение' in content and 'Вторая страница статьи.' in content and 'EN[' not in content
+       and 'P_ru' in content and 'P_en' not in content, 'saved the text of the pages alone (.odt), in Russian')
+    page.select_option('#docSaveWhat', 'tgt')
     rows = page.evaluate('''() => {
       const p = { src: 'A1.\\n\\nA2.', tgt: 'B1.\\n\\nB2.', tgtChunks: ['B1.\\n\\nB2.'] }; p.tgtFor = p.src;
       const joined = Object.assign({}, p, { tgt: 'B1 и B2.', tgtChunks: ['B1 и B2.'] });
@@ -451,7 +499,7 @@ with sync_playwright() as pw:
     metas = [pg.nth(i).locator('.doc-meta').inner_text() for i in range(3)]
     ok(pg.nth(2).locator('.doc-src').input_value() == 'Third page has a text layer.\n\nВторой абзац этой страницы.' and 'текст из DjVu' in metas[2]
        and 'картинка' in metas[0] and 'картинка' in metas[1] and pg.nth(0).locator('.doc-src').input_value() == ''
-       and pg.nth(2).locator('button', has_text='Распознать').is_hidden(),
+       and pg.nth(2).locator('.doc-page-head button', has_text='Распознать моделью').is_visible(),
        'book.djvu: pages 1 and 2 are scans, page 3 — its text layer, two paragraphs by its separators: %s' % metas)
     ok(wait(lambda: page.evaluate("(() => { const im = [...document.querySelectorAll('.doc-page .doc-img img')]; return im.length === 3 && im.every(i => (i.getAttribute('src') || '').startsWith('data:image/jpeg')); })()"), 20),
        'small pictures of the three pages (djvu-rs draws them)')
@@ -464,6 +512,25 @@ with sync_playwright() as pw:
     ok(pim is not None and 1500 < pim.size[1] <= 1600 and pim.size[0] < pim.size[1] and band[2] > band[0] + 30,
        'the page went to the model drawn at about 1600 pixels, in colour: %s %s' % (pim.size if pim else None, band))
     page.wait_for_selector('#docTransBtn:not([hidden])')
+    # 1.5: nothing translated yet — «Сохранить» only for the text of the pages
+    ok(page.is_disabled('#docSaveBtn'), 'no translation: «Сохранить» (the translation only) is off')
+    page.select_option('#docSaveWhat', 'src')
+    ok(page.is_enabled('#docSaveBtn'), '«только текст страниц»: «Сохранить» is on — the pages have text')
+    page.select_option('#docSaveWhat', 'tgt')
+    # 1.5: with the checkbox a page with a text layer waits for the model too — unless it was corrected by hand; its own
+    # button gives it to the model anyway
+    page.check('#docOcrLayer')
+    ok(page.evaluate('DOC.pages.filter(docUnread).map(p => p.n)') == [1, 3], 'with the checkbox: the scan page 1 and page 3 (a text layer) wait for the model')
+    page.uncheck('#docOcrLayer')
+    pg.nth(2).locator('.doc-src').fill('Third page has a text layer, corrected.')
+    page.check('#docOcrLayer')
+    ok(page.evaluate('DOC.pages.filter(docUnread).map(p => p.n)') == [1], 'page 3 corrected by hand does not: only the scan page 1')
+    calls.clear()
+    pg.nth(2).locator('.doc-page-head button', has_text='Распознать моделью').click()
+    ok(wait(lambda: pg.nth(2).locator('.doc-src').input_value().startswith('Отсканированная') and page.evaluate('docCtl === null'), 20),
+       '«Распознать моделью» of a DjVu page with a text layer: the model\'s text replaced it')
+    ocr = [c for c in calls if isinstance(c['messages'][0]['content'], list)]
+    ok(len(ocr) == 1 and pg.nth(2).locator('.doc-page-head button', has_text='Распознать заново').is_visible(), 'one picture request; now «Распознать заново»')
     page.screenshot(path=os.path.join(shots, '8-djvu.png'), full_page=True)
     page.set_input_files('#fileInput', os.path.join(FIXT, 'lines.djvu'))
     page.wait_for_function("document.querySelector('#docName').textContent === 'lines.djvu' && document.querySelectorAll('.doc-page').length === 1", timeout=20000)

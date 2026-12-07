@@ -3,10 +3,13 @@ package main
 // Saving the translation of a document as .docx or .odt (1.5; the author's decisions of 24.11.2026 and 02.12.2026).
 // The page sends the pages — titles and rows of the original and the translation — and the launcher writes the file:
 // a zip of XML parts, only the standard library, as the reading of such files (doctext.go).
-//   - Without the original: a heading per page (when there are several) and the paragraphs of the translation.
-//   - With the original: a table in two columns per page, the original on the left and the translation on the right,
-//     row by row (the page makes a row of every paragraph, or of a part that the model translated as a whole when the
-//     numbers of its paragraphs differ).
+//   - "translation": a heading per page (when there are several) and the paragraphs of the translation.
+//   - "table" (with the original): a table in two columns per page, the original on the left and the translation on
+//     the right, row by row (the page makes a row of every paragraph, or of a part that the model translated as a whole
+//     when the numbers of its paragraphs differ).
+//   - "pages" (the author's request of 07.12.2026): page by page the original, then the translation, each after its
+//     label (the two cells of the header row: "Original · German", "Translation · Russian").
+//   - "source" (the same request): the text of the pages alone — recognized by the model or taken from the file.
 //   - Formulas stay LaTeX between $ (as in the window); a line break inside a paragraph stays a line break.
 //   - Every paragraph knows its language (spelling, hyphenation; Arabic — right to left).
 
@@ -46,10 +49,14 @@ type exportPage struct {
 type exportRequest struct {
 	Format  string       `json:"format"`   // "docx" or "odt"
 	Title   string       `json:"title"`    // the name of the document: the title in the properties of the file
-	WithSrc bool         `json:"with_src"` // the original and the translation in a table
-	Head    []string     `json:"head"`     // the header row of the table (two cells); empty — none
+	Layout  string       `json:"layout"`   // "translation", "table", "pages" or "source" (above); empty — by with_src
+	WithSrc bool         `json:"with_src"` // without a layout: true — "table" (the first 1.5 test builds)
+	Head    []string     `json:"head"`     // "table": the header row (two cells); "pages": the two labels; empty — none
 	Pages   []exportPage `json:"pages"`
 }
+
+// exportLayouts: what the file holds (exportRequest.Layout).
+var exportLayouts = map[string]bool{"translation": true, "table": true, "pages": true, "source": true}
 
 func (a *App) docExportRoutes(mux *http.ServeMux) {
 	// The answer is the file itself; the page saves it under its own name.
@@ -78,6 +85,15 @@ func (a *App) docExportRoutes(mux *http.ServeMux) {
 
 // docExport writes the file; it returns the bytes and their media type.
 func docExport(req *exportRequest, now time.Time) ([]byte, string, error) {
+	if req.Layout == "" {
+		req.Layout = "translation"
+		if req.WithSrc {
+			req.Layout = "table"
+		}
+	}
+	if !exportLayouts[req.Layout] {
+		return nil, "", errors.New("unknown layout")
+	}
 	pages := exportPages(req)
 	if len(pages) == 0 {
 		return nil, "", errors.New("nothing to save")
@@ -93,7 +109,8 @@ func docExport(req *exportRequest, now time.Time) ([]byte, string, error) {
 	return nil, "", errors.New("unknown format")
 }
 
-// exportPages: the pages with something to write (without the original — with a translation), clean texts.
+// exportPages: the pages with something to write (the translation alone — with a translation, the text alone — with
+// a text), clean texts; the layout is known (docExport).
 func exportPages(req *exportRequest) []exportPage {
 	var out []exportPage
 	for _, p := range req.Pages {
@@ -101,16 +118,17 @@ func exportPages(req *exportRequest) []exportPage {
 		has := false
 		for _, r := range p.Rows {
 			r.Src, r.Tgt = cleanBlock(r.Src), cleanBlock(r.Tgt)
-			if !req.WithSrc {
+			if req.Layout == "translation" {
 				r.Src = ""
+			}
+			if req.Layout == "source" {
+				r.Tgt = ""
 			}
 			if r.Src == "" && r.Tgt == "" {
 				continue
 			}
 			q.Rows = append(q.Rows, r)
-			if r.Tgt != "" || req.WithSrc {
-				has = true
-			}
+			has = true
 		}
 		if has {
 			out = append(out, q)
@@ -246,14 +264,31 @@ func writeDocx(req *exportRequest, pages []exportPage, now time.Time) ([]byte, e
 		if p.Title != "" {
 			docxPara(&b, "Heading1", "", p.Title)
 		}
-		if req.WithSrc {
+		switch req.Layout {
+		case "table":
 			docxTable(&b, req.Head, p)
 			b.WriteString(`<w:p/>`) // a table needs a paragraph after it (and two tables must not touch)
-			continue
-		}
-		for _, r := range p.Rows {
-			for _, para := range paragraphs(r.Tgt) {
-				docxPara(&b, "", p.TgtLang, para)
+		case "pages":
+			for i, part := range pageParts(p) {
+				if part.text == "" {
+					continue
+				}
+				if label := exportLabel(req, i); label != "" {
+					docxPara(&b, "TtLabel", "", label)
+				}
+				for _, para := range paragraphs(part.text) {
+					docxPara(&b, "", part.lang, para)
+				}
+			}
+		default:
+			for _, r := range p.Rows {
+				text, lang := r.Tgt, p.TgtLang
+				if req.Layout == "source" {
+					text, lang = r.Src, p.SrcLang
+				}
+				for _, para := range paragraphs(text) {
+					docxPara(&b, "", lang, para)
+				}
 			}
 		}
 	}
@@ -279,6 +314,32 @@ func writeDocx(req *exportRequest, pages []exportPage, now time.Time) ([]byte, e
 			`<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">` +
 			`<Application>Ttranslator ` + appVersion + `</Application></Properties>`},
 	}, now, false)
+}
+
+// pagePart: the original or the translation of a page, whole (the "pages" layout).
+type pagePart struct{ text, lang string }
+
+// pageParts: the original and the translation of a page — the rows joined (the page sends the whole texts, older pages
+// may send rows of paragraphs).
+func pageParts(p exportPage) [2]pagePart {
+	var src, tgt []string
+	for _, r := range p.Rows {
+		if r.Src != "" {
+			src = append(src, r.Src)
+		}
+		if r.Tgt != "" {
+			tgt = append(tgt, r.Tgt)
+		}
+	}
+	return [2]pagePart{{strings.Join(src, "\n\n"), p.SrcLang}, {strings.Join(tgt, "\n\n"), p.TgtLang}}
+}
+
+// exportLabel: the label of the original (0) or the translation (1) in the "pages" layout; empty — none.
+func exportLabel(req *exportRequest, i int) string {
+	if len(req.Head) != 2 {
+		return ""
+	}
+	return oneLine(xmlClean(req.Head[i]))
 }
 
 // docxPara: a paragraph; a line end inside it — a line break, a tab — a tab.
@@ -389,7 +450,8 @@ const docxDocRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 	`</Relationships>`
 
 // The styles: «Normal» 11 pt; «Heading 1» for the pages; the table — thin grey lines, a grey header row that
-// repeats on every printed page; paragraphs in the table a little closer together.
+// repeats on every printed page; paragraphs in the table a little closer together; «Text Label» — the label of the
+// original and of the translation in the "pages" layout (bold, grey, kept with the text after it).
 const docxStyles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles ` + docxNS + `>` +
 	`<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault>` +
@@ -402,6 +464,8 @@ const docxStyles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 	`<w:pPr><w:spacing w:after="80" w:line="240" w:lineRule="auto"/></w:pPr></w:style>` +
 	`<w:style w:type="paragraph" w:customStyle="1" w:styleId="TtHead"><w:name w:val="Table Heading"/><w:basedOn w:val="TtCell"/><w:qFormat/>` +
 	`<w:pPr><w:keepNext/></w:pPr><w:rPr><w:b/><w:bCs/></w:rPr></w:style>` +
+	`<w:style w:type="paragraph" w:customStyle="1" w:styleId="TtLabel"><w:name w:val="Text Label"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>` +
+	`<w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/></w:pPr><w:rPr><w:b/><w:bCs/><w:color w:val="595959"/></w:rPr></w:style>` +
 	`<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/>` +
 	`<w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/>` +
 	`<w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>` +
@@ -433,10 +497,12 @@ func writeOdt(req *exportRequest, pages []exportPage, now time.Time) ([]byte, er
 		}
 	}
 	for _, p := range pages {
-		if req.WithSrc {
+		if req.Layout != "translation" {
 			use(p.SrcLang)
 		}
-		use(p.TgtLang)
+		if req.Layout != "source" {
+			use(p.TgtLang)
+		}
 	}
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
@@ -444,7 +510,10 @@ func writeOdt(req *exportRequest, pages []exportPage, now time.Time) ([]byte, er
 	b.WriteString(`<style:style style:name="Tt_Table" style:family="table"><style:table-properties style:width="17cm" table:align="margins"/></style:style>` +
 		`<style:style style:name="Tt_Col" style:family="table-column"><style:table-column-properties style:column-width="8.5cm"/></style:style>` +
 		`<style:style style:name="Tt_Cell" style:family="table-cell"><style:table-cell-properties fo:padding="0.1cm" fo:border="0.5pt solid #bfbfbf"/></style:style>` +
-		`<style:style style:name="Tt_HeadCell" style:family="table-cell"><style:table-cell-properties fo:background-color="#f2f2f2" fo:padding="0.1cm" fo:border="0.5pt solid #bfbfbf"/></style:style>`)
+		`<style:style style:name="Tt_HeadCell" style:family="table-cell"><style:table-cell-properties fo:background-color="#f2f2f2" fo:padding="0.1cm" fo:border="0.5pt solid #bfbfbf"/></style:style>` +
+		`<style:style style:name="Tt_Label" style:family="paragraph" style:parent-style-name="Standard">` +
+		`<style:paragraph-properties fo:margin-top="0.35cm" fo:margin-bottom="0.14cm" fo:keep-with-next="always"/>` +
+		`<style:text-properties fo:color="#595959" fo:font-weight="bold" style:font-weight-asian="bold" style:font-weight-complex="bold"/></style:style>`)
 	for _, l := range langs {
 		for _, kind := range [][2]string{{"P_", "Standard"}, {"C_", "Table_20_Contents"}} {
 			b.WriteString(`<style:style style:name="` + kind[0] + l + `" style:family="paragraph" style:parent-style-name="` + kind[1] + `">`)
@@ -460,7 +529,21 @@ func writeOdt(req *exportRequest, pages []exportPage, now time.Time) ([]byte, er
 		if p.Title != "" {
 			b.WriteString(`<text:h text:style-name="Heading_20_1" text:outline-level="1">` + odtText(p.Title) + `</text:h>`)
 		}
-		if req.WithSrc {
+		if req.Layout == "pages" {
+			for k, part := range pageParts(p) {
+				if part.text == "" {
+					continue
+				}
+				if label := exportLabel(req, k); label != "" {
+					b.WriteString(`<text:p text:style-name="Tt_Label">` + odtText(label) + `</text:p>`)
+				}
+				for _, para := range paragraphs(part.text) {
+					b.WriteString(`<text:p text:style-name="` + odtStyle("P_", "Standard", part.lang) + `">` + odtText(para) + `</text:p>`)
+				}
+			}
+			continue
+		}
+		if req.Layout == "table" {
 			b.WriteString(`<table:table table:name="Page` + strconv.Itoa(i+1) + `" table:style-name="Tt_Table">` +
 				`<table:table-column table:style-name="Tt_Col" table:number-columns-repeated="2"/>`)
 			if len(req.Head) == 2 {
@@ -481,8 +564,12 @@ func writeOdt(req *exportRequest, pages []exportPage, now time.Time) ([]byte, er
 			continue
 		}
 		for _, r := range p.Rows {
-			for _, para := range paragraphs(r.Tgt) {
-				b.WriteString(`<text:p text:style-name="` + odtStyle("P_", "Standard", p.TgtLang) + `">` + odtText(para) + `</text:p>`)
+			text, lang := r.Tgt, p.TgtLang
+			if req.Layout == "source" {
+				text, lang = r.Src, p.SrcLang
+			}
+			for _, para := range paragraphs(text) {
+				b.WriteString(`<text:p text:style-name="` + odtStyle("P_", "Standard", lang) + `">` + odtText(para) + `</text:p>`)
 			}
 		}
 	}

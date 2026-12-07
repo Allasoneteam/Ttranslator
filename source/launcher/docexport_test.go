@@ -323,6 +323,123 @@ func TestExportCleaning(t *testing.T) {
 	}
 }
 
+// The original, then the translation, page by page (the author's request of 07.12.2026): each part after its label,
+// the paragraphs in their languages; a page without a translation — the original alone; the old with_src still means
+// the table.
+func TestDocxPagesLayout(t *testing.T) {
+	req := exportSample("docx", false)
+	req.Layout = "pages"
+	req.Pages = append(req.Pages, exportPage{Title: "Страница 4", SrcLang: "de", TgtLang: "ru", Rows: []exportRow{{Src: "Nur Original."}}})
+	data, _, err := docExport(req, exportNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts, _ := unzipParts(t, data)
+	doc := parts["word/document.xml"]
+	if strings.Contains(doc, "<w:tbl>") {
+		t.Error("no table")
+	}
+	paras := xmlTexts(t, doc, "p")
+	want := []string{"Страница 1", "Оригинал · немецкий", "Erster Absatz.", "Zweiter Absatz\nmit Zeilenumbruch.", "Formel $E = mc^2$ und <Tag>.",
+		"Перевод · русский", "Первый абзац.", "Второй абзац\nс переносом строки.", "Формула $E = mc^2$ и <тег>.",
+		"Страница 2", "Оригинал · немецкий", "Ein Teil.", "Zwei Absätze.", "Перевод · русский", "Часть целиком: два абзаца в одной ячейке.",
+		"Страница 4", "Оригинал · немецкий", "Nur Original."}
+	if strings.Join(paras, "|") != strings.Join(want, "|") {
+		t.Errorf("paragraphs:\n%q\nwant\n%q", paras, want)
+	}
+	if n := strings.Count(doc, `<w:pStyle w:val="TtLabel"/>`); n != 5 {
+		t.Errorf("labels: %d", n)
+	}
+	for _, x := range []string{`<w:lang w:val="de-DE"/></w:rPr><w:t xml:space="preserve">Erster Absatz.`,
+		`<w:lang w:val="ru-RU"/></w:rPr><w:t xml:space="preserve">Первый абзац.`, `w:styleId="TtLabel"`} {
+		if !strings.Contains(doc+parts["word/styles.xml"], x) {
+			t.Errorf("no %s", x)
+		}
+	}
+	// without labels (no header): the texts alone
+	req = exportSample("docx", false)
+	req.Layout, req.Head = "pages", nil
+	data, _, _ = docExport(req, exportNow)
+	parts, _ = unzipParts(t, data)
+	if strings.Contains(parts["word/document.xml"], "TtLabel") || !strings.Contains(parts["word/document.xml"], "Erster Absatz.") {
+		t.Error("pages without labels")
+	}
+	// the old request: with_src without a layout — the table
+	data, _, _ = docExport(exportSample("docx", true), exportNow)
+	parts, _ = unzipParts(t, data)
+	if !strings.Contains(parts["word/document.xml"], "<w:tbl>") {
+		t.Error("with_src: the table")
+	}
+}
+
+// The text of the pages alone (the same request): no translation; a page without a text is skipped.
+func TestDocxSourceLayout(t *testing.T) {
+	req := exportSample("docx", false)
+	req.Layout = "source"
+	req.Pages = append(req.Pages, exportPage{Title: "Страница 4", SrcLang: "de", TgtLang: "ru", Rows: []exportRow{{Tgt: "Только перевод."}}})
+	data, _, err := docExport(req, exportNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts, _ := unzipParts(t, data)
+	doc := parts["word/document.xml"]
+	paras := xmlTexts(t, doc, "p")
+	want := []string{"Страница 1", "Erster Absatz.", "Zweiter Absatz\nmit Zeilenumbruch.", "Formel $E = mc^2$ und <Tag>.",
+		"Страница 2", "Ein Teil.", "Zwei Absätze."}
+	if strings.Join(paras, "|") != strings.Join(want, "|") {
+		t.Errorf("paragraphs:\n%q\nwant\n%q", paras, want)
+	}
+	if strings.Contains(doc, "ru-RU") || !strings.Contains(doc, "de-DE") {
+		t.Error("the language of the text: German only")
+	}
+	req.Pages = []exportPage{{Rows: []exportRow{{Tgt: "Только перевод."}}}}
+	if _, _, err := docExport(req, exportNow); err == nil {
+		t.Error("no text: nothing to save")
+	}
+	req.Layout = "both"
+	if _, _, err := docExport(exportSample("docx", false), exportNow); err != nil {
+		t.Error(err)
+	}
+	if _, _, err := docExport(req, exportNow); err == nil || err.Error() != "unknown layout" {
+		t.Errorf("an unknown layout: %v", err)
+	}
+}
+
+func TestOdtPagesAndSourceLayouts(t *testing.T) {
+	req := exportSample("odt", false)
+	req.Layout = "pages"
+	data, _, err := docExport(req, exportNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts, _ := unzipParts(t, data)
+	c := parts["content.xml"]
+	paras := xmlTexts(t, c, "p")
+	want := []string{"Оригинал · немецкий", "Erster Absatz.", "Zweiter Absatz\nmit Zeilenumbruch.", "Formel $E = mc^2$ und <Tag>.",
+		"Перевод · русский", "Первый абзац.", "Второй абзац\nс переносом строки.", "Формула $E = mc^2$ и <тег>.",
+		"Оригинал · немецкий", "Ein Teil.", "Zwei Absätze.", "Перевод · русский", "Часть целиком: два абзаца в одной ячейке."}
+	if strings.Join(paras, "|") != strings.Join(want, "|") {
+		t.Errorf("paragraphs:\n%q\nwant\n%q", paras, want)
+	}
+	for _, x := range []string{`<text:p text:style-name="Tt_Label">Оригинал · немецкий</text:p>`, `<text:p text:style-name="P_de">Erster Absatz.</text:p>`,
+		`<text:p text:style-name="P_ru">Первый абзац.</text:p>`, `style:name="Tt_Label"`, `fo:keep-with-next="always"`} {
+		if !strings.Contains(c, x) {
+			t.Errorf("no %s", x)
+		}
+	}
+	if strings.Count(c, `<text:h `) != 2 || strings.Contains(c, "<table:table ") {
+		t.Error("two headings, no table")
+	}
+	req = exportSample("odt", false)
+	req.Layout = "source"
+	data, _, _ = docExport(req, exportNow)
+	parts, _ = unzipParts(t, data)
+	c = parts["content.xml"]
+	if !strings.Contains(c, `<text:p text:style-name="P_de">Erster Absatz.</text:p>`) || strings.Contains(c, "Первый абзац.") || strings.Contains(c, "P_ru") {
+		t.Error("source: the German text alone, with its language")
+	}
+}
+
 func TestDocExportRoute(t *testing.T) {
 	a := &App{}
 	mux := http.NewServeMux()

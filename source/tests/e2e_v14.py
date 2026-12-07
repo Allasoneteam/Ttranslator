@@ -229,7 +229,7 @@ with sync_playwright() as pw:
     data = open(dl.value.path(), 'rb').read().decode('utf-8-sig')
     ok(dl.value.suggested_filename == 'разговор (английский).txt' and '— Часть 2 (0:26–0:44) —' in data and data.count('EN[') == 3,
        'saved .txt: %s; parts with their time: %s' % (dl.value.suggested_filename, data[:60].replace('\r\n', ' | ')))
-    page.check('#docWithSrc')
+    page.select_option('#docSaveWhat', 'table')
     with page.expect_download() as dl:
         page.click('#docSaveBtn')
     data = open(dl.value.path(), 'rb').read().decode('utf-8-sig')
@@ -242,7 +242,7 @@ with sync_playwright() as pw:
     ok(dl.value.suggested_filename == 'разговор (английский).odt' and '>Часть 2 (0:26–0:44)<' in content and 'Вторая часть разговора.' in content
        and content.count('<table:table ') == 3, 'saved .odt: the parts with their time, a table each: %s' % dl.value.suggested_filename)
     page.evaluate("store.set('docSaveFormat', 'txt'); renderDocSave()")
-    page.uncheck('#docWithSrc')
+    page.select_option('#docSaveWhat', 'tgt')
 
     # silence and an unreadable file
     page.set_input_files('#fileInput', quiet_wav)
