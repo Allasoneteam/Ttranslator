@@ -49,7 +49,7 @@ import (
 
 const (
 	appID      = "tdoc-translator"
-	appVersion = "1.5"
+	appVersion = "1.6"
 
 	// model selected on first start and when the configured one is gone
 	defaultModelID = "g4-e2b"
