@@ -611,8 +611,8 @@ with sync_playwright() as pw:
     ok('повреждён' in page.inner_text('#docNote') and not page.locator('.doc-page').count(), 'a damaged DjVu: ' + page.inner_text('#docNote'))
     # 1.5 (the author's report of 08.12.2026): a book of more than 500 pages with text on every page opens without
     # freezing the window. A DjVu of 607 pages froze it at «481 из 500»: every page sized its text field by itself, each
-    # time a layout of the whole document. Now only the pages near the view are sized (and get their small pictures),
-    # the others when they come into view; the window does not lay out the pages out of view (content-visibility).
+    # time a layout of the whole document. Now only the pages near the view are sized (and get their small pictures,
+    # all in one layout), the others when they come into view.
     page.evaluate("""() => { window.__longest = 0; new PerformanceObserver((l) => { for (const e of l.getEntries())
       window.__longest = Math.max(window.__longest, e.duration); }).observe({ entryTypes: ['longtask'] }); }""")
     t0 = time.time()
@@ -623,13 +623,11 @@ with sync_playwright() as pw:
     page.wait_for_timeout(1500)
     st = page.evaluate("""() => { const ts = Array.from(document.querySelectorAll('.doc-page .doc-src'));
       return { sized: ts.filter(t => /px$/.test(t.style.height)).length, h0: ts[0].offsetHeight, text: ts[0].value.length,
-               longest: Math.round(window.__longest), note: document.querySelector('#docNote').textContent,
-               cv: getComputedStyle(document.querySelector('.doc-page')).contentVisibility }; }""")
+               longest: Math.round(window.__longest), note: document.querySelector('#docNote').textContent }; }""")
     ok(st['sized'] < 40 and st['h0'] > 250 and st['text'] > 1500 and 'Открыты первые 500 страниц из 520' in st['note'],
        'a book of 520 pages: the first 500 open, only the pages near the view are sized (%d of them), the first one to its text (%d px): %s'
        % (st['sized'], st['h0'], st['note']))
-    ok(st['longest'] < 2500 and st['cv'] == 'auto', 'the window does not freeze: the longest task %d ms (opened in %.1f s); content-visibility: %s'
-       % (st['longest'], opened, st['cv']))
+    ok(st['longest'] < 2500, 'the window does not freeze: the longest task %d ms (opened in %.1f s)' % (st['longest'], opened))
     page.evaluate("() => { const s = document.querySelectorAll('.doc-page'); s[s.length - 1].scrollIntoView(); }")
     ok(wait(lambda: page.evaluate("""() => { const s = document.querySelectorAll('.doc-page'), p = s[s.length - 1];
       return /px$/.test(p.querySelector('.doc-src').style.height) && !!p.querySelector('.doc-img img').getAttribute('src'); }"""), 20),

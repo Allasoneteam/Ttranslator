@@ -173,7 +173,7 @@ html.android .history-dir, html.android .hist-file { display: none; }
 .doc-save-what { padding-top: 2px; padding-bottom: 2px; font-size: inherit; }
 .doc-save-btn.done, .doc-save-more.done { animation: doc-done 1.2s ease-in-out 3; }
 .doc-pages { display: flex; flex-direction: column; gap: 14px; }
-.doc-page { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--panel); content-visibility: auto; contain-intrinsic-size: auto 420px; }
+.doc-page { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
 .doc-page.working { border-color: var(--work); }
 .doc-page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 8px; font-size: .9286rem; }
 .doc-meta { color: var(--muted); }
@@ -6873,9 +6873,9 @@ function renderDocPages() {
   const box = $('#docPages');
   box.innerHTML = '';
   if (docObserver) docObserver.disconnect();
-  // Страница подстраивается, когда она видна или почти видна (1.5): поле текста — по высоте текста, у PDF и DjVu —
-  // маленькая картинка. Невидимые страницы окно не раскладывает (content-visibility у .doc-page), поэтому книга в
-  // 500 страниц открывается так же быстро, как в 10.
+  // Страница подстраивается, когда она видна или почти видна (1.5): поле текста — по высоте текста (все видимые — за
+  // одну раскладку), у PDF и DjVu — маленькая картинка. Поэтому книга в 500 страниц открывается почти так же быстро,
+  // как в 10. content-visibility у .doc-page не нужен (почти не ускоряет) и мешает: innerText невидимой страницы — пусто.
   docObserver = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
     const fit = [];
     for (const e of es) {
