@@ -82,6 +82,27 @@ def two_page_pdf(path):
     out += b'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(objs) + 1, x)
     open(path, 'wb').write(out)
 mixed_pdf = os.path.join(fx, 'mixed.pdf'); two_page_pdf(mixed_pdf)
+
+def long_pdf(path, pages):
+    # 1.5 (08.12.2026): a book — every page has a text layer of about 2 000 characters (25 lines), like a DjVu book
+    lines = ['Line %%2d of page %%d: the quick brown fox jumps over the lazy dog, and the text goes on%s.' % (' and on' * 2)]
+    objs = [b'<< /Type /Catalog /Pages 2 0 R >>',
+            b'<< /Type /Pages /Kids [' + b' '.join(b'%d 0 R' % (4 + 2 * i) for i in range(pages)) + b'] /Count %d >>' % pages,
+            b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>']
+    for i in range(pages):
+        text = 'BT /F1 9 Tf 40 760 Td 12 TL ' + ' '.join('(%s) Tj T*' % (lines[0] % (j + 1, i + 1)) for j in range(25)) + ' ET'
+        z = zlib.compress(text.encode())
+        objs.append(b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>' % (5 + 2 * i))
+        objs.append(b'<< /Length %d /Filter /FlateDecode >>\nstream\n' % len(z) + z + b'\nendstream')
+    out = b'%PDF-1.4\n'
+    offs = []
+    for i, o in enumerate(objs):
+        offs.append(len(out)); out += b'%d 0 obj\n' % (i + 1) + o + b'\nendobj\n'
+    x = len(out)
+    out += b'xref\n0 %d\n0000000000 65535 f \n' % (len(objs) + 1) + b''.join(b'%010d 00000 n \n' % o for o in offs)
+    out += b'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(objs) + 1, x)
+    open(path, 'wb').write(out)
+book_pdf = os.path.join(fx, 'long.pdf'); long_pdf(book_pdf, 520)
 txt8 = os.path.join(fx, 'заметка.txt')
 open(txt8, 'w', encoding='utf-8').write('Первый абзац текстового файла.\nОн продолжается на второй строке.\n\nВторой абзац.\n')
 txt1251 = os.path.join(fx, 'old-1251.txt')
@@ -588,6 +609,31 @@ with sync_playwright() as pw:
     page.set_input_files('#fileInput', bad)
     page.wait_for_function("document.querySelector('#docName').textContent === 'broken.djvu' && document.querySelector('#docNote').textContent.includes('DjVu')", timeout=15000)
     ok('повреждён' in page.inner_text('#docNote') and not page.locator('.doc-page').count(), 'a damaged DjVu: ' + page.inner_text('#docNote'))
+    # 1.5 (the author's report of 08.12.2026): a book of more than 500 pages with text on every page opens without
+    # freezing the window. A DjVu of 607 pages froze it at «481 из 500»: every page sized its text field by itself, each
+    # time a layout of the whole document. Now only the pages near the view are sized (and get their small pictures),
+    # the others when they come into view; the window does not lay out the pages out of view (content-visibility).
+    page.evaluate("""() => { window.__longest = 0; new PerformanceObserver((l) => { for (const e of l.getEntries())
+      window.__longest = Math.max(window.__longest, e.duration); }).observe({ entryTypes: ['longtask'] }); }""")
+    t0 = time.time()
+    page.set_input_files('#fileInput', book_pdf)
+    page.wait_for_function("document.querySelector('#docName').textContent === 'long.pdf' && document.querySelectorAll('.doc-page').length === 500"
+                           " && /px$/.test(document.querySelector('.doc-page .doc-src').style.height)", timeout=120000)
+    opened = time.time() - t0
+    page.wait_for_timeout(1500)
+    st = page.evaluate("""() => { const ts = Array.from(document.querySelectorAll('.doc-page .doc-src'));
+      return { sized: ts.filter(t => /px$/.test(t.style.height)).length, h0: ts[0].offsetHeight, text: ts[0].value.length,
+               longest: Math.round(window.__longest), note: document.querySelector('#docNote').textContent,
+               cv: getComputedStyle(document.querySelector('.doc-page')).contentVisibility }; }""")
+    ok(st['sized'] < 40 and st['h0'] > 250 and st['text'] > 1500 and 'Открыты первые 500 страниц из 520' in st['note'],
+       'a book of 520 pages: the first 500 open, only the pages near the view are sized (%d of them), the first one to its text (%d px): %s'
+       % (st['sized'], st['h0'], st['note']))
+    ok(st['longest'] < 2500 and st['cv'] == 'auto', 'the window does not freeze: the longest task %d ms (opened in %.1f s); content-visibility: %s'
+       % (st['longest'], opened, st['cv']))
+    page.evaluate("() => { const s = document.querySelectorAll('.doc-page'); s[s.length - 1].scrollIntoView(); }")
+    ok(wait(lambda: page.evaluate("""() => { const s = document.querySelectorAll('.doc-page'), p = s[s.length - 1];
+      return /px$/.test(p.querySelector('.doc-src').style.height) && !!p.querySelector('.doc-img img').getAttribute('src'); }"""), 20),
+       'the last page is sized and drawn when it comes into view')
     page.set_input_files('#fileInput', odt)
     page.wait_for_function("document.querySelector('#docName').textContent === 'заметки.odt' && document.querySelectorAll('.doc-page .doc-src').length === 1", timeout=15000)
     ok(page.input_value('.doc-page .doc-src') == 'Заметки\n\nАбзац из LibreOffice.' and 'текст из ODT' in page.inner_text('.doc-page .doc-meta'), 'an ODT opens: ' + page.input_value('.doc-page .doc-src'))
@@ -627,7 +673,9 @@ with sync_playwright() as pw:
     ok(not os.path.exists(os.path.join(ROOT, 'models', 'mmproj-test.gguf')), 'the file is gone')
     page.set_input_files('#fileInput', png)
     page.wait_for_selector('#docView:not([hidden]) .doc-page')
-    page.wait_for_function("STATE && STATE.vision && !STATE.vision.loaded", timeout=15000)
+    # the page asks for the state itself (every 0,7 s while the engine starts): «Распознать» needs it «ready», not only
+    # without the picture file — the state seen while the engine restarted is «starting» (08.12.2026: a race)
+    page.wait_for_function("STATE && STATE.phase === 'ready' && STATE.vision && !STATE.vision.loaded", timeout=15000)
     calls.clear()
     page.click('#docReadBtn')
     page.wait_for_selector('#docView .dl-confirm')

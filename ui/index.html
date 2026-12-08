@@ -173,7 +173,7 @@ html.android .history-dir, html.android .hist-file { display: none; }
 .doc-save-what { padding-top: 2px; padding-bottom: 2px; font-size: inherit; }
 .doc-save-btn.done, .doc-save-more.done { animation: doc-done 1.2s ease-in-out 3; }
 .doc-pages { display: flex; flex-direction: column; gap: 14px; }
-.doc-page { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
+.doc-page { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--panel); content-visibility: auto; contain-intrinsic-size: auto 420px; }
 .doc-page.working { border-color: var(--work); }
 .doc-page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 8px; font-size: .9286rem; }
 .doc-meta { color: var(--muted); }
@@ -6848,6 +6848,15 @@ async function docOpenOffice(doc) {
 function docStatus(s) { $('#docStatus').textContent = s || ''; }
 // Поле текста страницы — по высоте текста (вся страница видна рядом с переводом), не ниже 150 пикселей.
 function fitDocSrc(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(150, ta.scrollHeight + 2) + 'px'; }
+// Высота полей текста нескольких страниц сразу (1.5): сначала все — по содержимому, потом все размеры читаются, потом
+// ставятся. Так окно пересчитывает раскладку один раз, а не по разу на страницу: поодиночке у книги в 500 страниц с
+// текстом (DjVu со слоем текста) это занимало секунды и росло быстрее числа страниц — окно замирало.
+function fitDocSrcs(list) {
+  list = list.filter(ta => ta.isConnected);
+  for (const ta of list) ta.style.height = 'auto';
+  const hs = list.map(ta => ta.scrollHeight);
+  list.forEach((ta, i) => { ta.style.height = Math.max(150, hs[i] + 2) + 'px'; });
+}
 function docNote(s) { $('#docNote').textContent = s || ''; $('#docNote').hidden = !s; }
 
 function docVisionReady() { return !!(STATE && STATE.vision && STATE.vision.loaded); }
@@ -6864,10 +6873,23 @@ function renderDocPages() {
   const box = $('#docPages');
   box.innerHTML = '';
   if (docObserver) docObserver.disconnect();
+  // Страница подстраивается, когда она видна или почти видна (1.5): поле текста — по высоте текста, у PDF и DjVu —
+  // маленькая картинка. Невидимые страницы окно не раскладывает (content-visibility у .doc-page), поэтому книга в
+  // 500 страниц открывается так же быстро, как в 10.
   docObserver = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
-    for (const e of es) if (e.isIntersecting) { const p = e.target._page; docObserver.unobserve(e.target); if (p && !p.thumb) queueThumb(p); }
+    const fit = [];
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      const p = e.target._page;
+      docObserver.unobserve(e.target);
+      if (!p || !DOC) continue;
+      if (p.src && p.ui) fit.push(p.ui.src);
+      if ((DOC.pdf || DOC.djvu) && !p.thumb) queueThumb(p);
+    }
+    if (fit.length) fitDocSrcs(fit);
   }, { rootMargin: '400px' }) : null;
   const many = DOC.pages.length > 1;
+  const fit = [];   // без IntersectionObserver — поля текста всех страниц, подогнать сразу (fitDocSrcs)
   for (const p of DOC.pages) {
     // столбец с картинкой — у страниц PDF, DjVu и картинок, у страниц-картинок из документов (1.5); у текста — нет
     const pic = DOC.kind === 'pdf' || DOC.kind === 'djvu' || DOC.kind === 'image' || p.kind === 'scan';
@@ -6970,9 +6992,13 @@ function renderDocPages() {
     box.appendChild(sec);
     p.ui = { sec, meta, allB, readB, trB, saveB, saveM, whatS, img, src, tgt, sp, ssp };
     docPageMeta(p);
-    if (p.src) requestAnimationFrame(() => fitDocSrc(src));
-    if ((DOC.pdf || DOC.djvu) && !p.thumb) { if (docObserver) docObserver.observe(sec); else queueThumb(p); }
+    if (docObserver) docObserver.observe(sec);
+    else {
+      if (p.src) fit.push(src);
+      if ((DOC.pdf || DOC.djvu) && !p.thumb) queueThumb(p);
+    }
   }
+  if (fit.length) requestAnimationFrame(() => fitDocSrcs(fit));
 }
 
 // Маленькие картинки страниц PDF и DjVu рисуются по одной, когда страница видна.
