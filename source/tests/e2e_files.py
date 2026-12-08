@@ -613,25 +613,106 @@ with sync_playwright() as pw:
     # freezing the window. A DjVu of 607 pages froze it at «481 из 500»: every page sized its text field by itself, each
     # time a layout of the whole document. Now only the pages near the view are sized (and get their small pictures,
     # all in one layout), the others when they come into view.
+    # 1.6 (the author's decision of 09.12.2026): «страницы с … по …», all by default; a PDF or DjVu of more than 50
+    # pages asks before reading its pages which ones to open (all — Enter), and the document window has the fields too.
     page.evaluate("""() => { window.__longest = 0; new PerformanceObserver((l) => { for (const e of l.getEntries())
       window.__longest = Math.max(window.__longest, e.duration); }).observe({ entryTypes: ['longtask'] }); }""")
     t0 = time.time()
     page.set_input_files('#fileInput', book_pdf)
-    page.wait_for_function("document.querySelector('#docName').textContent === 'long.pdf' && document.querySelectorAll('.doc-page').length === 500"
+    page.wait_for_selector('.doc-ask', timeout=60000)
+    ask = page.inner_text('.doc-ask')
+    ok('В файле 520 страниц. Какие открыть?' in ask and page.is_checked('.doc-ask input[type=radio] >> nth=0')
+       and page.input_value('.doc-ask .doc-num >> nth=0') == '1' and page.input_value('.doc-ask .doc-num >> nth=1') == '520'
+       and page.is_hidden('.doc-bar') and not page.locator('.doc-page').count(),
+       'a book of 520 pages: before its pages are read — which ones to open (all by default, 1–520): %s' % ask.replace('\n', ' | '))
+    page.screenshot(path=os.path.join(shots, '9-pages-ask.png'))
+    page.evaluate("() => { window.__longest = 0; }")
+    page.keyboard.press('Enter')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 520"
                            " && /px$/.test(document.querySelector('.doc-page .doc-src').style.height)", timeout=120000)
     opened = time.time() - t0
     page.wait_for_timeout(1500)
     st = page.evaluate("""() => { const ts = Array.from(document.querySelectorAll('.doc-page .doc-src'));
       return { sized: ts.filter(t => /px$/.test(t.style.height)).length, h0: ts[0].offsetHeight, text: ts[0].value.length,
                longest: Math.round(window.__longest), note: document.querySelector('#docNote').textContent }; }""")
-    ok(st['sized'] < 40 and st['h0'] > 250 and st['text'] > 1500 and 'Открыты первые 500 страниц из 520' in st['note'],
-       'a book of 520 pages: the first 500 open, only the pages near the view are sized (%d of them), the first one to its text (%d px): %s'
-       % (st['sized'], st['h0'], st['note']))
+    rng = lambda: page.evaluate("() => { const f = document.querySelectorAll('#docRange .doc-num'); return [f[0].value, f[1].value, document.querySelector('#docRange').innerText.replace(/\\s+/g, ' ').trim()]; }")
+    ok(st['sized'] < 40 and st['h0'] > 250 and st['text'] > 1500 and not st['note'] and page.is_visible('.doc-bar'),
+       'Enter — all 520 pages open; only the pages near the view are sized (%d of them), the first one to its text (%d px)' % (st['sized'], st['h0']))
     ok(st['longest'] < 2500, 'the window does not freeze: the longest task %d ms (opened in %.1f s)' % (st['longest'], opened))
+    r = rng()
+    ok(r[:2] == ['1', '520'] and 'Страницы с по из 520 Показать' == r[2], 'the row «Страницы с 1 по 520 из 520» (no «Все страницы»: all are shown): %s' % r)
     page.evaluate("() => { const s = document.querySelectorAll('.doc-page'); s[s.length - 1].scrollIntoView(); }")
     ok(wait(lambda: page.evaluate("""() => { const s = document.querySelectorAll('.doc-page'), p = s[s.length - 1];
       return /px$/.test(p.querySelector('.doc-src').style.height) && !!p.querySelector('.doc-img img').getAttribute('src'); }"""), 20),
        'the last page is sized and drawn when it comes into view')
+    # pages 100–150: only they are shown; the work on a page stays when other pages are shown
+    page.fill('#docRange .doc-num >> nth=0', '100'); page.fill('#docRange .doc-num >> nth=1', '150')
+    page.click('#docRange button:text-is("Показать")')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 51")
+    heads = page.locator('.doc-page-head b')
+    ok(heads.nth(0).inner_text() == 'Страница 100' and heads.nth(50).inner_text() == 'Страница 150' and page.is_visible('#docRange button:text-is("Все страницы")'),
+       'pages 100–150: 51 pages with their numbers in the file; «Все страницы» appears')
+    page.locator('.doc-page .doc-src').nth(20).fill('Page 120, corrected by hand.')
+    ok(page.evaluate("docSaveName('docx', 'src')") == 'long, страницы 100–150 (оригинал).docx' and page.evaluate("docSaveName('docx', 'src', [DOC.pages[0]])") == 'long, страница 100 (оригинал).docx',
+       'the file name says which pages: %s' % page.evaluate("docSaveName('docx', 'src')"))
+    page.click('#docRange button:text-is("Все страницы")')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 520")
+    ok(page.locator('.doc-page .doc-src').nth(119).input_value() == 'Page 120, corrected by hand.' and rng()[:2] == ['1', '520'],
+       '«Все страницы»: 520 again, page 120 keeps its corrected text')
+    # the numbers are put in order and into the book: 150…100 → 100–150; 0…9999 → all
+    page.fill('#docRange .doc-num >> nth=0', '150'); page.fill('#docRange .doc-num >> nth=1', '100')
+    page.press('#docRange .doc-num >> nth=1', 'Enter')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 51")
+    ok(rng()[:2] == ['100', '150'] and page.locator('.doc-page .doc-src').nth(20).input_value() == 'Page 120, corrected by hand.', '«с 150 по 100» (Enter) — pages 100–150')
+    page.fill('#docRange .doc-num >> nth=0', '0'); page.fill('#docRange .doc-num >> nth=1', '9999')
+    page.click('#docRange button:text-is("Показать")')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 520")
+    ok(rng()[:2] == ['1', '520'], '«с 0 по 9999» — all pages, 1–520')
+    # the question again: pages 500–520 only; then all — the missing pages are read from the file then
+    page.set_input_files('#fileInput', book_pdf)
+    page.wait_for_selector('.doc-ask')
+    page.fill('.doc-ask .doc-num >> nth=0', '500')
+    ok(page.is_checked('.doc-ask input[type=radio] >> nth=1'), 'typing a number chooses «Страницы с … по …»')
+    page.click('.doc-ask button:text-is("Открыть")')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 21")
+    ok(page.locator('.doc-page-head b').nth(0).inner_text() == 'Страница 500' and page.evaluate('DOC.all.length') == 21 and rng()[:2] == ['500', '520'],
+       'pages 500–520: only they are read from the file (21)')
+    page.click('#docRange button:text-is("Все страницы")')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 520", timeout=60000)
+    ok(page.evaluate('DOC.all.length') == 520 and 'Line 1 of page 7:' in page.locator('.doc-page .doc-src').nth(6).input_value(), '«Все страницы» reads pages 1–499 from the file')
+    # «Отмена»: the file is not opened
+    page.set_input_files('#fileInput', book_pdf)
+    page.wait_for_selector('.doc-ask')
+    page.click('.doc-ask button:text-is("Отмена")')
+    page.wait_for_function("document.querySelector('#docView').hidden")
+    ok(page.evaluate('DOC === null') and page.inner_text('#fileLabel') == 'Файл' and page.is_hidden('#docRange'), '«Отмена» — no document, back to the work window')
+    # no more than DOCS.maxPages at a time (1000; here 300): the others — with the fields
+    page.evaluate('DOCS.maxPages = 300')
+    page.set_input_files('#fileInput', book_pdf)
+    page.wait_for_selector('.doc-ask')
+    ok('Все страницы (за раз — первые 300)' in page.inner_text('.doc-ask'), 'more pages than open at a time: the question says so')
+    page.keyboard.press('Enter')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 300", timeout=60000)
+    ok('За раз открывается не больше 300 страниц: открыты страницы 1–300 из 520.' in page.inner_text('#docNote') and rng()[:2] == ['1', '300'],
+       'the first 300 open, the note says which: ' + page.inner_text('#docNote'))
+    page.fill('#docRange .doc-num >> nth=0', '301'); page.fill('#docRange .doc-num >> nth=1', '520')
+    page.click('#docRange button:text-is("Показать")')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 220", timeout=60000)
+    ok(page.locator('.doc-page-head b').nth(0).inner_text() == 'Страница 301' and not page.inner_text('#docNote'), 'pages 301–520 with the fields')
+    page.evaluate('DOCS.maxPages = 1000')
+    # a DjVu (here: more than 2 pages ask) — the third page alone, then all
+    page.evaluate('DOCS.askPagesOver = 2')
+    page.set_input_files('#fileInput', os.path.join(FIXT, 'book.djvu'))
+    page.wait_for_selector('.doc-ask')
+    page.fill('.doc-ask .doc-num >> nth=0', '3')
+    page.press('.doc-ask .doc-num >> nth=0', 'Enter')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 1")
+    ok(page.inner_text('.doc-page-head b') == 'Страница 3' and 'текст из DjVu' in page.inner_text('.doc-page .doc-meta') and rng()[:2] == ['3', '3'],
+       'a DjVu: page 3 alone (its text layer), the title keeps its number')
+    page.click('#docRange button:text-is("Все страницы")')
+    page.wait_for_function("document.querySelectorAll('.doc-page').length === 3")
+    ok(page.locator('.doc-page-head b').nth(0).inner_text() == 'Страница 1' and page.locator('.doc-page .doc-meta').nth(0).inner_text().startswith('картинка'), 'a DjVu: all 3 pages (1 and 2 are scans)')
+    page.evaluate('DOCS.askPagesOver = 50')
     page.set_input_files('#fileInput', odt)
     page.wait_for_function("document.querySelector('#docName').textContent === 'заметки.odt' && document.querySelectorAll('.doc-page .doc-src').length === 1", timeout=15000)
     ok(page.input_value('.doc-page .doc-src') == 'Заметки\n\nАбзац из LibreOffice.' and 'текст из ODT' in page.inner_text('.doc-page .doc-meta'), 'an ODT opens: ' + page.input_value('.doc-page .doc-src'))

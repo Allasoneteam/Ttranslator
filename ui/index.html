@@ -157,6 +157,19 @@ body.doc-open main.grid { grid-template-columns: 1fr; }
 body.doc-open .left { display: none; }
 .doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 40vw; }
 .doc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
+/* Страницы «с … по …» (1.6, решение автора от 09.12.2026): строка над кнопками окна документа и вопрос перед
+   открытием большой книги */
+.doc-range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 2px 0 6px; font-size: .9286rem; }
+.doc-range-text { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.doc-num { width: 5.6em; background: var(--panel); border: 1px solid var(--border2); border-radius: var(--radius); padding: 4px 6px; text-align: center; }
+.doc-range button { padding-top: 4px; padding-bottom: 4px; }
+.doc-ask { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 10px; background: var(--panel2); max-width: 640px; }
+.doc-ask .q { font-weight: 600; margin-bottom: 8px; }
+.doc-ask label { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
+.doc-ask label > .doc-range-text { flex: 1; min-width: 0; }
+.doc-ask input[type=radio] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.doc-ask .row { margin-top: 12px; }
+#docView.asking .doc-bar { display: none; }
 /* «Сохранить .docx» и ▾ рядом (1.5): формат файла выбирается в меню, последний выбранный запоминается */
 #docSaveBtn, .doc-save-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 #docSaveBtn.done, #docSaveMore.done { animation: doc-done 1.2s ease-in-out 3; }
@@ -646,6 +659,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
         <button id="docOpenBtn" class="ghost" type="button">Открыть другой файл</button>
         <button id="closeDocBtn" type="button">Назад</button>
       </div>
+      <div id="docRange" class="doc-range" hidden></div>
       <div class="doc-bar">
         <button id="docAllBtn" class="primary needs-model" type="button" title="Страница за страницей: модель распознаёт текст страницы-картинки (или части записи) и сразу переводит его, потом берётся за следующую. «Стоп» останавливает">Распознать и перевести всё</button>
         <button id="docReadBtn" class="primary needs-model" type="button" title="Модель прочитает текст страниц-картинок (сканов, фото) — по очереди, с первой нераспознанной">Распознать</button>
@@ -961,7 +975,10 @@ const QUICK_TEST = {
 };
 // Документ (1.3): картинка, PDF или текстовый файл — текст страниц и перевод рядом (кнопка «Файл»).
 const DOCS = {
-  maxPages: 500,          // страниц PDF и DjVu — не больше
+  maxPages: 1000,         // страниц документа в окне за раз — не больше (другие — «Страницы с … по …», 1.6; замер
+                          // 09.12.2026: книга PDF в 1000 страниц с текстом открывается за 3–4 с, окно замирает на ~1 с)
+  askPagesOver: 50,       // в PDF или DjVu больше страниц — до чтения страниц спросить, какие открыть: все (по
+                          // умолчанию) или «с … по …» (1.6, решение автора от 09.12.2026)
   maxTextChars: 300000,   // текстовый файл — не длиннее (около 150 страниц)
   textPage: 3000,         // текстовый файл делится на «страницы» примерно по столько знаков (по абзацам)
   pdfTextMin: 40,         // на странице PDF или DjVu столько букв и больше — берётся её текст; меньше — это скан (картинка)
@@ -1597,6 +1614,7 @@ const HELP = {
       '- В PDF с текстом (большинство статей и документов) текст страниц берётся как есть, без модели; распознаются только страницы-сканы. PDF открывает библиотека PDF.js прямо в окне, без интернета.',
       '- DjVu (сканы книг и статей): страницы со слоем текста (его оставляет программа, которая распознала скан) берутся как есть, без модели, остальные — картинками, их распознаёт модель. DjVu открывает библиотека djvu-rs прямо в окне, без интернета; книгу, разделённую на несколько файлов, не открыть — нужен один файл.',
       '- Слой текста плохой (скан когда-то распознан плохо)? Кнопка «Распознать моделью» у страницы PDF или DjVu отдаёт её модели — текст модели заменит текст из файла. Галочка «распознавать и страницы с текстом» вверху делает так со всеми такими страницами: их прочитают «Распознать» и «Распознать и перевести всё» (страницы, текст которых вы уже поправили, остаются как есть).',
+      '- Большая книга: в PDF или DjVu больше 50 страниц программа сначала спросит, какие открыть — все (Enter) или «с … по …». Строка «Страницы с … по …» над кнопками окна документа показывает только выбранные страницы — с ними работают «Распознать и перевести всё», «Распознать», «Перевести» и «Сохранить»; распознанное и переведённое на других страницах не пропадает («Все страницы» вернёт их). Номера страниц — как в файле. За раз открывается не больше 1000 страниц.',
       '- Документы .docx и .odt: текст по абзацам, таблицы — строка за строкой (ячейки через «|»), списки — с номерами, сноски — в конце текста, формулы — в LaTeX между знаками $ (перевод их не меняет). Страницы — как в файле, если он их помнит. Старый формат .doc не читается — сохраните файл в Word или LibreOffice как .docx. Картинки внутри документа (например, вставленные сканы) — отдельными страницами сразу после своей: их текст распознаёт модель; мелкие значки пропускаются, картинки WMF и EMF показать нельзя.',
       '- «Распознать и перевести всё» делает всё сразу, страница за страницей: модель распознаёт страницу-картинку и тут же переводит её, потом берётся за следующую; у страницы в работе — значок и часы, в строке вверху — номер страницы и общее время, «Стоп» останавливает. На телефоне экран в это время не гаснет. В конце программа напомнит сохранить перевод. У каждой страницы — те же кнопки для неё одной: «Распознать и перевести», «Распознать», «Перевести» и «Сохранить» (формат и что сохранить — общие с кнопками вверху). «Стоп» во время распознавания перезапускает модель — это несколько секунд: иначе она дочитывала бы картинку ещё до минуты, и все запросы ждали бы её.',
       '- Распознанный текст можно поправить перед переводом. «Перевести» переводит страницы по абзацам на язык результата вверху — со словарём и формулами, как в рабочем окне. Если поправить текст после перевода, перевод помечается устаревшим; «Перевести» обновит его. Под текстом страницы и под переводом — кнопки 🔊 (прочитать вслух) и «Копировать».',
@@ -1675,6 +1693,7 @@ const HELP = {
       '- In PDFs with text (most papers and documents) the text of the pages is taken as it is, without the model; only scanned pages are recognized. PDFs are opened by the PDF.js library right in the window, without the internet.',
       '- DjVu (scanned books and papers): pages with a text layer (left by the program that recognized the scan) are taken as they are, without the model; the others are pictures for the model to recognize. DjVu files are opened by the djvu-rs library right in the window, without the internet; a book split into several files cannot be opened: one file is needed.',
        '- Is the text layer bad (the scan was once recognized badly)? The “Recognize with the model” button of a PDF or DjVu page gives the page to the model, and the model’s text replaces the text from the file. The “recognize pages with text too” checkbox at the top does this with all such pages: “Recognize” and “Recognize and translate all” read them (pages whose text you have already corrected stay as they are).',
+      '- A big book: for a PDF or DjVu of more than 50 pages the program first asks which ones to open — all (Enter) or “… to …”. The row “Pages … to …” above the buttons of the document window shows only the chosen pages — “Recognize and translate all”, “Recognize”, “Translate” and “Save” work with them; what is recognized and translated on other pages is kept (“All pages” brings them back). The page numbers are those of the file. No more than 1000 pages open at a time.',
       '- .docx and .odt documents: the text by paragraphs, tables row by row (cells divided by “|”), lists with their numbers, footnotes at the end of the text, formulas in LaTeX between $ signs (the translation does not change them). The pages are those of the file if it remembers them. The old .doc format cannot be read: save the file in Word or LibreOffice as .docx. Pictures inside the document (inserted scans, for example) become pages of their own right after theirs: the model recognizes their text; small icons are skipped, WMF and EMF pictures cannot be shown.',
       '- “Recognize and translate all” does everything at once, page by page: the model recognizes a picture page and translates it right away, then moves on to the next one; the page at work shows a spinner and a clock, the line at the top shows the page number and the total time, “Stop” stops. On a phone the screen stays on meanwhile. At the end the program reminds you to save the translation. Each page has the same buttons for itself alone: “Recognize and translate”, “Recognize”, “Translate” and “Save” (the format and what to save are shared with the buttons at the top). “Stop” during recognition restarts the model, which takes a few seconds: otherwise it would go on reading the picture for up to a minute, and every request would wait for it.',
       '- You can correct the recognized text before translating. “Translate” translates the pages paragraph by paragraph into the result language at the top, with the glossary and formulas as in the main window. If you change the text after translating, the translation is marked out of date; “Translate” updates it. Under the text of a page and under its translation there are the 🔊 (read aloud) and “Copy” buttons.',
@@ -1753,6 +1772,7 @@ const HELP = {
       '- In PDFs mit Text (die meisten Artikel und Dokumente) wird der Text der Seiten so übernommen, wie er ist, ohne Modell; erkannt werden nur gescannte Seiten. PDFs öffnet die Bibliothek PDF.js direkt im Fenster, ohne Internet.',
       '- DjVu (gescannte Bücher und Artikel): Seiten mit Textebene (sie stammt vom Programm, das den Scan erkannt hat) werden so übernommen, ohne Modell; die übrigen sind Bilder, die das Modell erkennt. DjVu-Dateien öffnet die Bibliothek djvu-rs direkt im Fenster, ohne Internet; ein auf mehrere Dateien verteiltes Buch lässt sich nicht öffnen – nötig ist eine Datei.',
        '- Ist die Textebene schlecht (der Scan wurde einmal schlecht erkannt)? Die Schaltfläche „Mit dem Modell erkennen“ einer PDF- oder DjVu-Seite gibt die Seite dem Modell, sein Text ersetzt den Text aus der Datei. Das Häkchen „auch Seiten mit Text erkennen“ oben macht das mit allen solchen Seiten: „Erkennen“ und „Alles erkennen und übersetzen“ lesen sie (Seiten, deren Text Sie schon korrigiert haben, bleiben, wie sie sind).',
+      '- Ein großes Buch: Bei einem PDF oder DjVu mit mehr als 50 Seiten fragt das Programm zuerst, welche geöffnet werden sollen — alle (Enter) oder „… bis …“. Die Zeile „Seiten … bis …“ über den Schaltflächen des Dokumentfensters zeigt nur die gewählten Seiten — mit ihnen arbeiten „Alles erkennen und übersetzen“, „Erkennen“, „Übersetzen“ und „Speichern“; was auf anderen Seiten erkannt und übersetzt ist, bleibt erhalten („Alle Seiten“ holt sie zurück). Die Seitenzahlen sind die der Datei. Auf einmal werden höchstens 1000 Seiten geöffnet.',
       '- Dokumente .docx und .odt: der Text absatzweise, Tabellen Zeile für Zeile (Zellen durch „|“ getrennt), Listen mit ihren Nummern, Fußnoten am Ende des Textes, Formeln als LaTeX zwischen $-Zeichen (die Übersetzung ändert sie nicht). Die Seiten sind die der Datei, wenn sie sie kennt. Das alte Format .doc lässt sich nicht lesen – speichern Sie die Datei in Word oder LibreOffice als .docx. Bilder im Dokument (etwa eingefügte Scans) werden eigene Seiten direkt nach ihrer Seite: Ihren Text erkennt das Modell; kleine Symbole werden übersprungen, Bilder im Format WMF und EMF lassen sich nicht anzeigen.',
       '- „Alles erkennen und übersetzen“ erledigt alles auf einmal, Seite für Seite: Das Modell erkennt eine Bildseite und übersetzt sie sofort, dann kommt die nächste; die Seite in Arbeit zeigt ein Symbol und eine Uhr, die Zeile oben die Seitennummer und die Gesamtzeit, „Stopp“ hält an. Auf dem Telefon bleibt der Bildschirm dabei an. Am Ende erinnert das Programm daran, die Übersetzung zu speichern. Jede Seite hat dieselben Schaltflächen nur für sich: „Erkennen und übersetzen“, „Erkennen“, „Übersetzen“ und „Speichern“ (Format und was gespeichert wird, gelten wie bei den Schaltflächen oben). „Stopp“ während des Erkennens startet das Modell neu – das dauert ein paar Sekunden: Sonst würde es das Bild noch bis zu einer Minute weiterlesen, und jede Anfrage müsste warten.',
       '- Den erkannten Text können Sie vor der Übersetzung korrigieren. „Übersetzen“ übersetzt die Seiten absatzweise in die Zielsprache oben, mit Glossar und Formeln wie im Hauptfenster. Ändern Sie den Text nach der Übersetzung, wird die Übersetzung als veraltet markiert; „Übersetzen“ erneuert sie. Unter dem Text einer Seite und unter ihrer Übersetzung stehen die Schaltflächen 🔊 (vorlesen) und „Kopieren“.',
@@ -1831,6 +1851,7 @@ const HELP = {
       '- En los PDF con texto (la mayoría de artículos y documentos) el texto de las páginas se toma tal cual, sin el modelo; solo se reconocen las páginas escaneadas. Los PDF los abre la biblioteca PDF.js en la propia ventana, sin internet.',
       '- DjVu (libros y artículos escaneados): las páginas con capa de texto (la deja el programa que reconoció el escaneo) se toman tal cual, sin el modelo; las demás son imágenes que reconoce el modelo. Los DjVu los abre la biblioteca djvu-rs en la propia ventana, sin internet; un libro dividido en varios archivos no se puede abrir: se necesita un solo archivo.',
        '- ¿La capa de texto es mala (el escaneo se reconoció mal en su día)? El botón «Reconocer con el modelo» de una página de PDF o DjVu se la pasa al modelo, y el texto del modelo sustituye al del archivo. La casilla «reconocer también las páginas con texto» de arriba hace lo mismo con todas esas páginas: las leen «Reconocer» y «Reconocer y traducir todo» (las páginas cuyo texto usted ya corrigió quedan como están).',
+      '- Un libro grande: en un PDF o DjVu de más de 50 páginas, el programa pregunta primero cuáles abrir: todas (Enter) o «de la … a la …». La fila «Páginas de la … a la …» sobre los botones de la ventana del documento muestra solo las páginas elegidas; con ellas trabajan «Reconocer y traducir todo», «Reconocer», «Traducir» y «Guardar»; lo reconocido y traducido en las demás páginas se conserva («Todas las páginas» las devuelve). Los números de página son los del archivo. Se abren como máximo 1000 páginas a la vez.',
       '- Documentos .docx y .odt: el texto por párrafos, las tablas fila a fila (celdas separadas por «|»), las listas con sus números, las notas al pie al final del texto y las fórmulas en LaTeX entre signos $ (la traducción no las cambia). Las páginas son las del archivo, si las recuerda. El formato antiguo .doc no se puede leer: guarde el archivo en Word o LibreOffice como .docx. Las imágenes del documento (por ejemplo, escaneos insertados) se convierten en páginas propias justo después de la suya: el modelo reconoce su texto; los iconos pequeños se omiten y las imágenes WMF y EMF no se pueden mostrar.',
       '- «Reconocer y traducir todo» lo hace todo de una vez, página a página: el modelo reconoce una página-imagen y la traduce enseguida; luego pasa a la siguiente; la página en curso muestra un icono y un reloj, la línea de arriba, el número de página y el tiempo total, y «Detener» lo detiene. En el teléfono la pantalla no se apaga mientras tanto. Al final el programa le recordará guardar la traducción. Cada página tiene los mismos botones solo para ella: «Reconocer y traducir», «Reconocer», «Traducir» y «Guardar» (el formato y qué guardar son los mismos que en los botones de arriba). «Detener» durante el reconocimiento reinicia el modelo, lo que lleva unos segundos: de lo contrario seguiría leyendo la imagen hasta un minuto y todas las solicitudes lo esperarían.',
       '- Puede corregir el texto reconocido antes de traducirlo. «Traducir» traduce las páginas párrafo a párrafo al idioma de destino de arriba, con el glosario y las fórmulas como en la ventana principal. Si cambia el texto después de traducirlo, la traducción se marca como desactualizada; «Traducir» la actualiza. Debajo del texto de cada página y de su traducción están los botones 🔊 (leer en voz alta) y «Copiar».',
@@ -1909,6 +1930,7 @@ const HELP = {
       '- 对于含文字的 PDF（大多数论文和文档），页面文字直接提取，无需模型；只有扫描页需要识别。PDF 由 PDF.js 库直接在窗口中打开，无需联网。',
       '- DjVu（扫描的书籍和文章）：带文字层的页面（由识别扫描件的程序生成）直接提取，无需模型；其余页面作为图片由模型识别。DjVu 由 djvu-rs 库直接在窗口中打开，无需联网；拆分成多个文件的书无法打开，需要单个文件。',
        '- 文字层质量差（扫描件当初识别得不好）？PDF 或 DjVu 页面上的“用模型识别”按钮会把该页交给模型，模型识别的文字将替换文件中的文字。上方的“带文字的页面也识别”复选框会对所有此类页面这样做：“识别”和“全部识别并翻译”都会读取它们（您已修改过文字的页面保持不变）。',
+      '- 大部头的书：PDF 或 DjVu 超过 50 页时，程序会先询问要打开哪些页面——全部（Enter）或“第 … 至 … 页”。文档窗口按钮上方的“第 … 至 … 页”一行只显示所选页面——“全部识别并翻译”“识别”“翻译”和“保存”只处理它们；其他页面上已识别和翻译的内容会保留（“全部页面”可将其找回）。页码与文件中的相同。一次最多打开 1000 页。',
       '- .docx 和 .odt 文档：文字按段落提取，表格逐行显示（单元格以“|”分隔），列表保留编号，脚注位于文末，公式以 LaTeX 写在 $ 符号之间（翻译不会改动）。如果文件记录了分页，页面与文件一致。旧的 .doc 格式无法读取：请在 Word 或 LibreOffice 中将文件另存为 .docx。文档中的图片（例如插入的扫描件）作为单独页面紧跟在所在页之后：其中的文字由模型识别；小图标会被跳过，WMF 和 EMF 图片无法显示。',
       '- “全部识别并翻译”一次完成全部工作，逐页进行：模型识别一页图片后立即翻译，然后处理下一页；正在处理的页面显示图标和计时，上方一行显示页码和总用时，“停止”可中止。在手机上，处理期间屏幕不会熄灭。完成后程序会提醒保存译文。每一页都有只作用于本页的同样按钮：“识别并翻译”“识别”“翻译”和“保存”（格式和保存内容与上方按钮共用）。识别过程中按“停止”会重新启动模型，只需几秒：否则模型还会继续读取图片长达一分钟，所有请求都得等它。',
       '- 翻译前可以修改识别出的文字。“翻译”会把页面逐段翻译成上方选择的目标语言，术语表和公式的处理与主窗口相同。翻译后若修改了文字，译文会被标记为过时，再点“翻译”即可更新。页面文字和译文下方都有 🔊（朗读）和“复制”按钮。',
@@ -4311,15 +4333,17 @@ async function historyAddRun(run) {
   try { const j = await post('/api/history', e); run.historyId = j.id; historyChanged(); } catch (err) { /* без истории: перевод важнее */ }
 }
 
-// …и документ: после распознавания и перевода, со всеми страницами; переведённый дальше — та же запись.
+// …и документ: после распознавания и перевода, со всеми страницами; переведённый дальше — та же запись. Страницы —
+// все прочитанные, и не показанные сейчас (1.6, «Страницы с … по …»): так перевод других страниц не пропадает.
 async function historyAddDoc() {
   const doc = DOC;
-  if (!historyOn() || !doc || !doc.pages.some(p => p.tgt)) return;
-  const first = doc.pages.find(p => p.src.trim()) || doc.pages[0];
+  const all = doc ? docAllPages(doc) : [];
+  if (!historyOn() || !doc || !all.some(p => p.tgt)) return;
+  const first = all.find(p => p.src.trim()) || all[0];
   const e = {
     id: doc.historyId || '', kind: 'doc', name: doc.name, doc_kind: doc.kind, src_lang: docSrcLang(first),
-    tgt_lang: (doc.pages.find(p => p.tgtLang) || {}).tgtLang || '',
-    pages: doc.pages.map(p => ({ n: p.n, title: docSpeech() && doc.pages.length > 1 ? docPageTitle(p) : '', from: p.from || '', src: p.src, tgt: p.tgt || '',
+    tgt_lang: (all.find(p => p.tgtLang) || {}).tgtLang || '',
+    pages: all.map(p => ({ n: p.n, title: docSpeech() && all.length > 1 ? docPageTitle(p) : '', from: p.from || '', src: p.src, tgt: p.tgt || '',
       tgt_chunks: p.tgtFor === p.src && Array.isArray(p.tgtChunks) ? p.tgtChunks : undefined, tgt_lang: p.tgtLang || '' })),
   };
   try { const j = await post('/api/history', e); doc.historyId = j.id; historyChanged(); } catch (err) { /* без истории */ }
@@ -6508,6 +6532,7 @@ async function openDocFile(file) {
   $('#docName').title = doc.name;
   $('#docPages').innerHTML = '';
   docNote('');
+  renderDocRange();
   showPane('doc');
   renderDocButton();
   docStatus(t('Открываю файл…'));
@@ -6546,13 +6571,15 @@ async function docImagePage(doc, im) {
   return true;
 }
 
-// Освободить прежний документ: PDF.js и djvu-rs держат файл и картинки страниц.
+// Освободить прежний документ: PDF.js и djvu-rs держат файл и картинки страниц. Вопрос «какие страницы открыть»
+// прежнего файла (1.6) закрывается без ответа.
 function docRelease() {
   docPlayStop();
   if (docObserver) { docObserver.disconnect(); docObserver = null; }
+  if (DOC && DOC.askDone) DOC.askDone(null);
   if (DOC && DOC.pdf) { try { DOC.pdf.destroy(); } catch (e) { /* уже закрыт */ } }
   if (DOC && DOC.djvu) { try { DOC.djvu.free(); } catch (e) { /* уже освобождён */ } DOC.djvu = null; }
-  if (DOC) for (const p of DOC.pages) if (p.bitmap && p.bitmap.close) p.bitmap.close();
+  if (DOC) for (const p of docAllPages(DOC)) if (p.bitmap && p.bitmap.close) p.bitmap.close();
 }
 
 function docPage(n, kind) {
@@ -6605,18 +6632,223 @@ async function docOpenPdf(doc) {
     throw new Error(e && e.name === 'PasswordException' ? t('PDF защищён паролем') : errText(e));
   }
   doc.pdf = pdf;
-  const n = Math.min(pdf.numPages, DOCS.maxPages);
-  for (let i = 1; i <= n; i++) {
+  await docOpenPages(doc, pdf.numPages);
+}
+
+// Страница i файла PDF: с текстом — его текст (без модели), иначе — скан, его прочитает модель.
+async function docReadPdfPage(doc, i) {
+  const page = await doc.pdf.getPage(i);
+  const text = await pdfPageText(page);
+  page.cleanup();
+  const p = docPage(i, text.replace(/\s/g, '').length >= DOCS.pdfTextMin ? 'text' : 'scan');
+  if (p.kind === 'text') { p.src = text; p.from = 'pdf'; p.layer = true; }
+  return p;
+}
+
+/* --- страницы «с … по …» (1.6, решение автора от 09.12.2026) ---
+   По умолчанию открываются все страницы (не больше DOCS.maxPages за раз). У PDF и DjVu больше DOCS.askPagesOver
+   страниц до чтения страниц спрашивается, какие открыть: все (Enter) или «с … по …». В окне документа — строка
+   «Страницы с … по …» (у всех документов больше чем из одной страницы, кроме записей речи): страницы, которые уже
+   читались, остаются со своим текстом и переводом (doc.all), окно показывает только выбранные (doc.pages) — с ними
+   работают «Распознать и перевести всё», «Распознать», «Перевести» и «Сохранить». Номера страниц — как в файле. */
+
+// Все прочитанные страницы документа (doc.pages — показанные), по порядку номеров.
+const docAllPages = (doc) => doc.all || doc.pages;
+// Первая и последняя страница документа: у PDF и DjVu — файла (и ещё не прочитанные), у остальных — страниц окна.
+function docBounds(doc) {
+  const all = docAllPages(doc);
+  return { first: doc.first || (all.length ? all[0].n : 1), last: doc.last || (all.length ? all[all.length - 1].n : 1) };
+}
+// Показанные страницы: «с … по …» (без выбора — все).
+const docShown = (doc) => doc.range || docBounds(doc);
+// В документе больше одной страницы: заголовки страниц («Страница 7») — и когда показана одна из них.
+const docMany = () => !!DOC && (docAllPages(DOC).length > 1 || docBounds(DOC).last > docBounds(DOC).first);
+// Строка «Страницы с … по …» нужна документу больше чем из одной страницы (кроме записи речи).
+const docRangeable = (doc) => !!doc && doc.kind !== 'audio' && docBounds(doc).last > docBounds(doc).first;
+
+// Номера «с» и «по» → в границах документа, по порядку; не больше DOCS.maxPages страниц (cut — выбрано больше).
+function docClampRange(doc, from, to) {
+  const b = docBounds(doc);
+  const num = (x, d) => { const s = String(x == null ? '' : x).trim(), v = Math.round(Number(s)); return s && Number.isFinite(v) ? v : d; };
+  let a = Math.min(Math.max(num(from, b.first), b.first), b.last);
+  let z = Math.min(Math.max(num(to, b.last), b.first), b.last);
+  if (a > z) [a, z] = [z, a];
+  const cut = z - a + 1 > DOCS.maxPages;
+  if (cut) z = a + DOCS.maxPages - 1;
+  return { from: a, to: z, cut };
+}
+
+// Показать страницы from…to: в окне — только они (все прочитанные остаются в doc.all).
+function docSetRange(doc, from, to) {
+  if (!doc.all) doc.all = doc.pages;
+  for (const p of doc.pages) p.ui = null;
+  doc.range = { from, to };
+  doc.pages = doc.all.filter(p => p.n >= from && p.n <= to);
+}
+
+// Заметка над страницами: выбрано больше DOCS.maxPages страниц — какие открыты; есть сканы, а модель без файла для
+// картинок — что нужно для «Распознать».
+function docRangeNote(doc, r) {
+  const notes = [];
+  if (r.cut) notes.push(t('За раз открывается не больше {m} страниц: открыты страницы {a}–{b} из {n}. Другие — «Страницы с … по …» вверху.',
+    { m: DOCS.maxPages.toLocaleString(LOCALE), a: r.from, b: r.to, n: docBounds(doc).last }));
+  if (doc.pages.some(p => p.kind === 'scan') && !docVisionReady()) notes.push(docVisionHint());
+  return notes.join(' ');
+}
+
+// PDF или DjVu из total страниц: спросить, какие открыть (если их больше DOCS.askPagesOver), и прочитать их.
+async function docOpenPages(doc, total) {
+  doc.first = 1; doc.last = total; doc.all = [];
+  let from = 1, to = total;
+  if (total > DOCS.askPagesOver) {
+    docStatus('');
+    const r = await docAskRange(doc);
     if (DOC !== doc) return;
-    docStatus(t('Читаю PDF: страница {i} из {n}', { i, n }));
-    const page = await pdf.getPage(i);
-    const text = await pdfPageText(page);
-    page.cleanup();
-    const p = docPage(i, text.replace(/\s/g, '').length >= DOCS.pdfTextMin ? 'text' : 'scan');
-    if (p.kind === 'text') { p.src = text; p.from = 'pdf'; p.layer = true; }
-    doc.pages.push(p);
+    if (!r) { docCancelOpen(); return; }
+    ({ from, to } = r);
   }
-  if (pdf.numPages > n) docNote(t('Открыты первые {n} страниц из {m}.', { n, m: pdf.numPages }));
+  const r = docClampRange(doc, from, to);
+  if (!(await docReadRange(doc, r.from, r.to))) return;
+  docSetRange(doc, r.from, r.to);
+  if (r.cut) docNote(docRangeNote(doc, r));
+}
+
+// Прочитать страницы from…to, которых ещё нет (у PDF — текст страниц, у DjVu — слой текста). false — открыт другой файл.
+async function docReadRange(doc, from, to) {
+  const have = new Set(doc.all.map(p => p.n));
+  let k = 0;
+  doc.reading = true;
+  try {
+    for (let i = from; i <= to; i++) {
+      if (DOC !== doc) return false;
+      if (have.has(i)) continue;
+      if (doc.pdf) {
+        docStatus(t('Читаю PDF: страница {i} из {n}', { i, n: to }));
+        doc.all.push(await docReadPdfPage(doc, i));
+      } else {
+        // djvu-rs читает синхронно: окно перерисовывается через каждые 10 страниц
+        if (k++ % 10 === 0) { docStatus(t('Читаю DjVu: страница {i} из {n}', { i, n: to })); await new Promise(r => setTimeout(r, 0)); }
+        if (DOC !== doc) return false;
+        doc.all.push(docReadDjvuPage(doc, i));
+      }
+    }
+  } finally { doc.reading = false; }
+  if (DOC !== doc) return false;
+  doc.all.sort((a, b) => a.n - b.n);
+  return true;
+}
+
+// Вопрос перед открытием большой книги: все страницы (по умолчанию — Enter или «Открыть») или «с … по …».
+// Ответ — { from, to } или null («Отмена»; открыт другой файл).
+function docAskRange(doc) {
+  return new Promise((resolve) => {
+    const n = doc.last;
+    const box = el('div', 'doc-ask');
+    box.appendChild(el('div', 'q', t('В файле {n} {w}. Какие открыть?', { n: n.toLocaleString(LOCALE), w: plural(n, 'страница', 'страницы', 'страниц') })));
+    const radio = (checked) => { const r = el('input'); r.type = 'radio'; r.name = 'docAskPages'; r.checked = checked; return r; };
+    const allR = radio(true), partR = radio(false);
+    const allL = el('label');
+    allL.append(allR, el('span', '', n > DOCS.maxPages ? t('Все страницы (за раз — первые {m})', { m: DOCS.maxPages.toLocaleString(LOCALE) }) : t('Все страницы')));
+    const fields = docRangeFields(1, n, n);
+    const partL = el('label');
+    partL.append(partR, fields.node);
+    for (const f of [fields.from, fields.to]) {
+      f.addEventListener('focus', () => { partR.checked = true; });
+      f.addEventListener('input', () => { partR.checked = true; });
+    }
+    box.append(allL, partL);
+    const btns = el('div', 'row');
+    const yes = el('button', 'primary', t('Открыть')); yes.type = 'button';
+    const no = el('button', '', t('Отмена')); no.type = 'button';
+    btns.append(yes, no);
+    box.appendChild(btns);
+    const done = (r) => { doc.askDone = null; box.remove(); $('#docView').classList.remove('asking'); resolve(r); };
+    doc.askDone = done;
+    $('#docView').classList.add('asking');   // кнопки окна документа — когда страницы открыты
+    yes.onclick = () => done(allR.checked ? { from: 1, to: n } : { from: fields.from.value, to: fields.to.value });
+    no.onclick = () => done(null);
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); yes.click(); }
+      else if (e.key === 'Escape') { e.stopPropagation(); no.click(); }
+    });
+    $('#docPages').appendChild(box);
+    yes.focus();
+  });
+}
+
+// «Отмена» в вопросе о страницах: файл не открывается — окно возвращается к работе.
+function docCancelOpen() {
+  docRelease();
+  DOC = null;
+  $('#docPages').innerHTML = '';
+  docNote(''); docStatus('');
+  renderDocRange();
+  showPane('results');
+  renderDocButton();
+}
+
+// Поля «с … по …»: текст вокруг них — по переводу целиком (порядок слов в языках разный).
+function docRangeFields(from, to, last) {
+  const node = el('span', 'doc-range-text');
+  const field = (v, label) => {
+    const f = el('input', 'doc-num');
+    f.type = 'number'; f.min = 1; f.max = last; f.step = 1; f.value = v;
+    f.setAttribute('inputmode', 'numeric');
+    f.setAttribute('aria-label', label);
+    return f;
+  };
+  const a = field(from, t('С какой страницы')), b = field(to, t('По какую страницу'));
+  const tpl = t('Страницы с {a} по {b} из {n}', { n: last.toLocaleString(LOCALE) });
+  for (const part of tpl.split(/(\{a\}|\{b\})/)) {
+    if (part === '{a}') node.appendChild(a);
+    else if (part === '{b}') node.appendChild(b);
+    else if (part.trim()) node.appendChild(el('span', '', part.trim()));
+  }
+  return { node, from: a, to: b };
+}
+
+// Строка «Страницы с … по …» в окне документа.
+function renderDocRange() {
+  const row = $('#docRange');
+  row.innerHTML = '';
+  const doc = DOC;
+  row.hidden = !docRangeable(doc) || !docAllPages(doc).length;
+  if (row.hidden) return;
+  const b = docBounds(doc), r = docShown(doc);
+  const fields = docRangeFields(r.from, r.to, b.last);
+  const show = el('button', '', t('Показать')); show.type = 'button';
+  show.title = t('Показать только эти страницы — с ними работают «Распознать и перевести всё», «Распознать», «Перевести» и «Сохранить». Распознанное и переведённое на других страницах не пропадает');
+  show.onclick = () => docShowRange(fields.from.value, fields.to.value);
+  const all = el('button', 'ghost', t('Все страницы')); all.type = 'button';
+  all.hidden = r.from === b.first && r.to === b.last;
+  all.onclick = () => docShowRange(b.first, b.last);
+  for (const f of [fields.from, fields.to]) f.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); show.click(); } });
+  row.append(fields.node, show, all);
+  const run = !!docCtl || !!doc.reading;
+  for (const x of [fields.from, fields.to, show, all]) x.disabled = run;
+}
+
+// «Показать»: страницы from…to (у PDF и DjVu недостающие сначала читаются из файла).
+async function docShowRange(from, to) {
+  const doc = DOC;
+  if (!doc || docCtl || doc.reading) return;
+  const r = docClampRange(doc, from, to);
+  const cur = docShown(doc);
+  if (r.from === cur.from && r.to === cur.to && !r.cut) { renderDocRange(); return; }
+  stopSpeech(); closeDocZoom(); docPlayStop();
+  if (doc.pdf || doc.djvu) {
+    renderDocRange();   // поля — недоступны, пока страницы читаются
+    $('#docRange').querySelectorAll('input, button').forEach(x => { x.disabled = true; });
+    let ok = false;
+    try { ok = await docReadRange(doc, r.from, r.to); } catch (e) { docStatus(''); docNote(t('Не удалось открыть файл: {e}', { e: errText(e) })); renderDocRange(); return; }
+    if (!ok) return;
+    docStatus('');
+  }
+  docSetRange(doc, r.from, r.to);
+  docNote(docRangeNote(doc, r));
+  renderDocPages();
+  docRefresh();
+  $('#docView').scrollIntoView({ block: 'start' });
 }
 
 // DjVu (1.5, согласие автора от 02.12.2026): djvu-rs (ui/djvu, WebAssembly) читает файл целиком. Страница со слоем
@@ -6644,19 +6876,18 @@ async function docOpenDjvu(doc) {
   if (DOC !== doc) { dj.free(); return; }
   doc.djvu = dj;
   const total = dj.page_count();
-  const n = Math.min(total, DOCS.maxPages);
-  for (let i = 1; i <= n; i++) {
-    if (DOC !== doc) return;
-    if (i % 10 === 1) { docStatus(t('Читаю DjVu: страница {i} из {n}', { i, n })); await new Promise(r => setTimeout(r, 0)); }
-    if (DOC !== doc) return;
-    let text = '';
-    try { const page = dj.page(i - 1); try { text = djvuPageText(page); } finally { page.free(); } } catch (e) { /* без текста — картинкой */ }
-    const p = docPage(i, text.replace(/\s/g, '').length >= DOCS.pdfTextMin ? 'text' : 'scan');
-    if (p.kind === 'text') { p.src = text; p.from = 'djvu'; p.layer = true; }
-    doc.pages.push(p);
-  }
-  if (!n) throw new Error(t('файл DjVu повреждён или это не DjVu ({e})', { e: '0 pages' }));
-  if (total > n) docNote(t('Открыты первые {n} страниц из {m}.', { n, m: total }));
+  if (!total) throw new Error(t('файл DjVu повреждён или это не DjVu ({e})', { e: '0 pages' }));
+  await docOpenPages(doc, total);
+}
+
+// Страница i файла DjVu: со слоем текста (его оставляет программа, которая распознала скан) — этот текст, как у PDF,
+// иначе — картинка для модели.
+function docReadDjvuPage(doc, i) {
+  let text = '';
+  try { const page = doc.djvu.page(i - 1); try { text = djvuPageText(page); } finally { page.free(); } } catch (e) { /* без текста — картинкой */ }
+  const p = docPage(i, text.replace(/\s/g, '').length >= DOCS.pdfTextMin ? 'text' : 'scan');
+  if (p.kind === 'text') { p.src = text; p.from = 'djvu'; p.layer = true; }
+  return p;
 }
 
 // Текст страницы DjVu. Абзацы — по разделителям слоя текста (\x1f — конец абзаца, \x1d — области, \x0b — колонки), а
@@ -6873,6 +7104,7 @@ function renderDocPages() {
   const box = $('#docPages');
   box.innerHTML = '';
   if (docObserver) docObserver.disconnect();
+  renderDocRange();
   // Страница подстраивается, когда она видна или почти видна (1.5): поле текста — по высоте текста (все видимые — за
   // одну раскладку), у PDF и DjVu — маленькая картинка. Поэтому книга в 500 страниц открывается почти так же быстро,
   // как в 10. content-visibility у .doc-page не нужен (почти не ускоряет) и мешает: innerText невидимой страницы — пусто.
@@ -6888,7 +7120,7 @@ function renderDocPages() {
     }
     if (fit.length) fitDocSrcs(fit);
   }, { rootMargin: '400px' }) : null;
-  const many = DOC.pages.length > 1;
+  const many = docMany();
   const fit = [];   // без IntersectionObserver — поля текста всех страниц, подогнать сразу (fitDocSrcs)
   for (const p of DOC.pages) {
     // столбец с картинкой — у страниц PDF, DjVu и картинок, у страниц-картинок из документов (1.5); у текста — нет
@@ -7117,6 +7349,7 @@ function docRefresh() {
   $('#docTransBtn').hidden = run;
   $('#docStopBtn').hidden = !run;
   $('#docOpenBtn').disabled = run;
+  for (const x of $('#docRange').querySelectorAll('input, button')) x.disabled = run || (has && !!DOC.reading);
   const what = docSaveWhat();
   $('#docSaveBtn').disabled = $('#docSaveMore').disabled = !has || !DOC.pages.some(p => what === 'src' ? p.src.trim() : p.tgt);
   for (const p of (has ? DOC.pages : [])) if (p.ui) { p.ui.allB.disabled = p.ui.readB.disabled = p.ui.trB.disabled = run; p.ui.allB.hidden = docPageAllHidden(p); }
@@ -7266,7 +7499,7 @@ function docAll(list) {
       if (sig.aborted) throw docAbort();
       k++;
       // по порядку среди страниц в работе; у одной страницы — её номер в документе: «страница 7 из 30»
-      const i = list ? p.n : k, n = list ? DOC.pages.length : pages.length;
+      const i = list ? p.n : k, n = list ? docBounds(DOC).last : pages.length;
       if (docUnread(p)) {
         what = audio ? t('Распознаю: часть {i} из {n}', { i, n }) : t('Распознаю: страница {i} из {n}', { i, n });
         show();
@@ -7504,7 +7737,7 @@ async function docSave(fmt = 'txt', list) {
   if (fmt === 'docx' || fmt === 'odt') { await docSaveOffice(fmt, what, list); return; }
   const pages = docSavePages(what, list);
   if (!pages) return;
-  const many = DOC.pages.length > 1;
+  const many = docMany();
   const parts = [];
   for (const p of pages) {
     const b = [];
@@ -7517,11 +7750,14 @@ async function docSave(fmt = 'txt', list) {
 }
 
 // Имя файла: имя документа и язык перевода — «отчёт (английский).docx»; только текст страниц — «отчёт (оригинал).docx»;
-// одна страница многостраничного документа — «отчёт, страница 3 (английский).docx».
+// одна страница многостраничного документа — «отчёт, страница 3 (английский).docx»; показаны не все страницы (1.6) —
+// «книга, страницы 100–150 (английский).docx».
 function docSaveName(ext, what, list) {
   const lang = ((list || DOC.pages).find(p => p.tgtLang) || {}).tgtLang;
   let base = DOC.name.replace(/\.[^.]+$/, '') || t('Документ');
-  if (list && list.length === 1 && DOC.pages.length > 1) base += ', ' + (docSpeech() ? t('часть {n}', { n: list[0].n }) : t('страница {n}', { n: list[0].n }));
+  const b = docBounds(DOC), r = docShown(DOC);
+  if (list && list.length === 1 && docMany()) base += ', ' + (docSpeech() ? t('часть {n}', { n: list[0].n }) : t('страница {n}', { n: list[0].n }));
+  else if (!list && !docSpeech() && (r.from > b.first || r.to < b.last)) base += ', ' + (r.from === r.to ? t('страница {n}', { n: r.from }) : t('страницы {a}–{b}', { a: r.from, b: r.to }));
   const tag = what === 'src' ? t('оригинал') : lang && LANGS[lang] ? langLower(lang) : '';
   return base + (tag ? ' (' + tag + ')' : '') + '.' + ext;
 }
@@ -7554,7 +7790,7 @@ function docExportRows(p) {
 async function docSaveOffice(fmt, what, only) {
   const list = docSavePages(what, only);
   if (!list) return;
-  const many = DOC.pages.length > 1;
+  const many = docMany();
   const pages = list.map(p => ({ title: many ? docPageTitle(p) : '', src_lang: docSrcLang(p), tgt_lang: p.tgtLang || '',
     rows: what === 'table' ? docExportRows(p) : [{ src: what === 'tgt' ? '' : p.src.trim(), tgt: what === 'src' ? '' : p.tgt || '' }] }));
   // в заголовке таблицы и в подписях — языки, если они одни на весь документ
@@ -9616,7 +9852,17 @@ const I18N = {
   'Модель прочитает текст страниц-картинок (сканов, фото) — по очереди, с первой нераспознанной': ['The model reads the text of the picture pages (scans, photos) one by one, from the first one not recognized yet', 'Das Modell liest den Text der Bildseiten (Scans, Fotos) nacheinander, ab der ersten noch nicht erkannten', 'El modelo lee el texto de las páginas de imagen (escaneos, fotos) una por una, desde la primera sin reconocer', '模型逐页读取图片页面（扫描件、照片）上的文字，从第一页未识别的开始'],
   'Не удалось открыть файл: {e}': ['Could not open the file: {e}', 'Die Datei konnte nicht geöffnet werden: {e}', 'No se pudo abrir el archivo: {e}', '无法打开文件：{e}'],
   'Открываю файл…': ['Opening the file…', 'Öffne die Datei …', 'Abriendo el archivo…', '正在打开文件…'],
-  'Открыты первые {n} страниц из {m}.': ['The first {n} of {m} pages are open.', 'Die ersten {n} von {m} Seiten sind geöffnet.', 'Se han abierto las primeras {n} de {m} páginas.', '已打开 {m} 页中的前 {n} 页。'],
+  // страницы «с … по …» (1.6)
+  'За раз открывается не больше {m} страниц: открыты страницы {a}–{b} из {n}. Другие — «Страницы с … по …» вверху.': ['No more than {m} pages open at a time: pages {a}–{b} of {n} are open. Others: “Pages … to …” at the top.', 'Es werden höchstens {m} Seiten auf einmal geöffnet: Die Seiten {a}–{b} von {n} sind geöffnet. Andere: „Seiten … bis …“ oben.', 'Se abren como máximo {m} páginas a la vez: están abiertas las páginas {a}–{b} de {n}. Las demás: «Páginas de la … a la …» arriba.', '一次最多打开 {m} 页：已打开第 {a}–{b} 页（共 {n} 页）。其他页面请用上方的“第 … 至 … 页”。'],
+  'В файле {n} {w}. Какие открыть?': ['The file has {n} {w}. Which ones should be opened?', 'Die Datei hat {n} {w}. Welche sollen geöffnet werden?', 'El archivo tiene {n} {w}. ¿Cuáles desea abrir?', '文件共有 {n} {w}。要打开哪些？'],
+  'Все страницы': ['All pages', 'Alle Seiten', 'Todas las páginas', '全部页面'],
+  'Все страницы (за раз — первые {m})': ['All pages (the first {m} at a time)', 'Alle Seiten (auf einmal die ersten {m})', 'Todas las páginas (a la vez, las primeras {m})', '全部页面（一次打开前 {m} 页）'],
+  'Страницы с {a} по {b} из {n}': ['Pages {a} to {b} of {n}', 'Seiten {a} bis {b} von {n}', 'Páginas de la {a} a la {b} de {n}', '第 {a} 至 {b} 页，共 {n} 页'],
+  'С какой страницы': ['From page', 'Ab Seite', 'Desde la página', '起始页'],
+  'По какую страницу': ['To page', 'Bis Seite', 'Hasta la página', '结束页'],
+  'Показать': ['Show', 'Anzeigen', 'Mostrar', '显示'],
+  'Показать только эти страницы — с ними работают «Распознать и перевести всё», «Распознать», «Перевести» и «Сохранить». Распознанное и переведённое на других страницах не пропадает': ['Show only these pages: “Recognize and translate all”, “Recognize”, “Translate” and “Save” work with them. What is recognized and translated on other pages is kept', 'Nur diese Seiten anzeigen: Mit ihnen arbeiten „Alles erkennen und übersetzen“, „Erkennen“, „Übersetzen“ und „Speichern“. Was auf anderen Seiten erkannt und übersetzt ist, bleibt erhalten', 'Mostrar solo estas páginas: con ellas trabajan «Reconocer y traducir todo», «Reconocer», «Traducir» y «Guardar». Lo reconocido y traducido en las demás páginas se conserva', '只显示这些页面：“全部识别并翻译”“识别”“翻译”和“保存”只处理它们。其他页面上已识别和翻译的内容会保留'],
+  'страницы {a}–{b}': ['pages {a}–{b}', 'Seiten {a}–{b}', 'páginas {a}–{b}', '第 {a}–{b} 页'],
   'Открыть другой файл': ['Open another file', 'Andere Datei öffnen', 'Abrir otro archivo', '打开其他文件'],
   'Открыть файл: картинку (скан, фото страницы, снимок экрана), PDF, DjVu, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG) — перевод встанет рядом с оригиналом. Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V)': ['Open a file: a picture (a scan, a photo of a page, a screenshot), a PDF, a DjVu, a document (.docx, .odt), a text (.txt, .tex) or a speech recording (MP3, WAV, M4A, OGG). The translation stands next to the original. A file can also be dragged into the window, and a picture pasted (Ctrl+V)', 'Eine Datei öffnen: ein Bild (Scan, Foto einer Seite, Bildschirmfoto), ein PDF, ein DjVu, ein Dokument (.docx, .odt), einen Text (.txt, .tex) oder eine Sprachaufnahme (MP3, WAV, M4A, OGG). Die Übersetzung steht neben dem Original. Eine Datei kann man auch ins Fenster ziehen und ein Bild einfügen (Strg+V)', 'Abrir un archivo: una imagen (escaneo, foto de una página, captura de pantalla), un PDF, un DjVu, un documento (.docx, .odt), un texto (.txt, .tex) o una grabación de voz (MP3, WAV, M4A, OGG). La traducción aparece junto al original. También puede arrastrar un archivo a la ventana o pegar una imagen (Ctrl+V)', '打开文件：图片（扫描件、页面照片、屏幕截图）、PDF、DjVu、文档（.docx、.odt）、文本（.txt、.tex）或语音录音（MP3、WAV、M4A、OGG）。译文显示在原文旁边。文件也可以拖进窗口，图片也可以粘贴（Ctrl+V）'],
   'Отпустите файл: картинку, PDF, DjVu, текст или запись речи': ['Drop the file: a picture, a PDF, a DjVu, a text or a speech recording', 'Datei loslassen: ein Bild, ein PDF, ein DjVu, ein Text oder eine Sprachaufnahme', 'Suelte el archivo: una imagen, un PDF, un DjVu, un texto o una grabación de voz', '松开以打开文件：图片、PDF、DjVu、文本或语音录音'],
