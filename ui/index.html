@@ -323,6 +323,9 @@ label.check input { width: 15px; height: 15px; margin: 0; accent-color: var(--ac
 .ask-head #askInfo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #askBox.working { border-color: var(--work); box-shadow: 0 0 0 1px var(--work); }
 .msg-work { display: flex; align-items: center; color: var(--work-text); font-size: .8571rem; }
+/* вопрос голосом (1.6): над текстом реплики — время записи и сколько кусков уже распознано */
+.msg-rec { font-size: .8571rem; }
+.msg.rec .msg-body:empty { display: none; }
 .msg.thinking .msg-body::after { content: none; }
 .msg.user .msg-meta { color: inherit; opacity: .75; }
 
@@ -575,7 +578,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
     <div>
       <textarea id="src" dir="auto" placeholder="Введите или вставьте текст (до 1000 знаков)" aria-label="Исходный текст"></textarea>
       <div id="langHint" class="hint lang-hint" hidden><span class="txt"></span><button type="button"></button></div>
-      <div id="srcTools" class="row small src-tools"><button id="randomBtn" class="ghost needs-model" type="button" title="Попросить модель придумать случайную пословицу, поговорку или устойчивое выражение на языке текста"><span id="randomIcon"></span><span id="randomLabel">Случайно</span></button><button id="lessonBtn" class="ghost needs-model" type="button" title="Попросить модель придумать короткий учебный пример на языке текста: правило, упражнение, «найдите ошибку» или два слова, которые легко перепутать. Маленькие модели иногда ошибаются в правилах — проверяйте."><span id="lessonIcon"></span><span id="lessonLabel">Учебный пример</span></button><button id="lessonMore" class="ghost" type="button" title="Учебный пример: уровень, тема и упражнение в «Спросить модель» (вы отвечаете — модель проверяет)" aria-label="Учебный пример: уровень, тема и упражнение в «Спросить модель» (вы отвечаете — модель проверяет)"></button><button id="fileBtn" class="ghost" type="button" title="Открыть файл: картинку (скан, фото страницы, снимок экрана), PDF, DjVu, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG) — перевод встанет рядом с оригиналом. Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V)"><span id="fileIcon"></span><span id="fileLabel">Файл</span></button><input id="fileInput" type="file" accept="image/*,.pdf,application/pdf,.djvu,.djv,image/vnd.djvu,image/x-djvu,.docx,.odt,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/msword,.txt,.tex,.md,text/plain,audio/*,video/*,.wav,.mp3,.m4a,.aac,.ogg,.oga,.opus,.flac,.weba,.webm,.mp4,.m4v,.mov" hidden><span id="cleanNote" class="muted"></span><span class="spacer"></span><button id="micBtn" class="icon mic needs-model" type="button" title="Диктовка: нажмите и говорите (до 30 секунд), нажмите ещё раз — текст появится в поле" aria-label="Диктовка"></button><button id="srcSpeak" class="icon speak" type="button" title="Прочитать вслух" aria-label="Прочитать вслух"></button><span id="counter" class="muted">0 из 1000</span></div>
+      <div id="srcTools" class="row small src-tools"><button id="randomBtn" class="ghost needs-model" type="button" title="Попросить модель придумать случайную пословицу, поговорку или устойчивое выражение на языке текста"><span id="randomIcon"></span><span id="randomLabel">Случайно</span></button><button id="lessonBtn" class="ghost needs-model" type="button" title="Попросить модель придумать короткий учебный пример на языке текста: правило, упражнение, «найдите ошибку» или два слова, которые легко перепутать. Маленькие модели иногда ошибаются в правилах — проверяйте."><span id="lessonIcon"></span><span id="lessonLabel">Учебный пример</span></button><button id="lessonMore" class="ghost" type="button" title="Учебный пример: уровень, тема и упражнение в «Спросить модель» (вы отвечаете — модель проверяет)" aria-label="Учебный пример: уровень, тема и упражнение в «Спросить модель» (вы отвечаете — модель проверяет)"></button><button id="fileBtn" class="ghost" type="button" title="Открыть файл: картинку (скан, фото страницы, снимок экрана), PDF, DjVu, документ (.docx, .odt), текст (.txt, .tex) или запись речи (MP3, WAV, M4A, OGG) — перевод встанет рядом с оригиналом. Файл можно и перетащить в окно, а картинку — вставить (Ctrl+V)"><span id="fileIcon"></span><span id="fileLabel">Файл</span></button><input id="fileInput" type="file" accept="image/*,.pdf,application/pdf,.djvu,.djv,image/vnd.djvu,image/x-djvu,.docx,.odt,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/msword,.txt,.tex,.md,text/plain,audio/*,video/*,.wav,.mp3,.m4a,.aac,.ogg,.oga,.opus,.flac,.weba,.webm,.mp4,.m4v,.mov" hidden><span id="cleanNote" class="muted"></span><span class="spacer"></span><button id="micBtn" class="icon mic needs-model" type="button" title="Диктовка: нажмите и говорите (до 10 минут — текст появляется по ходу речи), нажмите ещё раз — готово" aria-label="Диктовка"></button><button id="srcSpeak" class="icon speak" type="button" title="Прочитать вслух" aria-label="Прочитать вслух"></button><span id="counter" class="muted">0 из 1000</span></div>
     </div>
     <div class="label" id="chipsLabel">Стили вариантов</div>
     <div id="chips" class="chips"></div>
@@ -604,7 +607,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
         </div>
         <div class="ask-input">
           <textarea id="askInput" dir="auto" rows="1" maxlength="4000" placeholder="Ваш вопрос…" aria-label="Вопрос модели"></textarea>
-          <button id="askMic" class="icon mic needs-model" type="button" title="Спросить голосом: нажмите и говорите (до 30 секунд), нажмите ещё раз — модель расшифрует вопрос и ответит голосом. Пока она отвечает — остановить ответ и говорить" aria-label="Спросить голосом"></button>
+          <button id="askMic" class="icon mic needs-model" type="button" title="Спросить голосом: нажмите и говорите (до 10 минут), нажмите ещё раз — модель расшифрует вопрос и ответит голосом. Пока она отвечает — остановить ответ и говорить" aria-label="Спросить голосом"></button>
           <button id="askSend" class="primary needs-model" title="Отправить (Enter); новая строка — Shift+Enter">Ввод</button>
           <button id="askReset" title="Стереть переписку: модель её забудет. Сама модель остаётся в памяти">Обновить</button>
         </div>
@@ -997,11 +1000,16 @@ const DOCS = {
 // Речь (1.4, решение автора от 24.11.2026 — сначала путь А): речь слушает сама Gemma 4 (E2B или E4B) с тем же файлом
 // mmproj, что и для картинок. Диктовка (🎤 у поля текста), аудиофайлы (кнопка «Файл») и «Тест речи» (кнопка «Тест»).
 const LISTEN = {
-  maxSeconds: 30,         // одна запись 🎤 и один кусок аудиофайла — не длиннее: больше модель за раз не слушает
+  maxSeconds: 30,         // один кусок записи 🎤 или аудиофайла — не длиннее: больше модель за раз не слушает
+  maxDictation: 600,      // диктовка 🎤 и вопрос голосом — до 10 минут (решение автора от 09.12.2026): запись режется на
+                          // куски по паузам, куски распознаются по одному, пока человек говорит дальше
   rate: 16000,            // звук для модели: 16 кГц, моно (25 токенов на секунду речи)
   minSeconds: 0.4,        // короче (после обрезки тишины) — «ничего не записано»
   trimLevel: 0.08,        // тишина в начале и в конце записи (тише этой доли самого громкого места) отрезается
   pieceMin: 18,           // аудиофайл режется на куски: место разреза — самая тихая точка между 18 и 30 секундами
+  livePieceMin: 10,       // запись 🎤 (1.6): кусок — не короче 10 секунд (короче, чем у файла: текст появляется раньше)…
+  pauseCut: 0.5,          // …и закрывается в первой паузе речи не короче этой (секунд); без паузы — в самом тихом месте
+                          // до maxSeconds
   maxFileBytes: 60 << 20, // аудиофайл — не больше (голосовые сообщения, записи разговоров и лекций до получаса)
   maxFileSeconds: 1800,   // открываются первые 30 минут записи
   maxTokens: 400,         // текст 30 секунд речи
@@ -1602,7 +1610,7 @@ const HELP = {
       'Если язык результата совпадает с языком текста, программа не переводит, а исправляет текст: первым идёт исправленный вариант с подсветкой правок, за ним — переформулировки. «Замечания» — список логических и смысловых неточностей.'],
     ['Спросить модель',
       'Внизу слева — переписка с моделью: вопросы о переводе, терминах, грамматике. Модель видит только эту переписку; «Обновить» начинает разговор заново.',
-      '- Разговор голосом (1.4): 🎤 в строке вопроса — нажмите и говорите (до 30 секунд), нажмите ещё раз — модель расшифрует вопрос (он останется в переписке, кнопка под ним копирует его текст) и ответит: голос читает ответ по предложениям, пока модель пишет дальше. Язык разговора выбирается в заголовке окна; длина ответа и температура — как в «Настройках». 🎤 во время ответа останавливает его и включает микрофон; «Стоп» и Esc — остановить; «Обновить» — стереть всё. Пока модель слушает и думает, окно — в фиолетовой рамке.'],
+      '- Разговор голосом (1.4): 🎤 в строке вопроса — нажмите и говорите (до 10 минут), нажмите ещё раз — модель расшифрует вопрос (он останется в переписке, кнопка под ним копирует его текст) и ответит: голос читает ответ по предложениям, пока модель пишет дальше. Язык разговора выбирается в заголовке окна; длина ответа и температура — как в «Настройках». 🎤 во время ответа останавливает его и включает микрофон; «Стоп» и Esc — остановить; «Обновить» — стереть всё. Пока модель слушает и думает, окно — в фиолетовой рамке.'],
     ['Словарь терминов',
       'Вкладка «Словарь» рядом с перепиской. Термины, найденные в тексте, передаются модели; кнопка рядом с «Перевести» показывает, сколько их. Словарей может быть несколько; меню «⋯» — новый словарь, копия, импорт таблицы (.tsv, .csv, .txt, в том числе из Excel) и экспорт.'],
     ['Сохранённые',
@@ -1620,7 +1628,7 @@ const HELP = {
       '- Распознанный текст можно поправить перед переводом. «Перевести» переводит страницы по абзацам на язык результата вверху — со словарём и формулами, как в рабочем окне. Если поправить текст после перевода, перевод помечается устаревшим; «Перевести» обновит его. Под текстом страницы и под переводом — кнопки 🔊 (прочитать вслух) и «Копировать».',
       '- «Сохранить» сохраняет в .docx (Word), .odt (LibreOffice) или .txt — формат выбирается стрелкой ▾ рядом с кнопкой, а что сохранить — в списке рядом (оба выбора запоминаются): только перевод; оригинал и перевод — таблицей в две колонки (слева текст страницы, справа перевод, абзац к абзацу; в .txt — как по страницам) или по страницам (текст страницы, за ним её перевод); или только текст страниц — распознанный моделью или из файла, без перевода. Модель может ошибиться при распознавании — сверяйте важное с картинкой (щелчок по ней показывает её крупно).'],
     ['Диктовка и записи речи',
-      '🎤 у поля текста — диктовка: нажмите и говорите (до 30 секунд), нажмите ещё раз — текст появится в поле, на месте курсора (если текст в поле уже переведён — вместо него). Esc — отменить запись.',
+      '🎤 у поля текста — диктовка: нажмите и говорите (до 10 минут), нажмите ещё раз — готово. Текст появляется в поле по ходу речи, на месте курсора (если текст в поле уже переведён — вместо него): запись делится по паузам на куски, и модель распознаёт их, пока вы говорите дальше (если она медленнее речи, после второго нажатия придётся немного подождать — строка под полем покажет, сколько кусков осталось). Esc — остановить (уже распознанный текст остаётся).',
       '- Если язык текста и язык перевода разные, перевод начинается сразу; если одинаковые — текст просто встаёт в поле, а что делать дальше, решаете Вы.',
       '- Язык речи — тот, что выбран слева; при «Авто» модель пишет на языке речи.',
       '- Речь слушает сама модель Gemma 4 (E2B или E4B) — с тем же файлом, что и для картинок (около 0,6 ГБ; программа предложит скачать его при первом 🎤). Под полем видно, сколько длилась речь и сколько модель её слушала.',
@@ -1681,7 +1689,7 @@ const HELP = {
       'If the language of the result is the language of the text, the program does not translate but corrects the text: first comes the corrected version with the changes highlighted, then rephrasings. “Remarks” is a list of logical and semantic inaccuracies.'],
     ['Ask the model',
       'At the bottom left is a chat with the model: questions about the translation, terms, grammar. The model sees only this chat; “Reset” starts the conversation anew.',
-      '- Voice conversation (1.4): 🎤 in the question row — click and speak (up to 30 seconds), click again — the model transcribes the question (it stays in the chat; the button under it copies its text) and answers: the voice reads the answer sentence by sentence while the model is still writing. The language of the conversation is chosen in the window header; the answer length and temperature are as in “Settings”. 🎤 during an answer stops it and turns on the microphone; “Stop” and Esc stop; “Reset” erases everything. While the model listens and thinks, the window has a purple frame.'],
+      '- Voice conversation (1.4): 🎤 in the question row — click and speak (up to 10 minutes), click again — the model transcribes the question (it stays in the chat; the button under it copies its text) and answers: the voice reads the answer sentence by sentence while the model is still writing. The language of the conversation is chosen in the window header; the answer length and temperature are as in “Settings”. 🎤 during an answer stops it and turns on the microphone; “Stop” and Esc stop; “Reset” erases everything. While the model listens and thinks, the window has a purple frame.'],
     ['Glossary',
       'The “Glossary” tab next to the chat. Terms found in the text are passed to the model; the button next to “Translate” shows how many. You can have several glossaries; the “⋯” menu offers a new glossary, a copy, import of a table (.tsv, .csv, .txt, also from Excel) and export.'],
     ['Saved',
@@ -1699,7 +1707,7 @@ const HELP = {
       '- You can correct the recognized text before translating. “Translate” translates the pages paragraph by paragraph into the result language at the top, with the glossary and formulas as in the main window. If you change the text after translating, the translation is marked out of date; “Translate” updates it. Under the text of a page and under its translation there are the 🔊 (read aloud) and “Copy” buttons.',
       '- “Save” saves as .docx (Word), .odt (LibreOffice) or .txt — choose the format with the arrow ▾ next to the button and what to save in the list next to it (both are remembered): the translation only; the original and the translation, as a table in two columns (the text of the page on the left, the translation on the right, paragraph by paragraph; in .txt the same as page by page) or page by page (the text of a page, then its translation); or only the text of the pages, recognized by the model or taken from the file, without the translation. The model can make recognition mistakes: check important things against the picture (a click on it shows it larger).'],
     ['Dictation and speech recordings',
-      '🎤 next to the text field — dictation: click and speak (up to 30 seconds), click again — the text appears in the field at the cursor (if the text in the field has already been translated, it replaces it). Esc cancels the recording.',
+      '🎤 next to the text field — dictation: click and speak (up to 10 minutes), click again — done. The text appears in the field as you speak, at the cursor (if the text in the field has already been translated, it replaces it): the recording is divided at the pauses into pieces, and the model recognizes them while you go on speaking (if it is slower than speech, wait a little after the second click — the line under the field shows how many pieces are left). Esc stops it (the text recognized so far stays).',
       '- If the language of the text and the language of the translation differ, the translation starts at once; if they are the same, the text just goes into the field and you decide what to do next.',
       '- The language of the speech is the one chosen on the left; with “Auto” the model writes in the language it hears.',
       '- The Gemma 4 model itself (E2B or E4B) listens to the speech, with the same file as for pictures (about 0.6 GB; the program offers to download it at the first 🎤). Under the field you see how long the speech was and how long the model listened.',
@@ -1760,7 +1768,7 @@ const HELP = {
       'Wenn die Zielsprache gleich der Sprache des Textes ist, übersetzt das Programm nicht, sondern korrigiert den Text: Zuerst kommt die korrigierte Fassung mit hervorgehobenen Änderungen, dann Umformulierungen. „Anmerkungen“ ist eine Liste logischer und inhaltlicher Ungenauigkeiten.'],
     ['Modell fragen',
       'Unten links ist ein Chat mit dem Modell: Fragen zur Übersetzung, zu Begriffen, zur Grammatik. Das Modell sieht nur diesen Chat; „Neu beginnen“ startet das Gespräch von vorn.',
-      '- Gespräch per Stimme (1.4): 🎤 in der Fragezeile – klicken und sprechen (bis zu 30 Sekunden), noch einmal klicken – das Modell schreibt die Frage auf (sie bleibt im Chat; die Schaltfläche darunter kopiert ihren Text) und antwortet: Die Stimme liest die Antwort Satz für Satz, während das Modell weiterschreibt. Die Sprache des Gesprächs wird in der Kopfzeile des Fensters gewählt; Länge der Antwort und Temperatur – wie in den „Einstellungen“. 🎤 während einer Antwort hält sie an und schaltet das Mikrofon ein; „Stopp“ und Esc halten an; „Neu beginnen“ löscht alles. Solange das Modell zuhört und nachdenkt, hat das Fenster einen violetten Rahmen.'],
+      '- Gespräch per Stimme (1.4): 🎤 in der Fragezeile – klicken und sprechen (bis zu 10 Minuten), noch einmal klicken – das Modell schreibt die Frage auf (sie bleibt im Chat; die Schaltfläche darunter kopiert ihren Text) und antwortet: Die Stimme liest die Antwort Satz für Satz, während das Modell weiterschreibt. Die Sprache des Gesprächs wird in der Kopfzeile des Fensters gewählt; Länge der Antwort und Temperatur – wie in den „Einstellungen“. 🎤 während einer Antwort hält sie an und schaltet das Mikrofon ein; „Stopp“ und Esc halten an; „Neu beginnen“ löscht alles. Solange das Modell zuhört und nachdenkt, hat das Fenster einen violetten Rahmen.'],
     ['Glossar',
       'Der Reiter „Glossar“ neben dem Chat. Im Text gefundene Begriffe werden an das Modell übergeben; die Schaltfläche neben „Übersetzen“ zeigt, wie viele. Es kann mehrere Glossare geben; das Menü „⋯“ bietet ein neues Glossar, eine Kopie, den Import einer Tabelle (.tsv, .csv, .txt, auch aus Excel) und den Export.'],
     ['Gespeichert',
@@ -1778,7 +1786,7 @@ const HELP = {
       '- Den erkannten Text können Sie vor der Übersetzung korrigieren. „Übersetzen“ übersetzt die Seiten absatzweise in die Zielsprache oben, mit Glossar und Formeln wie im Hauptfenster. Ändern Sie den Text nach der Übersetzung, wird die Übersetzung als veraltet markiert; „Übersetzen“ erneuert sie. Unter dem Text einer Seite und unter ihrer Übersetzung stehen die Schaltflächen 🔊 (vorlesen) und „Kopieren“.',
       '- „Speichern“ speichert als .docx (Word), .odt (LibreOffice) oder .txt – das Format wählen Sie mit dem Pfeil ▾ neben der Schaltfläche, was gespeichert wird, in der Liste daneben (beides merkt sich das Programm): nur die Übersetzung; Original und Übersetzung als Tabelle in zwei Spalten (links der Text der Seite, rechts die Übersetzung, Absatz für Absatz; in .txt wie seitenweise) oder seitenweise (der Text einer Seite, danach ihre Übersetzung); oder nur der Text der Seiten – vom Modell erkannt oder aus der Datei, ohne Übersetzung. Das Modell kann sich beim Erkennen irren – prüfen Sie Wichtiges am Bild (ein Klick darauf zeigt es groß).'],
     ['Diktieren und Sprachaufnahmen',
-      '🎤 neben dem Textfeld – Diktieren: klicken und sprechen (bis zu 30 Sekunden), noch einmal klicken – der Text erscheint im Feld an der Cursorstelle (wurde der Text im Feld schon übersetzt, ersetzt er ihn). Esc bricht die Aufnahme ab.',
+      '🎤 neben dem Textfeld – Diktieren: klicken und sprechen (bis zu 10 Minuten), noch einmal klicken – fertig. Der Text erscheint schon beim Sprechen im Feld an der Cursorstelle (wurde der Text im Feld schon übersetzt, ersetzt er ihn): Die Aufnahme wird an den Pausen in Teile geteilt, und das Modell erkennt sie, während Sie weitersprechen (ist es langsamer als die Sprache, warten Sie nach dem zweiten Klick etwas – die Zeile unter dem Feld zeigt, wie viele Teile noch fehlen). Esc hält an (der schon erkannte Text bleibt).',
       '- Sind die Sprache des Textes und die der Übersetzung verschieden, beginnt die Übersetzung sofort; sind sie gleich, kommt der Text nur ins Feld, und Sie entscheiden, was weiter geschieht.',
       '- Die Sprache der Rede ist die links gewählte; bei „Auto“ schreibt das Modell in der Sprache, die es hört.',
       '- Die Sprache hört das Modell Gemma 4 selbst (E2B oder E4B) – mit derselben Datei wie für Bilder (etwa 0,6 GB; das Programm bietet sie beim ersten 🎤 zum Herunterladen an). Unter dem Feld steht, wie lange die Rede dauerte und wie lange das Modell zugehört hat.',
@@ -1839,7 +1847,7 @@ const HELP = {
       'Si el idioma del resultado coincide con el del texto, el programa no traduce, sino que corrige el texto: primero aparece la versión corregida con los cambios resaltados y después las reformulaciones. «Observaciones» es una lista de imprecisiones lógicas y de sentido.'],
     ['Preguntar al modelo',
       'Abajo a la izquierda hay una conversación con el modelo: preguntas sobre la traducción, los términos o la gramática. El modelo solo ve esta conversación; «Reiniciar» la empieza de nuevo.',
-      '- Conversación de viva voz (1.4): 🎤 en la fila de la pregunta: pulse y hable (hasta 30 segundos), pulse otra vez: el modelo transcribe la pregunta (queda en la conversación; el botón de debajo copia su texto) y responde; la voz lee la respuesta frase a frase mientras el modelo sigue escribiendo. El idioma de la conversación se elige en la cabecera de la ventana; la longitud de la respuesta y la temperatura son las de «Ajustes». 🎤 durante una respuesta la detiene y enciende el micrófono; «Detener» y Esc detienen; «Reiniciar» lo borra todo. Mientras el modelo escucha y piensa, la ventana tiene un marco morado.'],
+      '- Conversación de viva voz (1.4): 🎤 en la fila de la pregunta: pulse y hable (hasta 10 minutos), pulse otra vez: el modelo transcribe la pregunta (queda en la conversación; el botón de debajo copia su texto) y responde; la voz lee la respuesta frase a frase mientras el modelo sigue escribiendo. El idioma de la conversación se elige en la cabecera de la ventana; la longitud de la respuesta y la temperatura son las de «Ajustes». 🎤 durante una respuesta la detiene y enciende el micrófono; «Detener» y Esc detienen; «Reiniciar» lo borra todo. Mientras el modelo escucha y piensa, la ventana tiene un marco morado.'],
     ['Glosario',
       'La pestaña «Glosario», junto a la conversación. Los términos que aparecen en el texto se envían al modelo; el botón junto a «Traducir» muestra cuántos. Puede tener varios glosarios; el menú «⋯» ofrece un glosario nuevo, una copia, importar una tabla (.tsv, .csv, .txt, también de Excel) y exportar.'],
     ['Guardados',
@@ -1857,7 +1865,7 @@ const HELP = {
       '- Puede corregir el texto reconocido antes de traducirlo. «Traducir» traduce las páginas párrafo a párrafo al idioma de destino de arriba, con el glosario y las fórmulas como en la ventana principal. Si cambia el texto después de traducirlo, la traducción se marca como desactualizada; «Traducir» la actualiza. Debajo del texto de cada página y de su traducción están los botones 🔊 (leer en voz alta) y «Copiar».',
       '- «Guardar» guarda en .docx (Word), .odt (LibreOffice) o .txt; el formato se elige con la flecha ▾ junto al botón y qué guardar, en la lista de al lado (ambas cosas se recuerdan): solo la traducción; el original y la traducción, en una tabla de dos columnas (a la izquierda el texto de la página, a la derecha la traducción, párrafo a párrafo; en .txt, como por páginas) o página a página (el texto de una página y después su traducción); o solo el texto de las páginas, reconocido por el modelo o tomado del archivo, sin traducción. El modelo puede equivocarse al reconocer: compruebe lo importante con la imagen (al pulsarla se ve en grande).'],
     ['Dictado y grabaciones de voz',
-      '🎤 junto al campo de texto: dictado. Pulse y hable (hasta 30 segundos), pulse otra vez y el texto aparecerá en el campo, en la posición del cursor (si el texto del campo ya está traducido, lo sustituye). Esc cancela la grabación.',
+      '🎤 junto al campo de texto: dictado. Pulse y hable (hasta 10 minutos) y pulse otra vez para terminar. El texto aparece en el campo mientras habla, en la posición del cursor (si el texto del campo ya está traducido, lo sustituye): la grabación se divide en las pausas en partes, y el modelo las reconoce mientras usted sigue hablando (si es más lento que el habla, espere un poco tras la segunda pulsación; la línea bajo el campo muestra cuántas partes quedan). Esc la detiene (el texto ya reconocido se conserva).',
       '- Si el idioma del texto y el de la traducción son distintos, la traducción empieza enseguida; si son el mismo, el texto solo se coloca en el campo y usted decide qué hacer después.',
       '- El idioma del habla es el elegido a la izquierda; con «Auto» el modelo escribe en el idioma que oye.',
       '- La voz la escucha el propio modelo Gemma 4 (E2B o E4B), con el mismo archivo que para las imágenes (unos 0,6 GB; el programa ofrece descargarlo con el primer 🎤). Debajo del campo se ve cuánto duró el habla y cuánto tardó el modelo en escucharla.',
@@ -1918,7 +1926,7 @@ const HELP = {
       '如果结果语言与文本语言相同，程序不翻译，而是校改文本：首先是突出显示修改的修正版，然后是改写。“意见”列出逻辑和语义上的不准确之处。'],
     ['询问模型',
       '左下方是与模型的对话：可以询问译文、术语、语法等问题。模型只能看到这段对话；“重置”会重新开始对话。',
-      '- 语音对话（1.4）：提问栏中的 🎤——点击后说话（最长 30 秒），再点一次——模型转写问题（问题留在对话中，下方按钮可复制文字）并回答：模型一边写，语音一边逐句朗读回答。对话语言在窗口标题栏中选择；回答长度和温度与“设置”中相同。回答时点击 🎤 会停止回答并打开麦克风；“停止”和 Esc 用于停止；“重置”清除全部内容。模型听和思考时，窗口显示紫色边框。'],
+      '- 语音对话（1.4）：提问栏中的 🎤——点击后说话（最长 10 分钟），再点一次——模型转写问题（问题留在对话中，下方按钮可复制文字）并回答：模型一边写，语音一边逐句朗读回答。对话语言在窗口标题栏中选择；回答长度和温度与“设置”中相同。回答时点击 🎤 会停止回答并打开麦克风；“停止”和 Esc 用于停止；“重置”清除全部内容。模型听和思考时，窗口显示紫色边框。'],
     ['术语表',
       '对话旁边的“术语表”标签页。文本中出现的词条会发送给模型；“翻译”旁的按钮显示词条数量。可以有多个术语表；“⋯”菜单可新建术语表、创建副本、导入表格（.tsv、.csv、.txt，也可来自 Excel）和导出。'],
     ['已保存',
@@ -1936,7 +1944,7 @@ const HELP = {
       '- 翻译前可以修改识别出的文字。“翻译”会把页面逐段翻译成上方选择的目标语言，术语表和公式的处理与主窗口相同。翻译后若修改了文字，译文会被标记为过时，再点“翻译”即可更新。页面文字和译文下方都有 🔊（朗读）和“复制”按钮。',
       '- “保存”可保存为 .docx（Word）、.odt（LibreOffice）或 .txt——用按钮旁的箭头 ▾ 选择格式，在旁边的列表中选择保存内容（两者都会被记住）：仅译文；原文和译文——两栏表格（左栏为页面原文，右栏为译文，逐段对照；.txt 中与逐页相同）或逐页（先页面原文，后其译文）；或仅页面文字——模型识别的或取自文件的，不含译文。模型识别可能出错——重要内容请对照图片核对（点击图片可放大查看）。'],
     ['听写与语音录音',
-      '文本框旁边的 🎤 用于听写：点击后说话（最长 30 秒），再点一次，文字就会出现在文本框中光标所在的位置（如果框中的文字已经翻译过，则替换它）。Esc 取消录音。',
+      '文本框旁边的 🎤 用于听写：点击后说话（最长 10 分钟），再点一次——完成。文字随说随出，出现在文本框中光标所在的位置（如果框中的文字已经翻译过，则替换它）：录音按停顿分成若干段，您继续说话时模型就在识别（如果模型比说话慢，第二次点击后要稍等片刻——文本框下方一行会显示还剩几段）。Esc 停止（已识别的文字保留）。',
       '- 如果文本语言和译文语言不同，会立即开始翻译；如果相同，文字只放进文本框，接下来做什么由您决定。',
       '- 语音的语言是左侧所选的语言；选择“自动”时，模型按听到的语言书写。',
       '- 语音由 Gemma 4 模型本身（E2B 或 E4B）聆听，使用与图片相同的文件（约 0.6 GB；第一次点击 🎤 时程序会提示下载）。文本框下方显示语音时长和模型聆听用时。',
@@ -4713,13 +4721,9 @@ async function askMicToggle() {
   if (!f || !f.present) { await askMicPrepare(); return; }
   if (!v.loaded) post('/api/vision', { action: 'on' }).catch(() => { /* ensureVision после записи скажет, что не так */ });
   const um = addAskMsg('user', ''); um.classList.add('rec');
-  const body = um.querySelector('.msg-body');
-  const gone = () => { um.remove(); askEmptyCheck(); };
-  await micRecord({ kind: 'ask', btn: $('#askMic'),
-    status: (s) => { if (s) body.textContent = '🎤 ' + s; },
-    fail: (s) => { gone(); askVoiceNote(s); },
-    cancel: gone,
-    done: (raw, rate) => askVoiceTurn(um, raw, rate) });
+  const A = askDictation(um);
+  await micRecord({ kind: 'ask', btn: $('#askMic'), max: LISTEN.maxDictation, onPiece: A.add, status: A.status,
+    fail: (s) => { A.cancel(); askVoiceNote(s); }, cancel: () => A.cancel(), done: (pcm) => A.finish(pcm) });
 }
 
 // Первая 🎤 без файла для речи: спросить, скачать, загрузить модель с ним — и предложить говорить.
@@ -4738,54 +4742,75 @@ async function askMicPrepare() {
   }
 }
 
-// Запись кончилась (второе нажатие 🎤 или 30 секунд): расшифровать — вопрос в переписке — ответ голосом.
-async function askVoiceTurn(um, raw, rate) {
-  const tEnd = performance.now();   // конец речи: от него считается ожидание первого звука ответа
+// Вопрос голосом (1.4; 1.6 — до 10 минут): куски записи распознаются по одному, пока человек говорит (speechQueue), их
+// текст встаёт в реплику; второе нажатие 🎤 (или 10 минут) — последний кусок, и весь текст — один вопрос; ответ —
+// голосом. Esc, «Назад» во время записи, «Обновить» — вопрос отменяется (реплика уходит); «Стоп» и Esc после записи —
+// тоже.
+function askDictation(um) {
   const body = um.querySelector('.msg-body');
-  um.classList.remove('rec');
-  const pcm = trimSilence(resampleTo(raw, rate, LISTEN.rate), LISTEN.rate);
-  const speechMs = 1000 * pcm.length / LISTEN.rate;
-  if (speechMs < 1000 * LISTEN.minSeconds) { um.remove(); askEmptyCheck(); toast(t('Ничего не записано — проверьте микрофон')); return; }
-  const lang = askVoiceLang(), epoch = askEpoch;
-  body.textContent = '';
-  um.classList.add('pending');
-  askCtl = new AbortController();
-  const sig = askCtl.signal;
-  setAskBusy(true); askWorking(true);
-  const work = askVoiceWork = msgWorking(um, t('Модель слушает запись…'));
-  let res = null;
-  try {
-    if (!(await ensureVision(sig, ASK_VISION_UI))) { um.remove(); askEmptyCheck(); return; }
-    work.phase(t('Модель слушает запись…'));
-    let writing = false;
-    res = await listenRequest(pcm, lang, sig, (x) => {
-      if (!writing) { writing = true; work.phase(t('Модель пишет текст…')); }
-      askUpdate(() => { body.textContent = x; });
-    });
-  } catch (e) {
-    if (epoch === askEpoch) {
+  const rec = el('div', 'msg-rec');
+  um.prepend(rec);
+  const lang = askVoiceLang(), epoch = askEpoch, ctl = new AbortController();
+  const A = { texts: [], ended: false, over: false, tEnd: 0, work: null };
+  const sep = lang === 'zh' || lang === 'ja' ? '' : ' ';
+  const text = () => A.texts.filter(Boolean).join(sep);
+  let Q = null, recText = '';
+  const show = () => {
+    if (A.over || !Q) return;
+    const n = Q.count(), k = Q.done();
+    if (!A.ended) { rec.textContent = '🎤 ' + [recText, n ? t('распознано кусков: {i} из {n}', { i: k, n }) : ''].filter(Boolean).join(' · '); return; }
+    if (A.work) A.work.phase(n > 1 ? t('Распознаю конец записи: кусок {i} из {n}', { i: Math.min(k + 1, n), n }) : t('Модель слушает запись…'));
+  };
+  const free = () => {
+    if (A.work) { A.work.done(); A.work = null; }
+    if (askVoiceWork) askVoiceWork = null;
+    if (askCtl === ctl) { askCtl = null; askWorking(false); setAskBusy(!!askReader); }
+  };
+  Q = speechQueue({ lang, sig: ctl.signal, ui: ASK_VISION_UI,
+    onText: (x) => { A.texts.push(x); askUpdate(() => { body.textContent = text(); }); askScroll(); },
+    onChange: show,
+    onError: async (e) => { A.cancel(); if (epoch === askEpoch) { askVoiceNote(errText(await visionFailed(e))); refreshState(); } } });
+  A.cancel = () => {
+    if (A.over) return;
+    A.over = true; ctl.abort();
+    if (mic && mic.kind === 'ask') micStop(false);
+    free();
+    um.remove(); askEmptyCheck();
+  };
+  ctl.signal.addEventListener('abort', () => A.cancel());
+  A.status = (s) => { recText = s; show(); };
+  A.add = (pcm) => Q.add(pcm);
+  A.finish = async (pcm) => {
+    if (A.over) return;
+    A.ended = true; A.tEnd = performance.now();   // конец речи: от него считается ожидание первого звука ответа
+    rec.remove(); um.classList.remove('rec'); um.classList.add('pending');
+    askCtl = ctl; setAskBusy(true); askWorking(true);
+    A.work = askVoiceWork = msgWorking(um, t('Модель слушает запись…'));
+    Q.add(pcm);
+    const ok = await Q.wait();
+    if (A.over || epoch !== askEpoch) return;
+    A.over = true;
+    free();
+    const q = text();
+    if (!ok || !Q.count() || !q) {
       um.remove(); askEmptyCheck();
-      if (e.name !== 'AbortError') { askVoiceNote(errText(await visionFailed(e))); refreshState(); }
+      if (ok) toast(!Q.count() ? t('Ничего не записано — проверьте микрофон') : t('Модель не разобрала речь — попробуйте ещё раз, ближе к микрофону'));
+      return;
     }
-    return;
-  } finally {
-    work.done(); askVoiceWork = null;
-    if (epoch === askEpoch) { askCtl = null; askWorking(false); setAskBusy(!!askReader); }
-  }
-  if (epoch !== askEpoch) return;
-  um.classList.remove('pending');
-  if (!res.text) { um.remove(); askEmptyCheck(); toast(t('Модель не разобрала речь — попробуйте ещё раз, ближе к микрофону')); return; }
-  body.textContent = res.text;
-  const info = listenInfo(res.timings);
-  // под вопросом — время речи и распознавания и «Копировать текст» (просьба автора от 01.12.2026)
-  const meta = el('div', 'msg-meta');
-  meta.appendChild(el('span', '', '🎤 ' + t('Речь {a} → текст за {b}', { a: fmtSec(speechMs), b: fmtSec(res.ms) }) + (info ? ' (' + info + ')' : '')));
-  const cb = copyBtn(res.text, t('Копировать текст'));
-  cb.style.marginLeft = 'auto';
-  meta.appendChild(cb);
-  um.appendChild(meta);
-  askScroll();
-  await askAnswer(res.text, um, { voice: { lang, t0: tEnd } });
+    um.classList.remove('pending');
+    body.textContent = q;
+    const info = Q.count() === 1 ? listenInfo(Q.timings) : '';
+    // под вопросом — время речи и распознавания и «Копировать текст» (просьба автора от 01.12.2026)
+    const meta = el('div', 'msg-meta');
+    meta.appendChild(el('span', '', '🎤 ' + t('Речь {a} → текст за {b}', { a: fmtDur(Q.speechMs), b: fmtDur(Q.modelMs) }) + (info ? ' (' + info + ')' : '')));
+    const cb = copyBtn(q, t('Копировать текст'));
+    cb.style.marginLeft = 'auto';
+    meta.appendChild(cb);
+    um.appendChild(meta);
+    askScroll();
+    await askAnswer(q, um, { voice: { lang, t0: A.tEnd } });
+  };
+  return A;
 }
 
 /* --- голос ответа по мере письма модели --- */
@@ -7965,6 +7990,141 @@ function audioPieces(x, rate) {
   return out;
 }
 
+// Пересчёт частоты по ходу записи (1.6): тот же фильтр, что у resampleTo, но звук приходит частями, а веса фильтра
+// посчитаны заранее для 512 положений между отсчётами — частей записи хватает на всю диктовку без задержек окна
+// (resampleTo для куска в 30 секунд занял бы секунду-другую, и запись в это время теряла бы звук).
+function streamResampler(from, to) {
+  if (from === to) return { push: (x) => new Float32Array(x) };
+  const ratio = from / to, fc = Math.min(1, to / from) * 0.92, half = Math.ceil(12 / fc), taps = 2 * half, P = 512;
+  const W = new Float32Array((P + 1) * taps);
+  for (let q = 0; q <= P; q++) {
+    let ws = 0;
+    for (let j = 0; j < taps; j++) {
+      const d = (j - half + 1) - q / P, a = Math.PI * d * fc;
+      const w = (a === 0 ? 1 : Math.sin(a) / a) * (0.5 + 0.5 * Math.cos(Math.PI * d / (half + 1)));
+      W[q * taps + j] = w; ws += w;
+    }
+    for (let j = 0; j < taps; j++) W[q * taps + j] /= ws;
+  }
+  let hist = new Float32Array(0), base = 0, i = 0;   // hist[0] — отсчёт номер base; i — номер следующего выходного
+  return {
+    push(x) {
+      const h = new Float32Array(hist.length + x.length);
+      h.set(hist); h.set(x, hist.length); hist = h;
+      const end = base + hist.length, out = [];
+      for (;;) {
+        const c = i * ratio, k = Math.floor(c);
+        if (k + half >= end) break;   // для этого отсчёта ещё нет звука справа
+        const q = Math.round((c - k) * P), row = q * taps;
+        let s = 0;
+        for (let j = 0; j < taps; j++) {
+          const idx = k - half + 1 + j - base;
+          if (idx >= 0) s += hist[idx] * W[row + j];
+        }
+        out.push(s); i++;
+      }
+      const keep = Math.max(0, Math.floor(i * ratio) - half - base);   // отсчёты, которые больше не нужны
+      if (keep > 0) { hist = hist.slice(keep); base += keep; }
+      return Float32Array.from(out);
+    },
+  };
+}
+
+// Куски записи по паузам — пока она идёт (1.6, решение автора от 09.12.2026: диктовка до 10 минут, текст — по ходу
+// речи). Звук (16 кГц) приходит частями — push; кусок закрывается в паузе речи не короче LISTEN.pauseCut (тише
+// LISTEN.trimLevel от громкого места куска) после LISTEN.livePieceMin секунд, а без паузы — в самом тихом месте до
+// LISTEN.maxSeconds (как у аудиофайла, audioPieces). onPiece(звук) — кусок готов; flush() — остаток записи.
+function pieceCutter(rate, onPiece) {
+  const fr = Math.max(1, Math.round(rate / 50));        // кадр — 20 мс
+  const minF = Math.floor(LISTEN.livePieceMin * 50), maxF = Math.floor(LISTEN.maxSeconds * 50) - 2;
+  const pauseF = Math.max(1, Math.round(LISTEN.pauseCut * 50)), w = 5;   // сглаживание — 0,1 с
+  let buf = new Float32Array(rate * (LISTEN.maxSeconds + 2)), n = 0;
+  let e = [], sm = [], loud = 0, quiet = 0, acc = 0;
+  const reset = () => { e = []; sm = []; loud = 0; quiet = 0; acc = 0; };
+  const frames = () => {
+    while ((e.length + 1) * fr <= n) {
+      const a = e.length * fr;
+      let s = 0;
+      for (let k = a; k < a + fr; k++) s += buf[k] * buf[k];
+      const v = s / fr;
+      e.push(v);
+      acc += v; if (e.length > w) acc -= e[e.length - 1 - w];
+      const m = acc / Math.min(e.length, w);
+      sm.push(m);
+      if (m > loud) loud = m;
+      quiet = m < Math.max(loud * LISTEN.trimLevel * LISTEN.trimLevel, 1e-7) ? quiet + 1 : 0;
+    }
+  };
+  const cut = (f) => {
+    const at = Math.max(1, Math.min(f, e.length)) * fr;
+    const piece = buf.slice(0, at), rest = buf.slice(at, n);
+    buf = new Float32Array(Math.max(buf.length, rest.length + rate)); buf.set(rest); n = rest.length;
+    reset(); frames();
+    onPiece(piece);
+  };
+  return {
+    push(x) {
+      if (n + x.length > buf.length) { const nb = new Float32Array(n + x.length + rate); nb.set(buf.subarray(0, n)); buf = nb; }
+      buf.set(x, n); n += x.length;
+      frames();
+      const L = e.length;
+      if (L >= minF && quiet >= pauseF) cut(L - (quiet >> 1));   // пауза после pieceMin — разрез посередине паузы
+      else if (L >= maxF) {                                        // паузы нет — самое тихое место после pieceMin
+        let best = L, bv = Infinity;
+        for (let k = minF; k < L; k++) if (sm[k] < bv) { bv = sm[k]; best = k; }
+        cut(best - (w >> 1));
+      }
+    },
+    flush() { const piece = buf.slice(0, n); n = 0; reset(); return piece; },
+  };
+}
+
+// Очередь кусков записи (1.6): куски распознаются по одному и по порядку (у движка одно место), пока человек говорит
+// дальше. o.lang — язык речи ('' — «Авто»), o.sig — отмена, o.ui — подготовка модели (ensureVision), o.onText(текст,
+// номер) — текст куска готов, o.onChange() — ход изменился, o.onError(e) — не удалось (не отмена). add(звук 16 кГц) —
+// новый кусок; wait() — дождаться всех (true — все распознаны, false — ошибка или отмена).
+function speechQueue(o) {
+  const Q = { pieces: [], next: 0, speechMs: 0, modelMs: 0, failed: false, timings: null, running: null };
+  Q.add = (pcm) => {
+    const x = trimSilence(pcm, LISTEN.rate), ms = 1000 * x.length / LISTEN.rate;
+    const p = ms < 1000 * LISTEN.minSeconds ? { skip: true } : { pcm: x, ms };
+    Q.pieces.push(p);
+    if (!p.skip) Q.speechMs += ms;
+    o.onChange();
+    Q.run();
+  };
+  // сколько кусков с речью и сколько из них уже распознано
+  Q.count = () => Q.pieces.filter(p => !p.skip).length;
+  Q.done = () => Q.pieces.slice(0, Q.next).filter(p => !p.skip).length;
+  Q.run = () => {
+    if (Q.running || Q.failed) return Q.running;
+    Q.running = (async () => {
+      let vision = false;
+      while (Q.next < Q.pieces.length) {
+        if (o.sig.aborted) throw docAbort();
+        const p = Q.pieces[Q.next];
+        if (!p.skip) {
+          if (!vision) { if (!(await ensureVision(o.sig, o.ui))) throw docAbort(); vision = true; }
+          Q.busy = true; o.onChange();
+          const r = await listenRequest(p.pcm, o.lang, o.sig);
+          Q.modelMs += r.ms; Q.timings = r.timings;
+          p.text = r.text;
+          if (r.text) o.onText(r.text, Q.next);
+        }
+        p.pcm = null; Q.busy = false; Q.next++;
+        o.onChange();
+      }
+    })().catch((e) => { Q.failed = true; Q.busy = false; if (e.name !== 'AbortError' && !o.sig.aborted) o.onError(e); })
+      .finally(() => { Q.running = null; });
+    return Q.running;
+  };
+  Q.wait = async () => {
+    while (Q.running) await Q.running;
+    return !Q.failed && !o.sig.aborted && Q.next === Q.pieces.length;
+  };
+  return Q;
+}
+
 // WAV: 16 бит, моно.
 function wavBytes(x, rate) {
   const n = x.length, buf = new ArrayBuffer(44 + 2 * n), v = new DataView(buf);
@@ -8078,16 +8238,22 @@ async function micToggle() {
   if (!f || !f.present) { await micPrepare(); return; }
   // файл есть, но модель загружена без него — она загружается заново, пока человек говорит
   if (!v.loaded) post('/api/vision', { action: 'on' }).catch(() => { /* ensureVision после записи скажет, что не так */ });
-  await micRecord({ kind: 'src', btn: $('#micBtn'), status: (s) => setNote(s, true), fail: (s) => { setNote(''); formError(s); }, done: micRecognize });
+  const D = micDictation();
+  await micRecord({ kind: 'src', btn: $('#micBtn'), max: LISTEN.maxDictation, onPiece: D.add, status: D.status,
+    fail: (s) => { D.cancel(''); formError(s); }, cancel: () => D.cancel(), done: (pcm) => D.finish(pcm) });
 }
 
 // Запись с микрофона — общая для диктовки (kind 'src') и вопроса голосом в «Спросить модель» ('ask', 1.4): m.btn —
 // кнопка (во время записи красная, кольцо — громкость), m.status(текст) — ход записи, m.fail(текст) — микрофон не
-// включился, m.cancel() — запись отменили (Esc, «Назад»), m.done(звук, частота) — второе нажатие или 30 секунд.
+// включился, m.cancel() — запись отменили (Esc, «Назад»), m.done(звук, частота) — второе нажатие или m.max секунд
+// (без m.max — LISTEN.maxSeconds). С m.onPiece (1.6) запись режется на куски по паузам, пока идёт: m.onPiece(звук
+// 16 кГц) — кусок готов, m.done(звук 16 кГц, LISTEN.rate) — последний кусок.
 async function micRecord(m) {
   const AC = window.AudioContext || window.webkitAudioContext;
   try { m.ctx = new AC(); } catch (e) { m.fail(t('Не удалось включить микрофон: {e}', { e: errText(e) })); return; }
   Object.assign(m, { chunks: [], n: 0, rate: m.ctx.sampleRate, level: 0 });
+  if (m.onPiece) { m.rs = streamResampler(m.rate, LISTEN.rate); m.cutter = pieceCutter(LISTEN.rate, m.onPiece); }
+  const max = m.max || LISTEN.maxSeconds;
   const ctx = m.ctx;
   mic = m;
   m.btn.classList.add('rec');
@@ -8106,17 +8272,18 @@ async function micRecord(m) {
   m.node.onaudioprocess = (e) => {
     if (mic !== m) return;
     const x = e.inputBuffer.getChannelData(0);
-    m.chunks.push(new Float32Array(x)); m.n += x.length;
+    if (m.cutter) m.cutter.push(m.rs.push(x)); else m.chunks.push(new Float32Array(x));
+    m.n += x.length;
     let pk = 0;
     for (let i = 0; i < x.length; i += 4) { const a = Math.abs(x[i]); if (a > pk) pk = a; }
     m.level = Math.max(pk, m.level);
-    if (m.n >= m.rate * LISTEN.maxSeconds) micStop(true);
+    if (m.n >= m.rate * max) micStop(true);
   };
   m.src.connect(m.node);
   m.node.connect(ctx.destination);   // ScriptProcessor работает, только когда подключён к выходу; его выход — тишина
   const tick = () => {
     if (mic !== m) return;
-    const o = { t: fmtClock(1000 * m.n / m.rate), max: fmtClock(1000 * LISTEN.maxSeconds) };
+    const o = { t: fmtClock(1000 * m.n / m.rate), max: fmtClock(1000 * max) };
     m.status(ANDROID ? t('Запись {t} из {max} — говорите; ещё раз 🎤 — готово', o) : t('Запись {t} из {max} — говорите; ещё раз 🎤 — готово, Esc — отмена', o));
     m.btn.style.setProperty('--lvl', Math.min(1, m.level * 2.5).toFixed(2));
     m.level *= 0.5;
@@ -8140,7 +8307,7 @@ function micErrorText(e) {
   return t('Не удалось включить микрофон: {e}', { e: errText(e) });
 }
 
-// Закончить запись: recognize — распознать (второе нажатие 🎤, 30 секунд), иначе отмена (Esc, «Назад»).
+// Закончить запись: recognize — распознать (второе нажатие 🎤, предел записи), иначе отмена (Esc, «Назад»).
 function micStop(recognize) {
   const m = mic;
   if (!m) return;
@@ -8151,6 +8318,7 @@ function micStop(recognize) {
   try { m.ctx.close(); } catch (e) { /* уже закрыт */ }
   micLook(m);
   if (!recognize) { m.status(''); if (m.cancel) m.cancel(); return; }
+  if (m.cutter) { m.done(m.cutter.flush(), LISTEN.rate); return; }
   const raw = new Float32Array(m.n);
   let o = 0;
   for (const c of m.chunks) { raw.set(c, o); o += c.length; }
@@ -8174,46 +8342,87 @@ async function micPrepare() {
   }
 }
 
-async function micRecognize(raw, rate) {
-  const pcm = trimSilence(resampleTo(raw, rate, LISTEN.rate), LISTEN.rate);
-  const speechMs = 1000 * pcm.length / LISTEN.rate;
-  if (speechMs < 1000 * LISTEN.minSeconds) { setNote(''); toast(t('Ничего не записано — проверьте микрофон')); return; }
-  abortCtl = new AbortController();
-  const sig = abortCtl.signal;
-  setBusy(true);
-  const lock = (on) => { for (const id of ['#micBtn', '#randomBtn', '#lessonBtn']) $(id).disabled = on; };
-  lock(true);
-  const lang = LS.src === 'auto' ? '' : LS.src;
-  let res = null, clock = null;
-  try {
-    if (!(await ensureVision(sig, MIC_VISION_UI))) { setNote(''); return; }
-    const t0 = performance.now();
-    let phase = t('Модель слушает запись…');
-    const show = () => setNote(phase + ' ' + fmtClock(performance.now() - t0), true, true);
-    show();
-    clock = setInterval(show, 1000);
-    res = await listenRequest(pcm, lang, sig, () => { if (phase !== t('Модель пишет текст…')) { phase = t('Модель пишет текст…'); show(); } });
-  } catch (e) {
-    setNote('');
-    if (e.name !== 'AbortError') { formError(errText(await visionFailed(e))); refreshState(); }
-    return;
-  } finally {
-    clearInterval(clock);
-    setBusy(false);
-    lock(false);
-  }
-  if (!res.text) { setNote(''); toast(t('Модель не разобрала речь — попробуйте ещё раз, ближе к микрофону')); return; }
+// Диктовка 🎤 (1.6, решение автора от 09.12.2026: до 10 минут, текст — по ходу речи): запись режется на куски по
+// паузам (pieceCutter), куски распознаются по одному, пока человек говорит дальше (speechQueue), их текст встаёт в
+// поле по порядку — на место курсора, через пробел (у китайского и японского — без пробела); если текст в поле уже
+// переведён — новая диктовка начинает новый текст. В строке под полем — время записи и сколько кусков распознано.
+// Второе нажатие 🎤 (или 10 минут) — последний кусок, затем правило автора от 24.11.2026: язык текста и язык
+// результата разные — сразу перевод, одинаковые — только текст в поле. Esc, «Стоп», «Назад» — всё прекращается;
+// распознанный до этого текст остаётся в поле.
+function micDictation() {
   const field = $('#src');
-  // текст в поле уже переведён — новая диктовка начинает новый текст; иначе — дописывается на место курсора
   if (lastRun && field.value.trim() && field.value.trim() === String(lastRun.text || '').trim()) field.select();
-  insertAtCursor(field, res.text);
-  formError(''); updateCounter(); renderDir();
-  const info = listenInfo(res.timings);
-  setNote(t('Речь {a} → текст за {b}', { a: fmtSec(speechMs), b: fmtSec(res.ms) }) + (info ? ' (' + info + ')' : ''), true);
-  if (longTextStop(cleanInput(field.value))) return;
-  // правило автора от 24.11.2026: язык текста и язык результата одинаковые — только текст в поле
-  if (resolveDir(field.value).edit) { field.focus(); return; }
-  translate();
+  const len = field.value.length;
+  const D = { a: field.selectionStart == null ? len : field.selectionStart, b: field.selectionEnd == null ? len : field.selectionEnd,
+    pos: 0, last: '', any: false, rec: '', phase: '', ended: false, over: false, tEnd: 0, clock: null };
+  const ctl = abortCtl = new AbortController();
+  setBusy(true);
+  const lock = (on) => { for (const id of ['#randomBtn', '#lessonBtn']) $(id).disabled = on; };
+  lock(true);
+  let Q = null;
+  const show = () => {
+    if (D.over || !Q) return;
+    const n = Q.count(), k = Q.done();
+    if (!D.ended) {
+      setNote([D.rec, n ? t('распознано кусков: {i} из {n}', { i: k, n }) : '', D.phase].filter(Boolean).join(' · '), true);
+      return;
+    }
+    const what = n > 1 ? t('Распознаю конец записи: кусок {i} из {n}', { i: Math.min(k + 1, n), n }) : t('Модель слушает запись…');
+    setNote(what + ' ' + fmtClock(performance.now() - D.tEnd), true, true);
+  };
+  // текст куска — после текста прежнего куска (если поле с тех пор не правили; иначе — в конец)
+  const insert = (text) => {
+    let a = D.a, b = D.b;
+    if (D.last) {
+      const v = field.value;
+      a = b = D.pos <= v.length && v.slice(D.pos - D.last.length, D.pos) === D.last ? D.pos : v.length;
+    }
+    try { field.setSelectionRange(a, b); } catch (e) { /* поле не видно */ }
+    D.pos = insertAtCursor(field, text); D.last = text; D.any = true;
+    formError(''); updateCounter(); renderDir();
+  };
+  const end = () => {
+    D.over = true; clearInterval(D.clock);
+    setBusy(false); lock(false); $('#micBtn').disabled = false;
+    if (abortCtl === ctl) abortCtl = null;
+  };
+  Q = speechQueue({ lang: LS.src === 'auto' ? '' : LS.src, sig: ctl.signal,
+    ui: Object.assign({}, MIC_VISION_UI, { status: (s) => { D.phase = s; show(); } }),
+    onText: insert, onChange: show,
+    onError: async (e) => { D.cancel(''); formError(errText(await visionFailed(e))); refreshState(); } });
+  // отмена: Esc и «Назад» (запись — micStop), «Стоп» (abortCtl), сбой; note — что написать под полем
+  D.cancel = (note) => {
+    if (D.over) return;
+    end(); ctl.abort();
+    if (mic && mic.kind === 'src') micStop(false);
+    setNote(note != null ? note : D.any ? t('Диктовка остановлена — распознанный текст остался в поле.') : '', true);
+  };
+  ctl.signal.addEventListener('abort', () => D.cancel());
+  D.status = (s) => { D.rec = s; show(); };
+  D.add = (pcm) => Q.add(pcm);
+  D.finish = async (pcm) => {
+    if (D.over) return;
+    D.ended = true; D.tEnd = performance.now();
+    $('#micBtn').disabled = true;
+    Q.add(pcm);
+    show();
+    D.clock = setInterval(show, 1000);
+    const ok = await Q.wait();
+    if (D.over) return;
+    end();
+    if (!ok) { setNote('', true); return; }
+    if (!Q.count()) { setNote('', true); toast(t('Ничего не записано — проверьте микрофон')); return; }
+    if (!D.any) { setNote('', true); toast(t('Модель не разобрала речь — попробуйте ещё раз, ближе к микрофону')); return; }
+    const info = Q.count() === 1 ? listenInfo(Q.timings) : '';
+    let note = t('Речь {a} → текст за {b}', { a: fmtDur(Q.speechMs), b: fmtDur(Q.modelMs) }) + (info ? ' (' + info + ')' : '');
+    if (Q.count() > 1) note += ' · ' + t('кусков: {n}, после конца записи — {c}', { n: Q.count(), c: fmtDur(performance.now() - D.tEnd) });
+    setNote(note, true);
+    if (longTextStop(cleanInput(field.value))) return;
+    // правило автора от 24.11.2026: язык текста и язык результата одинаковые — только текст в поле
+    if (resolveDir(field.value).edit) { field.focus(); return; }
+    translate();
+  };
+  return D;
 }
 
 // Вставить текст на место курсора (выделенное заменяется), с пробелами вокруг, где они нужны (у китайского и японского
@@ -8229,6 +8438,7 @@ function insertAtCursor(field, text) {
   field.value = before + lead + text + trail + after;
   const pos = (before + lead + text).length;
   try { field.setSelectionRange(pos, pos); } catch (e) { /* поле не видно */ }
+  return pos;
 }
 
 /* --- аудиофайл в окне документа --- */
@@ -9341,7 +9551,7 @@ function ownFromVariant(btn) {
 const I18N = {
   // 1.4: речь — диктовка (🎤 у поля текста), записи речи в окне документа, «Тест речи»
   'Диктовка': ['Dictation', 'Diktieren', 'Dictado', '听写'],
-  'Диктовка: нажмите и говорите (до 30 секунд), нажмите ещё раз — текст появится в поле': ['Dictation: click and speak (up to 30 seconds), click again — the text appears in the field', 'Diktieren: klicken und sprechen (bis zu 30 Sekunden), noch einmal klicken – der Text erscheint im Feld', 'Dictado: pulse y hable (hasta 30 segundos), pulse otra vez y el texto aparecerá en el campo', '听写：点击后说话（最长 30 秒），再点一次，文字就会出现在文本框中'],
+  'Диктовка: нажмите и говорите (до 10 минут — текст появляется по ходу речи), нажмите ещё раз — готово': ['Dictation: click and speak (up to 10 minutes — the text appears as you speak), click again — done', 'Diktieren: klicken und sprechen (bis zu 10 Minuten – der Text erscheint schon beim Sprechen), noch einmal klicken – fertig', 'Dictado: pulse y hable (hasta 10 minutos; el texto aparece mientras habla) y pulse otra vez para terminar', '听写：点击后说话（最长 10 分钟，文字随说随出），再点一次——完成'],
   'В этом окне нет доступа к микрофону.': ['This window has no access to the microphone.', 'Dieses Fenster hat keinen Zugriff auf das Mikrofon.', 'Esta ventana no tiene acceso al micrófono.', '此窗口无法使用麦克风。'],
   'Включаю микрофон…': ['Turning on the microphone…', 'Schalte das Mikrofon ein …', 'Activando el micrófono…', '正在打开麦克风…'],
   'Готово: нажмите 🎤 и говорите': ['Ready: click 🎤 and speak', 'Fertig: Klicken Sie auf 🎤 und sprechen Sie', 'Listo: pulse 🎤 y hable', '准备就绪：点击 🎤 开始说话'],
@@ -9359,6 +9569,11 @@ const I18N = {
   'Модель пишет текст…': ['The model is writing out the text…', 'Das Modell schreibt den Text …', 'El modelo está escribiendo el texto…', '模型正在写出文字…'],
   'Модель не разобрала речь — попробуйте ещё раз, ближе к микрофону': ['The model could not make out the speech — try again, closer to the microphone', 'Das Modell hat die Sprache nicht verstanden – versuchen Sie es noch einmal, näher am Mikrofon', 'El modelo no ha entendido el habla: inténtelo de nuevo, más cerca del micrófono', '模型没能听清语音——请靠近麦克风再试一次'],
   'Речь {a} → текст за {b}': ['Speech {a} → text in {b}', 'Sprache {a} → Text in {b}', 'Habla de {a} → texto en {b}', '语音 {a} → 文字用时 {b}'],
+  // диктовка и вопрос голосом до 10 минут (1.6)
+  'распознано кусков: {i} из {n}': ['parts recognized: {i} of {n}', 'erkannte Teile: {i} von {n}', 'partes reconocidas: {i} de {n}', '已识别 {i} 段，共 {n} 段'],
+  'Распознаю конец записи: кусок {i} из {n}': ['Recognizing the end of the recording: part {i} of {n}', 'Erkenne das Ende der Aufnahme: Teil {i} von {n}', 'Reconociendo el final de la grabación: parte {i} de {n}', '正在识别录音结尾：第 {i} 段，共 {n} 段'],
+  'Диктовка остановлена — распознанный текст остался в поле.': ['Dictation stopped — the recognized text stays in the field.', 'Diktat gestoppt – der erkannte Text bleibt im Feld.', 'Dictado detenido: el texto reconocido permanece en el campo.', '听写已停止——已识别的文字保留在文本框中。'],
+  'кусков: {n}, после конца записи — {c}': ['parts: {n}, after the end of the recording — {c}', 'Teile: {n}, nach dem Ende der Aufnahme – {c}', 'partes: {n}; tras el final de la grabación, {c}', '共 {n} 段，录音结束后用时 {c}'],
   'звук {a}, текст {b}': ['sound {a}, text {b}', 'Ton {a}, Text {b}', 'sonido {a}, texto {b}', '声音 {a}，文字 {b}'],
   'Речь слушает модель Gemma 4 из каталога (E2B или E4B). Выберите её в меню моделей.': ['Speech is listened to by a Gemma 4 model of the catalogue (E2B or E4B). Choose it in the model menu.', 'Sprache hört ein Gemma-4-Modell aus dem Katalog (E2B oder E4B). Wählen Sie es im Modellmenü.', 'La voz la escucha un modelo Gemma 4 del catálogo (E2B o E4B). Elíjalo en el menú de modelos.', '语音由目录中的 Gemma 4 模型（E2B 或 E4B）聆听。请在模型菜单中选择它。'],
   'Чтобы слушать речь, модели нужен ещё один файл — «{n}» ({s}). Он же нужен для картинок. Скачать?': ['To listen to speech, the model needs one more file — “{n}” ({s}). The same file is used for pictures. Download it?', 'Um Sprache zu hören, braucht das Modell noch eine Datei – „{n}“ ({s}). Dieselbe Datei dient auch für Bilder. Herunterladen?', 'Para escuchar la voz, el modelo necesita un archivo más: «{n}» ({s}). El mismo archivo sirve para las imágenes. ¿Descargarlo?', '要聆听语音，模型还需要一个文件——“{n}”（{s}）。图片也使用同一个文件。要下载吗？'],
@@ -9450,7 +9665,7 @@ const I18N = {
   'Тест разговора закончен.': ['The conversation test is finished.', 'Der Gesprächstest ist fertig.', 'La prueba de conversación ha terminado.', '对话测试完成。'],
   'Тест разговора остановлен.': ['The conversation test is stopped.', 'Der Gesprächstest ist angehalten.', 'La prueba de conversación se ha detenido.', '对话测试已停止。'],
   // 1.4: разговор с моделью голосом (предложение автора от 25.11.2026)
-  'Спросить голосом: нажмите и говорите (до 30 секунд), нажмите ещё раз — модель расшифрует вопрос и ответит голосом. Пока она отвечает — остановить ответ и говорить': ['Ask by voice: click and speak (up to 30 seconds), click again — the model transcribes the question and answers by voice. While it answers — stop the answer and speak', 'Per Stimme fragen: klicken und sprechen (bis zu 30 Sekunden), noch einmal klicken – das Modell schreibt die Frage auf und antwortet per Stimme. Während es antwortet – die Antwort anhalten und sprechen', 'Preguntar de viva voz: pulse y hable (hasta 30 segundos), pulse otra vez: el modelo transcribe la pregunta y responde de viva voz. Mientras responde: detener la respuesta y hablar', '语音提问：点击后说话（最长 30 秒），再点一次——模型转写问题并用语音回答。模型回答时点击——停止回答并说话'],
+  'Спросить голосом: нажмите и говорите (до 10 минут), нажмите ещё раз — модель расшифрует вопрос и ответит голосом. Пока она отвечает — остановить ответ и говорить': ['Ask by voice: click and speak (up to 10 minutes), click again — the model transcribes the question and answers by voice. While it answers — stop the answer and speak', 'Per Stimme fragen: klicken und sprechen (bis zu 10 Minuten), noch einmal klicken – das Modell schreibt die Frage auf und antwortet per Stimme. Während es antwortet – die Antwort anhalten und sprechen', 'Preguntar de viva voz: pulse y hable (hasta 10 minutos), pulse otra vez: el modelo transcribe la pregunta y responde de viva voz. Mientras responde: detener la respuesta y hablar', '语音提问：点击后说话（最长 10 分钟），再点一次——模型转写问题并用语音回答。模型回答时点击——停止回答并说话'],
   'Спросить голосом': ['Ask by voice', 'Per Stimme fragen', 'Preguntar de viva voz', '语音提问'],
   'Язык разговора голосом: на нём модель слушает вопрос и голос читает ответ': ['The language of the voice conversation: the model listens to the question and the voice reads the answer in it', 'Sprache des Gesprächs per Stimme: In ihr hört das Modell die Frage, und die Stimme liest die Antwort', 'Idioma de la conversación de viva voz: en él el modelo escucha la pregunta y la voz lee la respuesta', '语音对话的语言：模型用它听问题，语音用它读回答'],
   'Язык разговора голосом': ['Language of the voice conversation', 'Sprache des Gesprächs per Stimme', 'Idioma de la conversación de viva voz', '语音对话的语言'],

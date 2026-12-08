@@ -26,7 +26,7 @@ SUMMARY=""; FAILED=0; PIDS=""
 
 say() { printf '\n=== %s\n' "$*"; }
 cleanup() {
-  for p in 18771 18772 18773 18774 18775 18776 18777 18778 18780 18781 18782 18783 18785 18786 18787 18788 18789 18791 18792 18793 18794 18795; do curl -s -m 1 -o /dev/null -X POST -H "Origin: http://127.0.0.1:$p" "http://127.0.0.1:$p/api/quit"; done
+  for p in 18771 18772 18773 18774 18775 18776 18777 18778 18780 18781 18782 18783 18785 18786 18787 18788 18789 18791 18792 18793 18794 18795 18796; do curl -s -m 1 -o /dev/null -X POST -H "Origin: http://127.0.0.1:$p" "http://127.0.0.1:$p/api/quit"; done
   [ -n "$PIDS" ] && kill $PIDS 2>/dev/null
 }
 trap cleanup EXIT
@@ -331,6 +331,14 @@ cp "$W/ttranslator-tts-linux" "$W/r22/"
 make_ready 18795
 run "e2e 1.5: reading aloud with the voice in memory (ttranslator-tts), English names, «Память», idle time" \
   env TDOC_TTS_IDLE_TEST=8 python3 "$T/e2e_v15_voice.py" "$W" http://127.0.0.1:18795/ "$W/r22"
+
+# 1.6 (the author's answers of 09.12.2026): dictation and a voice question up to 10 minutes — the recording is cut in
+# the pauses while it goes on, the pieces are recognized one by one and their text appears at once (Chromium's fake
+# microphone, canned replies of the model)
+XENV="TDOC_TEST_VISION=$W/vision13.json" start_launcher "$W/r23" 18796
+make_ready 18796
+run "e2e 1.6: dictation and a voice question up to 10 minutes, the text while speaking" \
+  python3 "$T/e2e_v16.py" "$W" http://127.0.0.1:18796/ "$W/r23"
 
 # v0.9.1–0.9.3: the app window (ttranslator-window, source/window): the Windows program builds and needs only system
 # DLLs; the Linux program on WebKitGTK under a virtual screen (with openbox, if there is one: the maximized start) —
