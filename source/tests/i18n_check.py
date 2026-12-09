@@ -37,6 +37,7 @@ def unq(lit):
     return json.loads('"' + lit[1:-1].replace('\\\'', '\'').replace('"', '\\"') + '"') if lit[0] == "'" else json.loads(lit)
 lit = r"'(?:[^'\\\n]|\\.)*'"
 t_keys = set(unq(m) for m in re.findall(r"\bt\((" + lit + r")", js_code))
+t_keys |= set(unq(m) for m in re.findall(r"\btIn\([^,()]+,\s*(" + lit + r")", js_code))   # 1.6: tIn(язык, '…') — текст на языке половины окна
 plural_keys = set(unq(m) for m in re.findall(r"\bplural\([^,()]+,\s*(" + lit + r")", js_code))
 data_keys = set()
 for prop in ('name', 'lower', 'label', 'editLabel', 'sub', 'editHint', 'hymtNote', 'note'):

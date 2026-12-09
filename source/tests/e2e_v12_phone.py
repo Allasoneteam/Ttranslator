@@ -74,11 +74,11 @@ with sync_playwright() as p:
     ok(m['kbd'] == 'none', 'Android: no keyboard hint (Ctrl+Enter) on the button')
     page.click('#moreBtn'); time.sleep(0.3)
     items = menu_items(page)
-    want = ['Сохранённые', 'Тест', 'Настройки', 'Справка', 'О программе']
+    want = ['Сохранённые', 'Тест', 'Для двоих', 'Настройки', 'Справка', 'О программе']
     ok(all(w in items for w in want) and 'Выход' in items, 'menu «⋮»: %s' % items)
     page.screenshot(path=os.path.join(shots, 'phone-menu.png'))
     ok(page.evaluate('window.ttwBack()') is True and not page.is_visible('#popMenu'), '«Назад» closes the menu')
-    for label, pane in (('Сохранённые', 'saved'), ('Тест', 'test'), ('Настройки', 'settings'), ('Справка', 'help'), ('О программе', 'about')):
+    for label, pane in (('Сохранённые', 'saved'), ('Тест', 'test'), ('Для двоих', 'duo'), ('Настройки', 'settings'), ('Справка', 'help'), ('О программе', 'about')):
         page.click('#moreBtn'); time.sleep(0.2)
         page.locator('#popMenu .mi', has_text=label).first.click(); time.sleep(0.4)
         st = page.evaluate("""(k) => ({pane: !document.querySelector('#' + k + 'View').hidden, form: !!document.querySelector('#src').getClientRects().length,

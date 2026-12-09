@@ -211,7 +211,43 @@ body.drag-file::after { content: attr(data-drop); position: fixed; inset: 10px; 
 /* Диктовка (1.4): 🎤 у поля текста; во время записи — красная, кольцо вокруг — громкость звука. */
 #micBtn.rec, #askMic.rec { color: #fff; background: var(--danger); border-color: var(--danger);
   box-shadow: 0 0 0 calc(2px + 7px * var(--lvl, 0)) color-mix(in srgb, var(--danger) 30%, transparent); transition: box-shadow .12s; }
-body.no-tts #micBtn, body.no-tts #speechTestBtn, body.no-tts #talkTestBtn, body.no-tts #askMic, body.no-tts #askLang,
+/* Переводчик для двоих (1.6, решение автора от 09.12.2026): две половины — каждая на своём языке; на компьютере —
+   колонки, на телефоне — половины экрана, верхняя перевёрнута для собеседника напротив */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.duo-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--panel); }
+.duo-side[data-who="a"] { order: 0; }
+.duo-side[data-who="b"] { order: 1; }
+.duo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .9286rem; }
+.duo-voice { color: var(--muted); font-size: .8571rem; }
+.duo-voice.warn { color: var(--warn); }
+.duo-log { flex: 1; min-height: 260px; max-height: 52vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+.duo-empty { color: var(--faint); margin: auto; text-align: center; padding: 12px; }
+.duo-msg { max-width: 88%; padding: 7px 10px; border-radius: 12px; border: 1px solid transparent; }
+.duo-msg.own { align-self: flex-end; background: var(--accent-bg); }
+.duo-msg.other { align-self: flex-start; background: var(--panel2); border-color: var(--border); }
+.duo-msg.working { border-color: var(--work); }
+.duo-msg.err .duo-text { color: var(--warn); }
+.duo-text { white-space: pre-wrap; overflow-wrap: break-word; }
+.duo-text:empty::before { content: "…"; color: var(--faint); }
+.duo-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 2px; font-size: .7857rem; color: var(--muted); }
+.duo-meta .work-spin { margin-right: 2px; }
+.duo-mic { justify-content: center; padding: 12px; font-size: 1.0714rem; }
+.duo-mic.rec { color: #fff; background: var(--danger); border-color: var(--danger);
+  box-shadow: 0 0 0 calc(2px + 7px * var(--lvl, 0)) color-mix(in srgb, var(--danger) 30%, transparent); transition: box-shadow .12s; }
+body.no-tts #duoBtn { display: none; }
+@media (max-width: 760px) {
+  .duo { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; height: calc(100dvh - 210px); min-height: 420px; gap: 8px; }   /* высота — fitDuo */
+  .duo-side[data-who="b"] { order: 0; transform: rotate(180deg); }
+  .duo-side[data-who="a"] { order: 1; }
+  .duo-log { min-height: 0; max-height: none; }
+}
+/* Разговор без кнопки (1.6): включён — кнопка цвета акцента; слушает — пульсирует; человек говорит — красная, как 🎤 */
+#askAuto.on { color: var(--accent); border-color: var(--accent); }
+#askAuto.rec { animation: auto-listen 1.6s ease-in-out infinite; }
+@keyframes auto-listen { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 28%, transparent); } }
+#askAuto.rec.speaking { animation: none; color: #fff; background: var(--danger); border-color: var(--danger);
+  box-shadow: 0 0 0 calc(2px + 7px * var(--lvl, 0)) color-mix(in srgb, var(--danger) 30%, transparent); transition: box-shadow .12s; }
+body.no-tts #micBtn, body.no-tts #speechTestBtn, body.no-tts #talkTestBtn, body.no-tts #askMic, body.no-tts #askAuto, body.no-tts #askLang,
 body.no-tts #askVoiceHint { display: none; }
 #randomBtn.confirm #randomLabel, #lessonBtn.confirm #lessonLabel { display: inline !important; }
 @media (max-width: 760px) {
@@ -314,6 +350,12 @@ label.check input { width: 15px; height: 15px; margin: 0; accent-color: var(--ac
 .ask-input textarea { min-height: 36px; max-height: 120px; resize: none; font-size: 1rem; line-height: 1.4; padding: 7px 10px; }
 .ask-input button { padding: 7px 12px; white-space: nowrap; }
 .ask-input button.icon { padding: 7px 9px; }
+/* телефон (1.6): в строке вопроса две кнопки микрофона (🎤 и разговор без кнопки) — место для текста остаётся */
+@media (max-width: 600px) {
+  .ask-input { gap: 4px; padding: 8px 6px; }
+  .ask-input button { padding: 7px 9px; }
+  .ask-input button.icon { padding: 7px 5px; }
+}
 /* Разговор голосом (1.4): язык разговора — в заголовке окна; пока модель слушает и думает, окно — в фиолетовой рамке, в
    реплике — вращающийся значок, дело и время */
 .ask-lang { flex: 0 1 auto; min-width: 72px; align-self: center; margin-left: 6px; padding: 2px 4px; font-size: .8571rem; max-width: 150px; }
@@ -540,6 +582,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
     <button id="savedBtn" class="ghost"><span id="savedIcon"></span>Сохранённые <span id="savedCount" class="muted"></span></button>
     <button id="historyBtn" class="ghost" hidden title="История переводов: последние переводы и документы на этом компьютере"><span id="historyIcon"></span>История <span id="historyCount" class="muted"></span></button>
     <button id="testBtn" class="ghost"><span id="testIcon"></span>Тест</button>
+    <button id="duoBtn" class="ghost" title="Переводчик для двоих: каждый говорит на своём языке, программа переводит и читает перевод вслух"><span id="duoIcon"></span>Для двоих</button>
     <button id="helpBtn" class="icon" title="Справка" aria-label="Справка"></button>
     <button id="aboutBtn" class="icon logo-btn" title="О программе" aria-label="О программе"></button>
     <button id="quitBtn" class="ghost" hidden title="Выйти из программы: модель выгрузится из памяти, движок остановится"><span id="quitIcon"></span><span id="quitLabel">Выход</span></button>
@@ -608,6 +651,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
         <div class="ask-input">
           <textarea id="askInput" dir="auto" rows="1" maxlength="4000" placeholder="Ваш вопрос…" aria-label="Вопрос модели"></textarea>
           <button id="askMic" class="icon mic needs-model" type="button" title="Спросить голосом: нажмите и говорите (до 10 минут), нажмите ещё раз — модель расшифрует вопрос и ответит голосом. Пока она отвечает — остановить ответ и говорить" aria-label="Спросить голосом"></button>
+          <button id="askAuto" class="icon mic needs-model" type="button" title="Разговор без кнопки: модель слушает сама — говорите, после паузы она ответит голосом и снова будет слушать. Нажмите ещё раз — выключить" aria-label="Разговор без кнопки" aria-pressed="false"></button>
           <button id="askSend" class="primary needs-model" title="Отправить (Enter); новая строка — Shift+Enter">Ввод</button>
           <button id="askReset" title="Стереть переписку: модель её забудет. Сама модель остаётся в памяти">Обновить</button>
         </div>
@@ -707,6 +751,19 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
       <div id="historyNote" class="note saved-note"></div>
       <div id="historyDir" class="note history-dir"></div>
       <div id="historyList" class="list"></div>
+    </div>
+
+    <div id="duoView" hidden>
+      <div class="pane-head">
+        <h2>Переводчик для двоих</h2>
+        <span class="spacer"></span>
+        <button id="duoCopyBtn" class="ghost" type="button" title="Копировать весь разговор: реплики и переводы">Копировать</button>
+        <button id="duoSaveBtn" class="ghost" type="button" title="Сохранить разговор в файл .txt">Сохранить .txt</button>
+        <button id="duoClearBtn" type="button" title="Стереть разговор">Обновить</button>
+        <button id="closeDuoBtn" type="button">Назад</button>
+      </div>
+      <div id="duoNote" class="hint" hidden></div>
+      <div id="duoBox" class="duo"></div>
     </div>
 
     <div id="settingsView" hidden>
@@ -1010,6 +1067,14 @@ const LISTEN = {
   livePieceMin: 10,       // запись 🎤 (1.6): кусок — не короче 10 секунд (короче, чем у файла: текст появляется раньше)…
   pauseCut: 0.5,          // …и закрывается в первой паузе речи не короче этой (секунд); без паузы — в самом тихом месте
                           // до maxSeconds
+  // Разговор без кнопки (1.6, решение автора от 09.12.2026): модель слушает сама; конец вопроса — пауза
+  autoPause: 1.5,         // столько секунд тишины после речи — вопрос закончен
+  autoIdle: 30,           // столько секунд никто не говорит (и программа молчит) — режим выключается сам
+  autoStartDb: 12,        // речь — громче фона на столько дБ…
+  autoMinSpeech: 0.2,     // …не короче стольких секунд (щелчок — не речь)
+  autoEndDb: 8,           // тишина после речи — тише «фон + столько дБ»
+  autoMinDb: -50,         // речь — не тише этого уровня (дБ от полной шкалы), даже если фон совсем тихий
+  autoAfter: 0.3,         // после голоса программы микрофон слушает через столько секунд («рация»)
   maxFileBytes: 60 << 20, // аудиофайл — не больше (голосовые сообщения, записи разговоров и лекций до получаса)
   maxFileSeconds: 1800,   // открываются первые 30 минут записи
   maxTokens: 400,         // текст 30 секунд речи
@@ -1545,22 +1610,32 @@ const WHATS_NEW = {
   ru: [
     'Большие книги: в PDF или DjVu больше 50 страниц программа сначала спросит, какие страницы открыть — все (Enter) или «с … по …». В окне документа строка «Страницы с … по …» показывает только выбранные страницы — с ними работают «Распознать и перевести всё», «Распознать», «Перевести» и «Сохранить»; распознанное и переведённое на других страницах не пропадает. За раз открывается до 1000 страниц (раньше — 500).',
     'Диктовка 🎤 и вопрос голосом — до 10 минут: запись делится по паузам на куски, и модель распознаёт их, пока вы говорите дальше, — текст появляется в поле по ходу речи. Esc или «Стоп» останавливают, уже распознанный текст остаётся.',
+    'Разговор с моделью без кнопки: кнопка рядом с 🎤 в «Спросить модель» включает режим, в котором модель слушает сама — говорите, после паузы она отвечает голосом и снова слушает. Перебить ответ голосом можно там, где «Тест разговора» показал, что программа себя не слышит; 30 секунд тишины или Esc выключают режим.',
+    'Переводчик для двоих — кнопка «Для двоих» вверху: каждый говорит на своём языке в своей половине окна (кнопка «Говорить»), программа переводит и читает перевод вслух голосом собеседника. На телефоне половины — сверху и снизу, верхняя перевёрнута для собеседника напротив. Разговор можно скопировать и сохранить в .txt.',
   ],
   en: [
     'Big books: for a PDF or DjVu of more than 50 pages the program first asks which pages to open — all (Enter) or “… to …”. In the document window the row “Pages … to …” shows only the chosen pages — “Recognize and translate all”, “Recognize”, “Translate” and “Save” work with them; what is recognized and translated on other pages is kept. Up to 1000 pages open at a time (500 before).',
     'Dictation 🎤 and voice questions — up to 10 minutes: the recording is divided at the pauses into pieces, and the model recognizes them while you go on speaking — the text appears in the field as you speak. Esc or “Stop” stops it; the text recognized so far stays.',
+    'Conversation with the model without the button: the button next to 🎤 in “Ask the model” turns on a mode in which the model listens by itself — speak, after a pause it answers by voice and listens again. You can interrupt the answer by voice where the “Conversation test” showed that the program does not hear itself; 30 seconds of silence or Esc turn the mode off.',
+    'A translator for two — the “For two” button at the top: each person speaks their own language in their half of the window (the “Speak” button), the program translates and reads the translation aloud in the other person’s voice. On a phone the halves are at the top and the bottom, the top one upside down for the person opposite. The conversation can be copied and saved as .txt.',
   ],
   de: [
     'Große Bücher: Bei einem PDF oder DjVu mit mehr als 50 Seiten fragt das Programm zuerst, welche Seiten geöffnet werden sollen – alle (Enter) oder „… bis …“. Im Dokumentfenster zeigt die Zeile „Seiten … bis …“ nur die gewählten Seiten – mit ihnen arbeiten „Alles erkennen und übersetzen“, „Erkennen“, „Übersetzen“ und „Speichern“; was auf anderen Seiten erkannt und übersetzt ist, bleibt erhalten. Auf einmal werden bis zu 1000 Seiten geöffnet (bisher 500).',
     'Diktieren 🎤 und Fragen per Stimme – bis zu 10 Minuten: Die Aufnahme wird an den Pausen in Teile geteilt, und das Modell erkennt sie, während Sie weitersprechen – der Text erscheint schon beim Sprechen im Feld. Esc oder „Stopp“ hält an; der schon erkannte Text bleibt.',
+    'Gespräch mit dem Modell ohne Taste: Die Schaltfläche neben 🎤 in „Modell fragen“ schaltet einen Modus ein, in dem das Modell selbst zuhört – sprechen Sie, nach einer Pause antwortet es per Stimme und hört wieder zu. Die Antwort mit der Stimme unterbrechen können Sie dort, wo der „Gesprächstest“ zeigte, dass das Programm sich selbst nicht hört; 30 Sekunden Stille oder Esc schalten den Modus aus.',
+    'Ein Übersetzer für zwei – die Schaltfläche „Zu zweit“ oben: Jeder spricht seine Sprache in seiner Hälfte des Fensters (Schaltfläche „Sprechen“), das Programm übersetzt und liest die Übersetzung mit der Stimme des Gegenübers vor. Auf dem Telefon liegen die Hälften oben und unten, die obere steht für das Gegenüber auf dem Kopf. Das Gespräch lässt sich kopieren und als .txt speichern.',
   ],
   es: [
     'Libros grandes: en un PDF o DjVu de más de 50 páginas, el programa pregunta primero qué páginas abrir: todas (Enter) o «de la … a la …». En la ventana del documento, la fila «Páginas de la … a la …» muestra solo las páginas elegidas; con ellas trabajan «Reconocer y traducir todo», «Reconocer», «Traducir» y «Guardar»; lo reconocido y traducido en las demás páginas se conserva. Se abren hasta 1000 páginas a la vez (antes, 500).',
     'Dictado 🎤 y preguntas de viva voz: hasta 10 minutos. La grabación se divide en las pausas en partes, y el modelo las reconoce mientras usted sigue hablando: el texto aparece en el campo mientras habla. Esc o «Detener» lo detienen; el texto ya reconocido se conserva.',
+    'Conversación con el modelo sin botón: el botón junto a 🎤 en «Preguntar al modelo» activa un modo en el que el modelo escucha por sí solo; hable, y tras una pausa responde de viva voz y vuelve a escuchar. Puede interrumpir la respuesta con la voz donde la «Prueba de conversación» mostró que el programa no se oye a sí mismo; 30 segundos de silencio o Esc desactivan el modo.',
+    'Un traductor para dos: el botón «Para dos» de arriba. Cada persona habla su idioma en su mitad de la ventana (el botón «Hablar»); el programa traduce y lee la traducción en voz alta con la voz del otro idioma. En el teléfono las mitades están arriba y abajo, y la de arriba, invertida para la persona de enfrente. La conversación se puede copiar y guardar en .txt.',
   ],
   zh: [
     '大部头的书：PDF 或 DjVu 超过 50 页时，程序会先询问要打开哪些页面——全部（Enter）或“第 … 至 … 页”。在文档窗口中，“第 … 至 … 页”一行只显示所选页面——“全部识别并翻译”“识别”“翻译”和“保存”只处理它们；其他页面上已识别和翻译的内容会保留。一次最多打开 1000 页（以前为 500 页）。',
     '听写 🎤 和语音提问——最长 10 分钟：录音按停顿分成若干段，您继续说话时模型就在识别——文字随说随出。按 Esc 或“停止”即可停止，已识别的文字保留。',
+    '免按键与模型对话：“询问模型”中 🎤 旁边的按钮开启一种模式，模型会自己聆听——您说话，停顿后它用语音回答并继续聆听。如果“对话测试”显示程序听不到自己，可以用语音打断回答；30 秒无人说话或按 Esc 即关闭该模式。',
+    '双人翻译——顶部的“双人”按钮：每人在自己的半个窗口里用自己的语言说话（“说话”按钮），程序翻译并用对方语言的语音朗读译文。手机上两半分在上下，上面一半倒置，方便对面的人看。对话可以复制并保存为 .txt。',
   ],
 };
 
@@ -1585,7 +1660,8 @@ const HELP = {
       'Если язык результата совпадает с языком текста, программа не переводит, а исправляет текст: первым идёт исправленный вариант с подсветкой правок, за ним — переформулировки. «Замечания» — список логических и смысловых неточностей.'],
     ['Спросить модель',
       'Внизу слева — переписка с моделью: вопросы о переводе, терминах, грамматике. Модель видит только эту переписку; «Обновить» начинает разговор заново.',
-      '- Разговор голосом (1.4): 🎤 в строке вопроса — нажмите и говорите (до 10 минут), нажмите ещё раз — модель расшифрует вопрос (он останется в переписке, кнопка под ним копирует его текст) и ответит: голос читает ответ по предложениям, пока модель пишет дальше. Язык разговора выбирается в заголовке окна; длина ответа и температура — как в «Настройках». 🎤 во время ответа останавливает его и включает микрофон; «Стоп» и Esc — остановить; «Обновить» — стереть всё. Пока модель слушает и думает, окно — в фиолетовой рамке.'],
+      '- Разговор голосом (1.4): 🎤 в строке вопроса — нажмите и говорите (до 10 минут), нажмите ещё раз — модель расшифрует вопрос (он останется в переписке, кнопка под ним копирует его текст) и ответит: голос читает ответ по предложениям, пока модель пишет дальше. Язык разговора выбирается в заголовке окна; длина ответа и температура — как в «Настройках». 🎤 во время ответа останавливает его и включает микрофон; «Стоп» и Esc — остановить; «Обновить» — стереть всё. Пока модель слушает и думает, окно — в фиолетовой рамке.',
+      '- Разговор без кнопки (1.6): кнопка рядом с 🎤 включает режим, в котором модель слушает сама: говорите, после паузы (1,5 секунды) вопрос уходит модели, она отвечает голосом и снова слушает («Слушаю…» в переписке). Пока программа говорит, микрофон молчит; если «Тест разговора» показал, что программа себя не слышит, можно перебить ответ голосом. 30 секунд тишины, та же кнопка, Esc, «Стоп», 🎤 или «Обновить» выключают режим.'],
     ['Словарь терминов',
       'Вкладка «Словарь» рядом с перепиской. Термины, найденные в тексте, передаются модели; кнопка рядом с «Перевести» показывает, сколько их. Словарей может быть несколько; меню «⋯» — новый словарь, копия, импорт таблицы (.tsv, .csv, .txt, в том числе из Excel) и экспорт.'],
     ['Сохранённые',
@@ -1610,6 +1686,12 @@ const HELP = {
       '- Микрофон нужно разрешить: в Windows — «Параметры → Конфиденциальность и защита → Микрофон» (и для классических приложений); macOS и Android спросят сами.',
       '- Записи речи (MP3, WAV, M4A, OGG — например, голосовое сообщение) открывает кнопка «Файл»: запись делится по паузам на части до 30 секунд, каждая распознаётся и переводится; ▶ у части — послушать её.',
     ],
+    ['Переводчик для двоих',
+      'Кнопка «Для двоих» вверху (на телефоне — в меню «⋮») открывает окно для разговора двух людей на разных языках: у каждого — своя половина окна со своим языком (A и B) и кнопкой «Говорить». Нажмите «Говорить» и говорите, нажмите ещё раз (или кнопку собеседника) — готово: в вашей половине появится ваш текст, в половине собеседника — перевод, и голос прочитает его вслух на языке собеседника.',
+      '- На телефоне половины — сверху и снизу, верхняя перевёрнута: положите телефон между собеседниками. Надписи половины собеседника — на его языке (если это один из языков интерфейса, иначе по-английски).',
+      '- Языки выбираются вверху каждой половины; голос для каждого языка скачивается в меню моделей (без голоса перевод показывается только текстом).',
+      '- Речь слушает модель Gemma 4 с файлом для картинок и речи, переводит та же модель, как в окне перевода (со словарём). Реплика — до 10 минут; текст появляется по ходу речи.',
+      '- «Копировать» и «Сохранить .txt» — весь разговор (реплики и переводы); «Обновить» стирает его; Esc останавливает запись и перевод.'],
     ['Чтение вслух',
       'Кнопка 🔊 у поля текста, у каждого варианта, у «Своего варианта» и у ответов модели читает текст вслух. Пока текст звучит, кнопка и текст подсвечены зелёным; второе нажатие — пауза (подсветка текста снимается), третье — продолжить. Кнопка ■ рядом, Esc или другая кнопка 🔊 останавливают чтение; правка текста — тоже. Формулы LaTeX не читаются.',
       '- Голоса скачиваются в меню моделей (кнопка с названием модели вверху), по голосу на язык. Вместе с первым голосом один раз скачивается программа озвучки sherpa-onnx. Голос не занимает память постоянно: он запускается на секунду-две для каждой фразы.',
@@ -1664,7 +1746,8 @@ const HELP = {
       'If the language of the result is the language of the text, the program does not translate but corrects the text: first comes the corrected version with the changes highlighted, then rephrasings. “Remarks” is a list of logical and semantic inaccuracies.'],
     ['Ask the model',
       'At the bottom left is a chat with the model: questions about the translation, terms, grammar. The model sees only this chat; “Reset” starts the conversation anew.',
-      '- Voice conversation (1.4): 🎤 in the question row — click and speak (up to 10 minutes), click again — the model transcribes the question (it stays in the chat; the button under it copies its text) and answers: the voice reads the answer sentence by sentence while the model is still writing. The language of the conversation is chosen in the window header; the answer length and temperature are as in “Settings”. 🎤 during an answer stops it and turns on the microphone; “Stop” and Esc stop; “Reset” erases everything. While the model listens and thinks, the window has a purple frame.'],
+      '- Voice conversation (1.4): 🎤 in the question row — click and speak (up to 10 minutes), click again — the model transcribes the question (it stays in the chat; the button under it copies its text) and answers: the voice reads the answer sentence by sentence while the model is still writing. The language of the conversation is chosen in the window header; the answer length and temperature are as in “Settings”. 🎤 during an answer stops it and turns on the microphone; “Stop” and Esc stop; “Reset” erases everything. While the model listens and thinks, the window has a purple frame.',
+      '- Conversation without the button (1.6): the button next to 🎤 turns on a mode in which the model listens by itself: speak, and after a pause (1.5 seconds) the question goes to the model, it answers by voice and listens again (“Listening…” in the chat). While the program speaks, the microphone is off; if the “Conversation test” showed that the program does not hear itself, you can interrupt the answer by voice. 30 seconds of silence, the same button, Esc, “Stop”, 🎤 or “Reset” turn the mode off.'],
     ['Glossary',
       'The “Glossary” tab next to the chat. Terms found in the text are passed to the model; the button next to “Translate” shows how many. You can have several glossaries; the “⋯” menu offers a new glossary, a copy, import of a table (.tsv, .csv, .txt, also from Excel) and export.'],
     ['Saved',
@@ -1689,6 +1772,12 @@ const HELP = {
       '- Allow the microphone: in Windows — Settings → Privacy & security → Microphone (also for desktop apps); macOS and Android ask by themselves.',
       '- Speech recordings (MP3, WAV, M4A, OGG — a voice message, for example) are opened with the “File” button: a recording is divided at the pauses into parts of up to 30 seconds, each is recognized and translated; ▶ next to a part plays it.',
     ],
+    ['Translator for two',
+      'The “For two” button at the top (on a phone — in the “⋮” menu) opens a window for a conversation of two people in different languages: each has their own half of the window with their language (A and B) and a “Speak” button. Press “Speak” and talk, press it again (or the other person’s button) — done: your text appears in your half, the translation in the other person’s half, and a voice reads it aloud in the other person’s language.',
+      '- On a phone the halves are at the top and the bottom, the top one upside down: put the phone between the two people. The labels of the other person’s half are in their language (if it is one of the interface languages, otherwise in English).',
+      '- The languages are chosen at the top of each half; a voice for each language is downloaded in the model menu (without a voice the translation is shown as text only).',
+      '- The Gemma 4 model with the file for pictures and speech listens to the speech; the same model translates, as in the translation window (with the glossary). A turn can be up to 10 minutes long; the text appears as you speak.',
+      '- “Copy” and “Save .txt” — the whole conversation (what was said and the translations); “Reset” erases it; Esc stops the recording and the translation.'],
     ['Reading aloud',
       'The 🔊 button at the text field, at every variant, at “Your version” and at the model’s answers reads the text aloud. While the text is read, the button and the text are highlighted in green; a second click pauses (the text is no longer highlighted), a third continues. The ■ button next to it, Esc or another 🔊 button stops reading, and so does editing the text. LaTeX formulas are not read.',
       '- Voices are downloaded in the model menu (the button with the model name at the top), one voice per language. With the first voice, the speech program sherpa-onnx is downloaded once. A voice does not stay in memory: it starts for a second or two for every phrase.',
@@ -1743,7 +1832,8 @@ const HELP = {
       'Wenn die Zielsprache gleich der Sprache des Textes ist, übersetzt das Programm nicht, sondern korrigiert den Text: Zuerst kommt die korrigierte Fassung mit hervorgehobenen Änderungen, dann Umformulierungen. „Anmerkungen“ ist eine Liste logischer und inhaltlicher Ungenauigkeiten.'],
     ['Modell fragen',
       'Unten links ist ein Chat mit dem Modell: Fragen zur Übersetzung, zu Begriffen, zur Grammatik. Das Modell sieht nur diesen Chat; „Neu beginnen“ startet das Gespräch von vorn.',
-      '- Gespräch per Stimme (1.4): 🎤 in der Fragezeile – klicken und sprechen (bis zu 10 Minuten), noch einmal klicken – das Modell schreibt die Frage auf (sie bleibt im Chat; die Schaltfläche darunter kopiert ihren Text) und antwortet: Die Stimme liest die Antwort Satz für Satz, während das Modell weiterschreibt. Die Sprache des Gesprächs wird in der Kopfzeile des Fensters gewählt; Länge der Antwort und Temperatur – wie in den „Einstellungen“. 🎤 während einer Antwort hält sie an und schaltet das Mikrofon ein; „Stopp“ und Esc halten an; „Neu beginnen“ löscht alles. Solange das Modell zuhört und nachdenkt, hat das Fenster einen violetten Rahmen.'],
+      '- Gespräch per Stimme (1.4): 🎤 in der Fragezeile – klicken und sprechen (bis zu 10 Minuten), noch einmal klicken – das Modell schreibt die Frage auf (sie bleibt im Chat; die Schaltfläche darunter kopiert ihren Text) und antwortet: Die Stimme liest die Antwort Satz für Satz, während das Modell weiterschreibt. Die Sprache des Gesprächs wird in der Kopfzeile des Fensters gewählt; Länge der Antwort und Temperatur – wie in den „Einstellungen“. 🎤 während einer Antwort hält sie an und schaltet das Mikrofon ein; „Stopp“ und Esc halten an; „Neu beginnen“ löscht alles. Solange das Modell zuhört und nachdenkt, hat das Fenster einen violetten Rahmen.',
+      '- Gespräch ohne Taste (1.6): Die Schaltfläche neben 🎤 schaltet einen Modus ein, in dem das Modell selbst zuhört: Sprechen Sie, nach einer Pause (1,5 Sekunden) geht die Frage an das Modell, es antwortet per Stimme und hört wieder zu („Ich höre zu …“ im Chat). Während das Programm spricht, ist das Mikrofon aus; zeigte der „Gesprächstest“, dass das Programm sich selbst nicht hört, können Sie die Antwort mit der Stimme unterbrechen. 30 Sekunden Stille, dieselbe Schaltfläche, Esc, „Stopp“, 🎤 oder „Neu beginnen“ schalten den Modus aus.'],
     ['Glossar',
       'Der Reiter „Glossar“ neben dem Chat. Im Text gefundene Begriffe werden an das Modell übergeben; die Schaltfläche neben „Übersetzen“ zeigt, wie viele. Es kann mehrere Glossare geben; das Menü „⋯“ bietet ein neues Glossar, eine Kopie, den Import einer Tabelle (.tsv, .csv, .txt, auch aus Excel) und den Export.'],
     ['Gespeichert',
@@ -1768,6 +1858,12 @@ const HELP = {
       '- Das Mikrofon muss erlaubt sein: in Windows – Einstellungen → Datenschutz und Sicherheit → Mikrofon (auch für Desktop-Apps); macOS und Android fragen selbst.',
       '- Sprachaufnahmen (MP3, WAV, M4A, OGG – zum Beispiel eine Sprachnachricht) öffnet die Schaltfläche „Datei“: Die Aufnahme wird an den Pausen in Teile von bis zu 30 Sekunden geteilt, jeder wird erkannt und übersetzt; ▶ neben einem Teil spielt ihn ab.',
     ],
+    ['Übersetzer für zwei',
+      'Die Schaltfläche „Zu zweit“ oben (auf dem Telefon – im Menü „⋮“) öffnet ein Fenster für ein Gespräch zweier Menschen in verschiedenen Sprachen: Jeder hat seine Hälfte des Fensters mit seiner Sprache (A und B) und einer Schaltfläche „Sprechen“. Drücken Sie „Sprechen“ und sprechen Sie, drücken Sie noch einmal (oder die Schaltfläche des Gegenübers) – fertig: In Ihrer Hälfte erscheint Ihr Text, in der Hälfte des Gegenübers die Übersetzung, und eine Stimme liest sie in seiner Sprache vor.',
+      '- Auf dem Telefon liegen die Hälften oben und unten, die obere steht auf dem Kopf: Legen Sie das Telefon zwischen die beiden. Die Beschriftungen der Hälfte des Gegenübers sind in seiner Sprache (wenn es eine der Sprachen der Oberfläche ist, sonst auf Englisch).',
+      '- Die Sprachen wählen Sie oben in jeder Hälfte; eine Stimme für jede Sprache laden Sie im Modellmenü herunter (ohne Stimme erscheint die Übersetzung nur als Text).',
+      '- Die Sprache hört das Modell Gemma 4 mit der Datei für Bilder und Sprache; dasselbe Modell übersetzt, wie im Übersetzungsfenster (mit dem Glossar). Ein Beitrag kann bis zu 10 Minuten lang sein; der Text erscheint schon beim Sprechen.',
+      '- „Kopieren“ und „.txt speichern“ – das ganze Gespräch (das Gesagte und die Übersetzungen); „Neu beginnen“ löscht es; Esc hält Aufnahme und Übersetzung an.'],
     ['Vorlesen',
       'Die Schaltfläche 🔊 beim Textfeld, bei jeder Variante, bei „Ihre Fassung“ und bei den Antworten des Modells liest den Text vor. Während der Text vorgelesen wird, sind Schaltfläche und Text grün hervorgehoben; ein zweiter Klick pausiert (der Text ist dann nicht mehr hervorgehoben), ein dritter setzt fort. Die Schaltfläche ■ daneben, Esc oder eine andere Schaltfläche 🔊 beendet das Vorlesen, ebenso das Bearbeiten des Textes. LaTeX-Formeln werden nicht vorgelesen.',
       '- Stimmen werden im Modellmenü heruntergeladen (die Schaltfläche mit dem Modellnamen oben), eine Stimme pro Sprache. Mit der ersten Stimme wird einmalig das Sprachausgabe-Programm sherpa-onnx heruntergeladen. Eine Stimme belegt keinen Arbeitsspeicher auf Dauer: Sie startet für jede Phrase für ein bis zwei Sekunden.',
@@ -1822,7 +1918,8 @@ const HELP = {
       'Si el idioma del resultado coincide con el del texto, el programa no traduce, sino que corrige el texto: primero aparece la versión corregida con los cambios resaltados y después las reformulaciones. «Observaciones» es una lista de imprecisiones lógicas y de sentido.'],
     ['Preguntar al modelo',
       'Abajo a la izquierda hay una conversación con el modelo: preguntas sobre la traducción, los términos o la gramática. El modelo solo ve esta conversación; «Reiniciar» la empieza de nuevo.',
-      '- Conversación de viva voz (1.4): 🎤 en la fila de la pregunta: pulse y hable (hasta 10 minutos), pulse otra vez: el modelo transcribe la pregunta (queda en la conversación; el botón de debajo copia su texto) y responde; la voz lee la respuesta frase a frase mientras el modelo sigue escribiendo. El idioma de la conversación se elige en la cabecera de la ventana; la longitud de la respuesta y la temperatura son las de «Ajustes». 🎤 durante una respuesta la detiene y enciende el micrófono; «Detener» y Esc detienen; «Reiniciar» lo borra todo. Mientras el modelo escucha y piensa, la ventana tiene un marco morado.'],
+      '- Conversación de viva voz (1.4): 🎤 en la fila de la pregunta: pulse y hable (hasta 10 minutos), pulse otra vez: el modelo transcribe la pregunta (queda en la conversación; el botón de debajo copia su texto) y responde; la voz lee la respuesta frase a frase mientras el modelo sigue escribiendo. El idioma de la conversación se elige en la cabecera de la ventana; la longitud de la respuesta y la temperatura son las de «Ajustes». 🎤 durante una respuesta la detiene y enciende el micrófono; «Detener» y Esc detienen; «Reiniciar» lo borra todo. Mientras el modelo escucha y piensa, la ventana tiene un marco morado.',
+      '- Conversación sin botón (1.6): el botón junto a 🎤 activa un modo en el que el modelo escucha por sí solo: hable, y tras una pausa (1,5 segundos) la pregunta va al modelo, que responde de viva voz y vuelve a escuchar («Escuchando…» en la conversación). Mientras el programa habla, el micrófono está apagado; si la «Prueba de conversación» mostró que el programa no se oye a sí mismo, puede interrumpir la respuesta con la voz. 30 segundos de silencio, el mismo botón, Esc, «Detener», 🎤 o «Reiniciar» desactivan el modo.'],
     ['Glosario',
       'La pestaña «Glosario», junto a la conversación. Los términos que aparecen en el texto se envían al modelo; el botón junto a «Traducir» muestra cuántos. Puede tener varios glosarios; el menú «⋯» ofrece un glosario nuevo, una copia, importar una tabla (.tsv, .csv, .txt, también de Excel) y exportar.'],
     ['Guardados',
@@ -1847,6 +1944,12 @@ const HELP = {
       '- Hay que permitir el micrófono: en Windows, Configuración → Privacidad y seguridad → Micrófono (también para las aplicaciones de escritorio); macOS y Android lo preguntan solos.',
       '- Las grabaciones de voz (MP3, WAV, M4A, OGG; por ejemplo, un mensaje de voz) se abren con el botón «Archivo»: la grabación se divide en las pausas en partes de hasta 30 segundos, y cada una se reconoce y se traduce; ▶ junto a una parte la reproduce.',
     ],
+    ['Traductor para dos',
+      'El botón «Para dos» de arriba (en el teléfono, en el menú «⋮») abre una ventana para la conversación de dos personas en idiomas distintos: cada una tiene su mitad de la ventana con su idioma (A y B) y un botón «Hablar». Pulse «Hablar» y hable, pulse otra vez (o el botón de la otra persona) y listo: en su mitad aparece su texto; en la mitad de la otra persona, la traducción, y una voz la lee en voz alta en el idioma de esa persona.',
+      '- En el teléfono las mitades están arriba y abajo, y la de arriba, invertida: ponga el teléfono entre las dos personas. Los textos de la mitad de la otra persona están en su idioma (si es uno de los idiomas de la interfaz; si no, en inglés).',
+      '- Los idiomas se eligen arriba de cada mitad; la voz de cada idioma se descarga en el menú de modelos (sin voz, la traducción se muestra solo como texto).',
+      '- El habla la escucha el modelo Gemma 4 con el archivo de imágenes y voz; el mismo modelo traduce, como en la ventana de traducción (con el glosario). Una intervención puede durar hasta 10 minutos; el texto aparece mientras habla.',
+      '- «Copiar» y «Guardar .txt»: toda la conversación (lo dicho y las traducciones); «Reiniciar» la borra; Esc detiene la grabación y la traducción.'],
     ['Lectura en voz alta',
       'El botón 🔊 junto al campo de texto, a cada variante, a «Su versión» y a las respuestas del modelo lee el texto en voz alta. Mientras suena, el botón y el texto se resaltan en verde; un segundo clic hace una pausa (el texto deja de estar resaltado) y un tercero continúa. El botón ■ de al lado, Esc u otro botón 🔊 detienen la lectura, y también editar el texto. Las fórmulas LaTeX no se leen.',
       '- Las voces se descargan en el menú de modelos (el botón con el nombre del modelo, arriba), una voz por idioma. Con la primera voz se descarga una sola vez el programa de voz sherpa-onnx. Una voz no ocupa la memoria de forma permanente: se inicia uno o dos segundos para cada frase.',
@@ -1901,7 +2004,8 @@ const HELP = {
       '如果结果语言与文本语言相同，程序不翻译，而是校改文本：首先是突出显示修改的修正版，然后是改写。“意见”列出逻辑和语义上的不准确之处。'],
     ['询问模型',
       '左下方是与模型的对话：可以询问译文、术语、语法等问题。模型只能看到这段对话；“重置”会重新开始对话。',
-      '- 语音对话（1.4）：提问栏中的 🎤——点击后说话（最长 10 分钟），再点一次——模型转写问题（问题留在对话中，下方按钮可复制文字）并回答：模型一边写，语音一边逐句朗读回答。对话语言在窗口标题栏中选择；回答长度和温度与“设置”中相同。回答时点击 🎤 会停止回答并打开麦克风；“停止”和 Esc 用于停止；“重置”清除全部内容。模型听和思考时，窗口显示紫色边框。'],
+      '- 语音对话（1.4）：提问栏中的 🎤——点击后说话（最长 10 分钟），再点一次——模型转写问题（问题留在对话中，下方按钮可复制文字）并回答：模型一边写，语音一边逐句朗读回答。对话语言在窗口标题栏中选择；回答长度和温度与“设置”中相同。回答时点击 🎤 会停止回答并打开麦克风；“停止”和 Esc 用于停止；“重置”清除全部内容。模型听和思考时，窗口显示紫色边框。',
+      '- 免按键对话（1.6）：🎤 旁边的按钮开启一种模式，模型会自己聆听：您说话，停顿（1.5 秒）后问题发给模型，模型用语音回答后继续聆听（对话中显示“正在聆听……”）。程序说话时麦克风关闭；如果“对话测试”显示程序听不到自己，可以用语音打断回答。30 秒无人说话、再点同一按钮、Esc、“停止”、🎤 或“重置”都会关闭该模式。'],
     ['术语表',
       '对话旁边的“术语表”标签页。文本中出现的词条会发送给模型；“翻译”旁的按钮显示词条数量。可以有多个术语表；“⋯”菜单可新建术语表、创建副本、导入表格（.tsv、.csv、.txt，也可来自 Excel）和导出。'],
     ['已保存',
@@ -1926,6 +2030,12 @@ const HELP = {
       '- 需要允许使用麦克风：Windows 中在“设置 → 隐私和安全性 → 麦克风”（包括桌面应用）；macOS 和 Android 会自动询问。',
       '- 语音录音（MP3、WAV、M4A、OGG，例如语音消息）用“文件”按钮打开：录音按停顿分成最长 30 秒的片段，每段都会识别并翻译；片段旁的 ▶ 可以播放。',
     ],
+    ['双人翻译',
+      '顶部的“双人”按钮（手机上在“⋮”菜单中）打开一个窗口，供说不同语言的两个人对话：每人有自己的半个窗口、自己的语言（A 和 B）和“说话”按钮。按“说话”开始说，再按一次（或按对方的按钮）——完成：您的那一半显示您的原话，对方的那一半显示译文，并由语音用对方的语言朗读。',
+      '- 手机上两半分在上下，上面一半是倒置的：把手机放在两人之间。对方那一半的文字使用对方的语言（如果是界面语言之一，否则为英语）。',
+      '- 每一半的顶部选择语言；每种语言的语音在模型菜单中下载（没有语音时译文只显示文字）。',
+      '- 语音由 Gemma 4 模型配合图片与语音文件来听；翻译由同一模型完成，与翻译窗口相同（使用词汇表）。每次发言最长 10 分钟；文字随说随出。',
+      '- “复制”和“保存 .txt”——整段对话（原话和译文）；“重置”清除对话；Esc 停止录音和翻译。'],
     ['朗读',
       '文本框、每个版本、“您的版本”和模型回答旁的 🔊 按钮可以朗读文本。朗读时按钮和文本以绿色突出显示；再点一次暂停（文本不再突出显示），第三次继续。旁边的 ■ 按钮、Esc 或另一个 🔊 按钮会停止朗读，编辑文本也会停止朗读。LaTeX 公式不会被朗读。',
       '- 语音在模型菜单（顶部显示模型名称的按钮）中下载，每种语言一个语音。下载第一个语音时，会一次性下载语音合成程序 sherpa-onnx。语音不会长期占用内存：每句话只运行一两秒。',
@@ -2034,6 +2144,10 @@ const ICON = {
   dice: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>', 16),
   file: svg('<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>', 16),
   mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>', 16),
+  // переводчик для двоих (1.6): две реплики навстречу друг другу
+  duo: svg('<path d="M3 4.5h11v7.5H8l-3.5 3v-3H3z"/><path d="M17 9h4v7.5h-1.5v3l-3.5-3h-5.5V14"/>', 16),
+  // разговор без кнопки (1.6): микрофон и волны вокруг — программа слушает сама
+  micAuto: svg('<rect x="10" y="5" width="4" height="8.5" rx="2"/><path d="M7.8 11a4.2 4.2 0 0 0 8.4 0"/><path d="M12 15.2V18"/><path d="M5 6.5a9 9 0 0 0 0 11"/><path d="M19 6.5a9 9 0 0 1 0 11"/><path d="M2.5 4a12.5 12.5 0 0 0 0 16"/><path d="M21.5 4a12.5 12.5 0 0 1 0 16"/>', 16),
   play: svg('<path d="M8 5.5v13l10.5-6.5z"/>', 16),
   speaker: svg('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.2 6.5a8 8 0 0 1 0 11"/>', 16),
   pause: svg('<path d="M9 6.5v11M15 6.5v11" stroke-width="3"/>', 16),
@@ -4530,6 +4644,7 @@ function markForgotten() {
 
 // opts.sampling — свои параметры генерации для этого вопроса (упражнение, проверка «Учебного примера»).
 async function askSend(opts = {}) {
+  askAutoOff();   // вопрос текстом или «Стоп» — разговор без кнопки выключается (1.6)
   if (askCtl) { askCtl.abort(); return; }
   const input = $('#askInput');
   const q = input.value.trim();
@@ -4617,6 +4732,7 @@ async function askAnswer(q, um, opts = {}) {
 // «Обновить»: стереть переписку. Модель помнит разговор только потому, что программа каждый раз
 // отправляет его целиком, поэтому после очистки она его не знает. Сама модель остаётся в памяти.
 function askReset() {
+  askAutoOff();
   askEpoch++;
   if (mic && mic.kind === 'ask') micStop(false);
   askReaderStop(); askWorking(false); askVoiceNote('');
@@ -4680,6 +4796,7 @@ const ASK_VISION_UI = {
 };
 
 async function askMicToggle() {
+  if (askAuto) askAutoOff();   // разговор без кнопки (1.6): 🎤 — снова по кнопке
   if (mic && mic.kind === 'ask') { micStop(true); return; }
   if (mic) micStop(false);   // шла диктовка в поле текста — отменить её
   if (busy || docCtl) { toast(t('Дождитесь окончания или нажмите «Стоп»')); return; }
@@ -4720,19 +4837,21 @@ async function askMicPrepare() {
 // Вопрос голосом (1.4; 1.6 — до 10 минут): куски записи распознаются по одному, пока человек говорит (speechQueue), их
 // текст встаёт в реплику; второе нажатие 🎤 (или 10 минут) — последний кусок, и весь текст — один вопрос; ответ —
 // голосом. Esc, «Назад» во время записи, «Обновить» — вопрос отменяется (реплика уходит); «Стоп» и Esc после записи —
-// тоже.
-function askDictation(um) {
+// тоже. auto — разговор без кнопки (1.6): сначала «Слушаю…», конец вопроса — пауза (speechDetector), после ответа —
+// снова слушать (askAutoAfter); отмена выключает режим.
+function askDictation(um, auto) {
   const body = um.querySelector('.msg-body');
   const rec = el('div', 'msg-rec');
   um.prepend(rec);
   const lang = askVoiceLang(), epoch = askEpoch, ctl = new AbortController();
-  const A = { texts: [], ended: false, over: false, tEnd: 0, work: null };
+  const A = { texts: [], ended: false, over: false, tEnd: 0, work: null, auto: !!auto, heard: !auto };
   const sep = lang === 'zh' || lang === 'ja' ? '' : ' ';
   const text = () => A.texts.filter(Boolean).join(sep);
   let Q = null, recText = '';
   const show = () => {
     if (A.over || !Q) return;
     const n = Q.count(), k = Q.done();
+    if (!A.ended && !A.heard) { rec.textContent = '🎤 ' + t('Слушаю… Говорите — после паузы модель ответит'); return; }
     if (!A.ended) { rec.textContent = '🎤 ' + [recText, n ? t('распознано кусков: {i} из {n}', { i: k, n }) : ''].filter(Boolean).join(' · '); return; }
     if (A.work) A.work.phase(n > 1 ? t('Распознаю конец записи: кусок {i} из {n}', { i: Math.min(k + 1, n), n }) : t('Модель слушает запись…'));
   };
@@ -4751,10 +4870,13 @@ function askDictation(um) {
     if (mic && mic.kind === 'ask') micStop(false);
     free();
     um.remove(); askEmptyCheck();
+    if (A.auto && askAuto) askAutoOff();   // разговор без кнопки: отмена (Esc, «Стоп», «Обновить», сбой) выключает его
   };
   ctl.signal.addEventListener('abort', () => A.cancel());
   A.status = (s) => { recText = s; show(); };
   A.add = (pcm) => Q.add(pcm);
+  // разговор без кнопки: человек заговорил — «Слушаю…» становится записью вопроса
+  A.heardNow = () => { if (A.heard) return; A.heard = true; um.classList.remove('listening'); show(); };
   A.finish = async (pcm) => {
     if (A.over) return;
     A.ended = true; A.tEnd = performance.now();   // конец речи: от него считается ожидание первого звука ответа
@@ -4769,6 +4891,7 @@ function askDictation(um) {
     const q = text();
     if (!ok || !Q.count() || !q) {
       um.remove(); askEmptyCheck();
+      if (ok && A.auto) { askAutoAfter(null); return; }   // разговор без кнопки: шум, не речь — слушать дальше
       if (ok) toast(!Q.count() ? t('Ничего не записано — проверьте микрофон') : t('Модель не разобрала речь — попробуйте ещё раз, ближе к микрофону'));
       return;
     }
@@ -4783,9 +4906,380 @@ function askDictation(um) {
     meta.appendChild(cb);
     um.appendChild(meta);
     askScroll();
-    await askAnswer(q, um, { voice: { lang, t0: A.tEnd } });
+    const answer = askAnswer(q, um, { voice: { lang, t0: A.tEnd } });
+    if (A.auto) askAutoAfter(answer);
+    await answer;
   };
   return A;
+}
+
+/* --- разговор без кнопки (1.6) --- */
+
+// Решение автора от 09.12.2026: отдельная кнопка рядом с 🎤 (#askAuto) включает режим — модель слушает сама: человек
+// заговорил (speechDetector) → замолчал на LISTEN.autoPause секунд → вопрос уходит модели → ответ читается голосом →
+// снова «Слушаю…». LISTEN.autoIdle секунд никто не говорит (а программа молчит) — режим выключается сам. Пока программа
+// говорит, микрофон молчит («рация») и включается через LISTEN.autoAfter после голоса; перебивать голосом можно только
+// там, где «Тест разговора» показал, что программа себя не слышит (talkEcho 'quiet' — askAutoBarge): тогда микрофон
+// слушает и во время ответа, а речь человека останавливает ответ и голос. Выключают режим: та же кнопка, Esc, «Стоп»,
+// «Обновить», 🎤, вопрос текстом, «Назад» телефона.
+let askAuto = null;   // { idle, idleFrom } — режим включён
+
+function askAutoBarge() {
+  const e = store.get('talkEcho', null);
+  return !!(e && e.verdict === 'quiet');
+}
+
+async function askAutoToggle() {
+  if (askAuto) { askAutoOff(); return; }
+  if (busy || docCtl) { toast(t('Дождитесь окончания или нажмите «Стоп»')); return; }
+  if (!isReady()) { needModel(); return; }
+  const v = STATE && STATE.vision;
+  if (!(v && v.current)) { askVoiceNote(ASK_VISION_UI.noModel()); return; }
+  const md = navigator.mediaDevices;
+  if (!md || !md.getUserMedia) { askVoiceNote(t('В этом окне нет доступа к микрофону.')); return; }
+  if (mic) micStop(false);
+  if (askCtl) askCtl.abort();
+  askReaderStop(); stopSpeech(); askVoiceNote('');
+  // файла для речи ещё нет — сначала вопрос и скачивание (как у 🎤), потом нажать ещё раз
+  const f = (v.files || []).find(x => x.id === v.current);
+  if (!f || !f.present) { await askMicPrepare(); return; }
+  if (!v.loaded) post('/api/vision', { action: 'on' }).catch(() => { /* ensureVision после записи скажет, что не так */ });
+  askAuto = { idle: null, idleFrom: performance.now() };
+  const b = $('#askAuto');
+  b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+  askVoiceNote(askAutoBarge() ? t('Разговор без кнопки: говорите, когда хотите, — можно и перебить ответ голосом.')
+    : t('Разговор без кнопки: говорите после «Слушаю…»; пока программа говорит, микрофон молчит.'));
+  askAutoListen();
+}
+
+// Выключить режим (note — почему, над перепиской).
+function askAutoOff(note) {
+  const S = askAuto;
+  if (!S) return;
+  askAuto = null;
+  clearInterval(S.idle);
+  const b = $('#askAuto');
+  b.classList.remove('on'); b.setAttribute('aria-pressed', 'false');
+  if (mic && mic.auto) micStop(false);
+  askVoiceNote(note || '');
+}
+
+// Слушать: новая реплика «Слушаю…» и запись с поиском начала и конца речи.
+function askAutoListen() {
+  const S = askAuto;
+  if (!S || mic) return;
+  if (!isReady()) { askAutoOff(); return; }
+  const um = addAskMsg('user', ''); um.classList.add('rec', 'listening');
+  const A = askDictation(um, true);
+  S.idleFrom = performance.now();
+  clearInterval(S.idle);
+  S.idle = setInterval(() => {
+    if (askAuto !== S || A.over || A.heard) { clearInterval(S.idle); return; }
+    if (askCtl || askReader) { S.idleFrom = performance.now(); return; }   // программа говорит — тишина не считается
+    if (performance.now() - S.idleFrom > LISTEN.autoIdle * 1000) askAutoOff(t('Разговор без кнопки выключен: {n} секунд тишины.', { n: LISTEN.autoIdle }));
+  }, 500);
+  micRecord({ kind: 'ask', auto: true, btn: $('#askAuto'), max: LISTEN.maxDictation, onPiece: A.add, status: A.status,
+    onVad: (ev) => {
+      if (ev === 'start') {
+        A.heardNow();
+        if (mic) mic.btn.classList.add('speaking');
+        if (askCtl) askCtl.abort();   // перебили голосом: ответ и голос — прочь
+        askReaderStop(); stopSpeech();
+      } else if (ev === 'end' && mic && mic.auto) micStop(true);
+    },
+    fail: (s) => { askAutoOff(s); A.cancel(); }, cancel: () => A.cancel(), done: (pcm) => A.finish(pcm) });
+}
+
+// После вопроса — снова слушать: с «перебивать» — сразу (речь остановит ответ), иначе — когда модель ответила и голос
+// дочитал (и ещё LISTEN.autoAfter секунды).
+async function askAutoAfter(answer) {
+  const S = askAuto;
+  if (!S) return;
+  if (answer && askAutoBarge()) { await sleep(100); if (askAuto === S) askAutoListen(); return; }
+  if (answer) { try { await answer; } catch (e) { /* ответ показал свою ошибку */ } }
+  while (askAuto === S && (askReader || askCtl)) await sleep(150);
+  await sleep(LISTEN.autoAfter * 1000);
+  if (askAuto === S && !askReader && !askCtl) askAutoListen();
+}
+
+/* ===================== Переводчик для двоих (1.6) ===================== */
+
+// Решение автора от 09.12.2026: отдельное окно (кнопка «Для двоих» в шапке); два языка — A и B, у каждого свой голос;
+// у каждой половины окна — своя кнопка «Говорить»: нажать — говорить (до 10 минут, текст по ходу речи, как у
+// диктовки), нажать ещё раз (или кнопку собеседника) — готово: текст на языке говорящего, перевод на язык собеседника
+// (тот же путь, что у окна документа: куски по абзацам, askVariant, словарь, формулы) и перевод вслух голосом его
+// языка. Каждая половина — разговор на своём языке: свои реплики и переводы реплик собеседника. На компьютере — две
+// колонки, на телефоне — две половины экрана, верхняя (B) перевёрнута для собеседника напротив; надписи половины B — на
+// её языке, если это язык интерфейса, иначе по-английски (tIn). Реплики обрабатываются по очереди (DUO.chain);
+// «Копировать», «Сохранить .txt», «Обновить» — стереть; Esc — остановить запись и перевод.
+const DUO = { turns: [], chain: Promise.resolve(), sides: {} };
+const duoOther = (who) => who === 'a' ? 'b' : 'a';
+
+// Текст на языке lang, если это язык интерфейса, иначе — по-английски (надписи половины собеседника).
+function tIn(lang, s, vars) {
+  let r = lang === 'ru' ? s : I18N[s] ? I18N[s][I18N_COL[lang] != null ? I18N_COL[lang] : I18N_COL.en] : null;
+  if (typeof r !== 'string') r = s;
+  return vars ? r.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m)) : r;
+}
+
+// Языки половин: запомненные; сначала — язык слева вверху (или интерфейса) и язык справа (или английский/русский).
+function duoLangs() {
+  const L = store.get('duoLangs', null);
+  if (L && LANGS[L.a] && LANGS[L.b] && L.a !== L.b) return L;
+  const a = LANGS[LS.src] ? LS.src : LANGS[UI_LANG] ? UI_LANG : 'ru';
+  const b = LANGS[LS.tgt] && LS.tgt !== a ? LS.tgt : a === 'en' ? 'ru' : 'en';
+  return { a, b };
+}
+function duoSetLang(who, lang) {
+  const L = duoLangs();
+  if (L[duoOther(who)] === lang) L[duoOther(who)] = L[who];   // тот же язык, что у собеседника, — поменять местами
+  L[who] = lang;
+  store.set('duoLangs', L);
+  renderDuo();
+}
+
+function duoNote(s) { const n = $('#duoNote'); n.textContent = s || ''; n.hidden = !s; }
+const DUO_VISION_UI = {
+  note: (s) => duoNote(s),
+  status: (s) => duoNote(s),
+  confirm: (f, sig) => confirmVision(f, sig, $('#duoNote'), true),
+  loading: () => t('Загружаю модель вместе с файлом для картинок и речи…'),
+  downloading: (p) => t('Скачиваю файл для картинок и речи: {p} %', { p }),
+  noModel: () => t('Речь слушает модель Gemma 4 из каталога (E2B или E4B). Выберите её в меню моделей.'),
+};
+
+function openDuo() { showPane('duo'); renderDuo(); }
+
+// Телефон: половины — на весь остаток экрана под шапкой и кнопками окна, чтобы обе кнопки «Говорить» были видны.
+function fitDuo() {
+  const box = $('#duoBox');
+  if ($('#duoView').hidden || !narrow()) { box.style.height = ''; return; }
+  const top = box.getBoundingClientRect().top + (document.scrollingElement || document.documentElement).scrollTop;
+  box.style.height = Math.max(420, Math.floor(window.innerHeight - top - 8)) + 'px';
+}
+
+// Половины окна: язык, голос, переписка, кнопка «Говорить»; реплики рисуются заново.
+function renderDuo() {
+  const box = $('#duoBox');
+  box.innerHTML = '';
+  const L = duoLangs();
+  DUO.sides = {};
+  for (const who of ['a', 'b']) {
+    const lang = L[who];
+    const side = el('section', 'duo-side');
+    side.dataset.who = who;
+    side.lang = lang;
+    const head = el('div', 'duo-head');
+    const sel = el('select', 'duo-lang');
+    sel.setAttribute('aria-label', who === 'a' ? t('Язык A') : t('Язык B'));
+    for (const k of Object.keys(LANGS)) { const o = el('option', '', langName(k)); o.value = k; sel.appendChild(o); }
+    sel.value = lang;
+    sel.disabled = !!(mic && mic.kind === 'duo');
+    sel.onchange = (e) => duoSetLang(who, e.target.value);
+    head.appendChild(el('b', '', who === 'a' ? 'A' : 'B'));
+    head.appendChild(sel);
+    const v = voiceFor(lang);
+    head.appendChild(el('span', 'duo-voice' + (v ? '' : ' warn'), v ? t('голос: {v}', { v: voiceLabel(v).replace(langName(lang) + ' · ', '') })
+      : t('нет голоса — перевод на этот язык только текстом (голос — в меню моделей)')));
+    side.appendChild(head);
+    const log = el('div', 'duo-log');
+    log.setAttribute('aria-live', 'polite');
+    log.appendChild(el('div', 'duo-empty', tIn(lang, 'Нажмите «Говорить» и говорите на своём языке — собеседник услышит перевод.')));
+    side.appendChild(log);
+    const b = el('button', 'duo-mic needs-model');
+    b.type = 'button';
+    b.appendChild(el('span', 'ic')).innerHTML = ICON.mic;
+    b.appendChild(el('span', '', tIn(lang, 'Говорить')));
+    b.title = t('Говорит {w}: нажмите и говорите на языке «{l}» (до 10 минут), нажмите ещё раз — перевод прозвучит голосом собеседника', { w: who === 'a' ? 'A' : 'B', l: langLower(lang) });
+    b.onclick = () => duoTalk(who);
+    if (mic && mic.kind === 'duo' && mic.who === who) { b.classList.add('rec'); mic.btn = b; }
+    side.appendChild(b);
+    box.appendChild(side);
+    DUO.sides[who] = { side, log, btn: b, lang };
+  }
+  for (const T of DUO.turns) { T.ui = null; duoDraw(T); }
+  fitDuo();
+}
+
+// Реплика в обеих половинах: у говорящего — его текст, у собеседника — перевод (с 🔊 и «Копировать»).
+function duoDraw(T) {
+  const own = DUO.sides[T.who], other = DUO.sides[duoOther(T.who)];
+  if (!own || !other) return;
+  if (!T.ui) {
+    for (const x of [own, other]) { const e = x.log.querySelector('.duo-empty'); if (e) e.remove(); }
+    const mk = (cls) => { const m = el('div', 'duo-msg ' + cls), body = el('div', 'duo-text'), meta = el('div', 'duo-meta'); body.dir = 'auto'; m.append(body, meta); return { m, body, meta }; };
+    const a = mk('own'), b = mk('other');
+    own.log.appendChild(a.m); other.log.appendChild(b.m);
+    T.ui = { a, b };
+  }
+  const { a, b } = T.ui;
+  const working = (meta, what) => {
+    meta.textContent = '';
+    const spin = el('span', 'work-spin'); spin.setAttribute('aria-hidden', 'true');
+    meta.append(spin, el('span', '', what));
+  };
+  // у говорящего
+  a.body.textContent = T.src;
+  a.m.classList.toggle('working', T.state === 'wait');
+  if (T.state === 'rec') {
+    const n = T.Q ? T.Q.count() : 0, k = T.Q ? T.Q.done() : 0;
+    a.meta.textContent = '🎤 ' + [T.rec || '', n ? t('распознано кусков: {i} из {n}', { i: k, n }) : ''].filter(Boolean).join(' · ');
+  } else if (T.state === 'wait') working(a.meta, t('Модель слушает запись…'));
+  else {
+    a.meta.textContent = langName(T.from);
+    if (T.src) { const cp = el('button', 'icon'); cp.type = 'button'; cp.innerHTML = ICON.copy; cp.title = t('Копировать текст'); cp.setAttribute('aria-label', cp.title); cp.onclick = () => copyWithCheck(cp, T.src); a.meta.appendChild(cp); }
+  }
+  // у собеседника
+  b.body.textContent = T.tgt;
+  b.m.classList.toggle('working', T.state === 'tr');
+  b.m.classList.toggle('err', T.state === 'err');
+  if (T.state === 'rec' || T.state === 'wait') { b.meta.textContent = ''; b.body.textContent = ''; }
+  else if (T.state === 'tr') working(b.meta, t('Перевожу…'));
+  else if (T.state === 'err') { b.body.textContent = T.err || ''; b.meta.textContent = ''; }
+  else if (!b.meta.querySelector('.speak') || b.meta.dataset.state !== T.state) {
+    b.meta.textContent = '';
+    b.meta.dataset.state = T.state;
+    b.meta.appendChild(el('span', '', langName(T.to) + (T.state === 'stopped' ? ' · ' + t('остановлено') : '')));
+    if (T.tgt) {
+      const sp = speakButton(T.to, (btn) => speakToggle(btn, b.body, T.tgt, T.to));
+      const cp = el('button', 'icon'); cp.type = 'button'; cp.innerHTML = ICON.copy; cp.title = t('Копировать перевод'); cp.setAttribute('aria-label', cp.title); cp.onclick = () => copyWithCheck(cp, T.tgt);
+      b.meta.append(sp, cp);
+      T.ui.sp = sp;
+    }
+  }
+  for (const x of [own, other]) x.log.scrollTop = x.log.scrollHeight;
+}
+
+// Кнопка «Говорить» половины who: запись (второе нажатие — готово; кнопка собеседника — его очередь).
+async function duoTalk(who) {
+  if (mic && mic.kind === 'duo' && mic.who === who) { micStop(true); return; }
+  if (mic && mic.kind === 'duo') micStop(true);   // говорил собеседник — его реплика готова, теперь очередь этой половины
+  else if (mic) micStop(false);
+  if (askAuto) askAutoOff();
+  if (busy || docCtl) { toast(t('Дождитесь окончания или нажмите «Стоп»')); return; }
+  if (!isReady()) { needModel(); return; }
+  const v = STATE && STATE.vision;
+  if (!(v && v.current)) { duoNote(DUO_VISION_UI.noModel()); return; }
+  const md = navigator.mediaDevices;
+  if (!md || !md.getUserMedia) { duoNote(t('В этом окне нет доступа к микрофону.')); return; }
+  const f = (v.files || []).find(x => x.id === v.current);
+  if (!f || !f.present) { await duoPrepare(); return; }
+  if (!v.loaded) post('/api/vision', { action: 'on' }).catch(() => { /* ensureVision после записи скажет, что не так */ });
+  stopSpeech(); askReaderStop(); duoNote('');
+  const L = duoLangs();
+  const T = { who, from: L[who], to: L[duoOther(who)], texts: [], src: '', tgt: '', rec: '', time: new Date(), ctl: new AbortController(), state: 'rec' };
+  const sep = T.from === 'zh' || T.from === 'ja' ? '' : ' ';
+  DUO.turns.push(T);
+  T.Q = speechQueue({ lang: T.from, sig: T.ctl.signal, ui: DUO_VISION_UI,
+    onText: (x) => { T.texts.push(x); T.src = T.texts.join(sep); duoDraw(T); },
+    onChange: () => duoDraw(T),
+    onError: async (e) => { if (T.state === 'gone') return; T.state = 'err'; T.err = errText(await visionFailed(e)); if (mic && mic.turn === T) micStop(false); duoDraw(T); refreshState(); } });
+  duoDraw(T);
+  for (const x of Object.values(DUO.sides)) x.side.querySelector('select').disabled = true;
+  await micRecord({ kind: 'duo', who, turn: T, btn: DUO.sides[who].btn, max: LISTEN.maxDictation, onPiece: T.Q.add,
+    status: (s) => { if (T.state === 'rec') { T.rec = s; duoDraw(T); } },
+    fail: (s) => { duoDrop(T); duoNote(s); },
+    cancel: () => { if (T.state === 'rec') duoDrop(T); duoIdle(); },
+    done: (pcm) => {
+      T.Q.add(pcm); T.state = 'wait'; duoDraw(T); duoIdle();
+      DUO.chain = DUO.chain.then(() => duoProcess(T), () => duoProcess(T));
+    } });
+}
+// Запись кончилась: языки снова можно менять.
+function duoIdle() { for (const x of Object.values(DUO.sides)) x.side.querySelector('select').disabled = false; }
+
+// Первая «Говорить» без файла для речи: спросить, скачать, загрузить модель с ним — и предложить говорить.
+async function duoPrepare() {
+  const ctl = DUO.prep = new AbortController();
+  try {
+    duoNote(await ensureVision(ctl.signal, DUO_VISION_UI) ? t('Готово: нажмите «Говорить» и говорите') : '');
+  } catch (e) {
+    duoNote(e.name === 'AbortError' ? '' : errText(await visionFailed(e)));
+    if (e.name !== 'AbortError') refreshState();
+  } finally { if (DUO.prep === ctl) DUO.prep = null; }
+}
+
+// Реплика отменена (Esc во время записи, «Обновить», сбой микрофона): убрать её.
+function duoDrop(T) {
+  if (T.state === 'gone') return;
+  T.state = 'gone';
+  T.ctl.abort();
+  DUO.turns = DUO.turns.filter(x => x !== T);
+  if (T.ui) { T.ui.a.m.remove(); T.ui.b.m.remove(); }
+}
+
+// Текст реплики → перевод (как страница документа: куски по абзацам, нейтральный вариант, словарь, формулы).
+async function duoTranslate(text, src, tgt, sig, onText) {
+  const chunks = docChunkParts(text);
+  const out = [];
+  for (const c of chunks) {
+    if (sig.aborted) throw docAbort();
+    const run = { text: c.text, ctx: '', dir: { src, tgt }, edit: false, terms: glossMatches(c.text, src, tgt), math: maskMath(c.text) };
+    const r = await askVariant(run, 'neutral', { seed: BASE_SEED, signal: sig, onText: (x) => onText(docJoinParts(chunks, out.concat(x), tgt)) });
+    out.push(r.text);
+    onText(docJoinParts(chunks, out, tgt));
+  }
+  return docJoinParts(chunks, out, tgt);
+}
+
+// Реплика записана: дождаться её текста, перевести, прочитать перевод вслух голосом собеседника.
+async function duoProcess(T) {
+  if (T.state !== 'wait') return;
+  const ok = await T.Q.wait();
+  if (T.state !== 'wait') return;
+  if (!ok) { duoDrop(T); return; }
+  if (!T.src) { duoDrop(T); toast(T.Q.count() ? t('Модель не разобрала речь — попробуйте ещё раз, ближе к микрофону') : t('Ничего не записано — проверьте микрофон')); return; }
+  T.state = 'tr'; duoDraw(T);
+  try {
+    T.tgt = await duoTranslate(T.src, T.from, T.to, T.ctl.signal, (x) => { T.tgt = x; duoDraw(T); });
+  } catch (e) {
+    if (T.state === 'gone') return;
+    if (e.name === 'AbortError') { T.state = 'stopped'; duoDraw(T); return; }
+    T.state = 'err'; T.err = errText(e); duoDraw(T); return;
+  }
+  if (T.state === 'gone') return;
+  T.state = 'done'; duoDraw(T);
+  // вслух — если собеседник ещё не заговорил сам и для его языка есть голос
+  const sp = T.ui && T.ui.sp;
+  if (sp && !mic && voiceFor(T.to) && !$('#duoView').hidden) speakToggle(sp, T.ui.b.body, T.tgt, T.to);
+}
+
+// Esc: остановить запись, перевод и чтение; true — было что остановить.
+function duoStop() {
+  let any = false;
+  if (mic && mic.kind === 'duo') { micStop(false); any = true; }
+  for (const T of DUO.turns) if (T.state === 'wait' || T.state === 'tr') { T.ctl.abort(); any = true; }
+  if (DUO.prep) { DUO.prep.abort(); any = true; }
+  return any;
+}
+
+// Разговор текстом: каждая реплика — язык говорящего и её перевод.
+function duoText() {
+  const L = duoLangs();
+  const lines = [t('Переводчик для двоих') + ' — ' + new Date().toLocaleString(LOCALE), langName(L.a) + ' ↔ ' + langName(L.b), ''];
+  for (const T of DUO.turns) {
+    if (!T.src) continue;
+    lines.push(langName(T.from) + ': ' + T.src);
+    if (T.tgt) lines.push('→ ' + langName(T.to) + ': ' + T.tgt);
+    lines.push('');
+  }
+  return lines.join('\n').trim();
+}
+function duoHas() { return DUO.turns.some(T => T.src); }
+
+function initDuo() {
+  $('#duoIcon').innerHTML = ICON.duo;
+  window.addEventListener('resize', () => { if (!$('#duoView').hidden) fitDuo(); });
+  $('#duoBtn').onclick = openDuo;
+  $('#closeDuoBtn').onclick = () => { if (mic && mic.kind === 'duo') micStop(false); stopSpeech(); duoNote(''); showPane('results'); };
+  $('#duoClearBtn').onclick = () => { duoStop(); stopSpeech(); for (const T of DUO.turns.slice()) duoDrop(T); DUO.turns = []; duoNote(''); renderDuo(); };
+  $('#duoCopyBtn').onclick = () => { if (!duoHas()) { toast(t('Разговора ещё нет')); return; } copyWithCheck($('#duoCopyBtn'), duoText()); };
+  $('#duoSaveBtn').onclick = () => {
+    if (!duoHas()) { toast(t('Разговора ещё нет')); return; }
+    const d = new Date(), p2 = (x) => String(x).padStart(2, '0');
+    const stamp = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + '-' + p2(d.getMinutes());
+    saveTextFile(t('Разговор для двоих') + ' ' + stamp + '.txt', '﻿' + duoText().replace(/\n/g, '\r\n'), true);
+  };
 }
 
 /* --- голос ответа по мере письма модели --- */
@@ -4982,7 +5476,7 @@ function showLowerTab(which) {
   $('#tabAsk').setAttribute('aria-selected', String(ask)); $('#tabGloss').setAttribute('aria-selected', String(!ask));
   $('#askInfo').hidden = !ask; $('#askLang').hidden = !ask;
   store.set('lowerTab', ask ? 'ask' : 'gloss');
-  if (!ask) glossRefreshFromDisk();
+  if (!ask) { askAutoOff(); glossRefreshFromDisk(); }   // разговор без кнопки (1.6) — только при открытой переписке
 }
 
 /* ===================== Словарь терминов ===================== */
@@ -5810,7 +6304,7 @@ async function finishTest(results, started, totalMs, kind) {
 
 function showPane(which) {
   const was = document.body.classList.contains('pane-open');
-  for (const k of ['results', 'doc', 'saved', 'history', 'test', 'settings', 'help', 'about']) $('#' + k + 'View').hidden = which !== k;
+  for (const k of ['results', 'doc', 'saved', 'history', 'duo', 'test', 'settings', 'help', 'about']) $('#' + k + 'View').hidden = which !== k;
   document.body.classList.toggle('doc-open', which === 'doc');   // окно документа — во всю ширину
   if (typeof renderDocButton === 'function') renderDocButton();
   fitSrc();   // подпись кнопки «Файл» / «Документ» — помещается ли она в строку под полем текста
@@ -5843,6 +6337,7 @@ function moreMenu(anchor) {
   btn('savedBtn', t('Сохранённые'), $('#savedCount').textContent.trim());
   btn('historyBtn', t('История'), $('#historyCount').textContent.trim());
   btn('testBtn', t('Тест'), '');
+  btn('duoBtn', t('Для двоих'), '');
   btn('settingsBtn', t('Настройки'), '');
   btn('helpBtn', t('Справка'), '');
   btn('aboutBtn', t('О программе'), '');
@@ -5877,12 +6372,13 @@ window.ttwSetText = function (text) {
 // Кнопка «Назад» телефона (Android): закрыть открытое — окно приветствия, меню, панель; false — закрывать нечего
 // (тогда приложение уходит в фон, модель остаётся в памяти).
 window.ttwBack = function () {
+  if (askAuto) { askAutoOff(); askReaderStop(); if (askCtl) askCtl.abort(); return true; }   // разговор без кнопки (1.6)
   if (mic) { micStop(false); return true; }
   if (askReader) { askReaderStop(); return true; }
   if (!$('#welcomeView').hidden) { closeWelcome(); return true; }
   if (!$('#popMenu').hidden) { closePop(); return true; }
   if (!$('#modelMenu').hidden) { $('#modelMenu').hidden = true; return true; }
-  for (const k of ['saved', 'test', 'settings', 'help', 'about']) {
+  for (const k of ['saved', 'duo', 'test', 'settings', 'help', 'about']) {
     if (!$('#' + k + 'View').hidden) { $('#close' + k[0].toUpperCase() + k.slice(1) + 'Btn').click(); return true; }
   }
   return false;
@@ -5953,7 +6449,7 @@ function needModel() {
 function showScreen(name) {
   for (const id of ['mainView', 'setupView', 'byeView']) $('#' + id).hidden = id !== name;
   const main = name === 'mainView';
-  for (const id of ['savedBtn', 'testBtn', 'helpBtn', 'settingsBtn', 'aboutBtn']) $('#' + id).hidden = !main;
+  for (const id of ['savedBtn', 'testBtn', 'duoBtn', 'helpBtn', 'settingsBtn', 'aboutBtn']) $('#' + id).hidden = !main;
   renderHistoryBtn();
   if (main) fitSrc();
 }
@@ -8100,6 +8596,46 @@ function speechQueue(o) {
   return Q;
 }
 
+// Начало и конец речи по громкости (1.6, разговор без кнопки): кадры 20 мс; фон — медленное среднее тихих кадров (в
+// начале — середина первых 0,3 с); речь — кадры громче фона на LISTEN.autoStartDb (и не тише LISTEN.autoMinDb) подряд
+// не меньше LISTEN.autoMinSpeech секунд; конец — LISTEN.autoPause секунд тише «фон + LISTEN.autoEndDb». push(звук
+// 16 кГц) → 'start', 'end' или null; started — речь уже была, startAt — с какой секунды записи.
+function speechDetector(rate) {
+  const fr = Math.max(1, Math.round(rate / 50));
+  let rest = new Float32Array(0), f = 0, bg = null, run = 0, quiet = 0;
+  const first = [];
+  const D = { speaking: false, started: false, startAt: 0 };
+  D.push = (x) => {
+    const a = new Float32Array(rest.length + x.length);
+    a.set(rest); a.set(x, rest.length);
+    let o = 0, ev = null;
+    for (; o + fr <= a.length; o += fr, f++) {
+      let s = 0;
+      for (let k = o; k < o + fr; k++) s += a[k] * a[k];
+      const db = 10 * Math.log10(s / fr + 1e-12);
+      if (bg === null) {
+        first.push(db);
+        if (first.length >= 15) bg = Math.max(-90, first.slice().sort((p, q) => p - q)[7]);
+        continue;
+      }
+      if (!D.speaking) {
+        run = db > Math.max(bg + LISTEN.autoStartDb, LISTEN.autoMinDb) ? run + 1 : 0;
+        if (db < bg + 6) bg = Math.max(-90, 0.97 * bg + 0.03 * db);   // фон подстраивается по тихим кадрам
+        if (run >= Math.round(LISTEN.autoMinSpeech * 50)) {
+          D.speaking = true; quiet = 0; ev = 'start';
+          if (!D.started) { D.started = true; D.startAt = (f - run + 1) / 50; }
+        }
+      } else {
+        quiet = db < Math.max(bg + LISTEN.autoEndDb, LISTEN.autoMinDb - 4) ? quiet + 1 : 0;
+        if (quiet >= Math.round(LISTEN.autoPause * 50)) { D.speaking = false; run = 0; ev = 'end'; }
+      }
+    }
+    rest = a.slice(o);
+    return ev;
+  };
+  return D;
+}
+
 // WAV: 16 бит, моно.
 function wavBytes(x, rate) {
   const n = x.length, buf = new ArrayBuffer(44 + 2 * n), v = new DataView(buf);
@@ -8195,10 +8731,13 @@ function initListen() {
   $('#micBtn').onclick = micToggle;
   $('#askMic').innerHTML = ICON.mic;
   $('#askMic').onclick = askMicToggle;
+  $('#askAuto').innerHTML = ICON.micAuto;
+  $('#askAuto').onclick = askAutoToggle;
   $('#askLang').onchange = () => store.set('askLang', $('#askLang').value);
 }
 
 async function micToggle() {
+  if (askAuto) askAutoOff();   // разговор без кнопки (1.6) — выключить: микрофон один
   if (mic && mic.kind === 'src') { micStop(true); return; }
   if (mic) micStop(false);   // шёл вопрос голосом в «Спросить модель» — отменить его
   if (busy || docCtl || askCtl) { toast(t('Дождитесь окончания или нажмите «Стоп»')); return; }
@@ -8228,6 +8767,7 @@ async function micRecord(m) {
   try { m.ctx = new AC(); } catch (e) { m.fail(t('Не удалось включить микрофон: {e}', { e: errText(e) })); return; }
   Object.assign(m, { chunks: [], n: 0, rate: m.ctx.sampleRate, level: 0 });
   if (m.onPiece) { m.rs = streamResampler(m.rate, LISTEN.rate); m.cutter = pieceCutter(LISTEN.rate, m.onPiece); }
+  if (m.onVad) m.vad = speechDetector(LISTEN.rate);   // разговор без кнопки (1.6): начало и конец речи
   const max = m.max || LISTEN.maxSeconds;
   const ctx = m.ctx;
   mic = m;
@@ -8247,7 +8787,12 @@ async function micRecord(m) {
   m.node.onaudioprocess = (e) => {
     if (mic !== m) return;
     const x = e.inputBuffer.getChannelData(0);
-    if (m.cutter) m.cutter.push(m.rs.push(x)); else m.chunks.push(new Float32Array(x));
+    if (m.cutter) {
+      const y = m.rs.push(x);
+      m.cutter.push(y);
+      const ev = m.vad ? m.vad.push(y) : null;
+      if (ev) { m.onVad(ev); if (mic !== m) return; }
+    } else m.chunks.push(new Float32Array(x));
     m.n += x.length;
     let pk = 0;
     for (let i = 0; i < x.length; i += 4) { const a = Math.abs(x[i]); if (a > pk) pk = a; }
@@ -8259,7 +8804,10 @@ async function micRecord(m) {
   const tick = () => {
     if (mic !== m) return;
     const o = { t: fmtClock(1000 * m.n / m.rate), max: fmtClock(1000 * max) };
-    m.status(ANDROID ? t('Запись {t} из {max} — говорите; ещё раз 🎤 — готово', o) : t('Запись {t} из {max} — говорите; ещё раз 🎤 — готово, Esc — отмена', o));
+    if (m.vad) {   // разговор без кнопки: время — от начала речи, конец — пауза
+      o.t = fmtClock(1000 * Math.max(0, m.n / m.rate - m.vad.startAt));
+      m.status(ANDROID ? t('Запись {t} — говорите; пауза — вопрос готов', o) : t('Запись {t} — говорите; пауза — вопрос готов, Esc — выключить', o));
+    } else m.status(ANDROID ? t('Запись {t} из {max} — говорите; ещё раз 🎤 — готово', o) : t('Запись {t} из {max} — говорите; ещё раз 🎤 — готово, Esc — отмена', o));
     m.btn.style.setProperty('--lvl', Math.min(1, m.level * 2.5).toFixed(2));
     m.level *= 0.5;
   };
@@ -8299,7 +8847,7 @@ function micStop(recognize) {
   for (const c of m.chunks) { raw.set(c, o); o += c.length; }
   m.done(raw, m.rate);
 }
-function micLook(m) { m.btn.classList.remove('rec'); m.btn.style.removeProperty('--lvl'); }
+function micLook(m) { m.btn.classList.remove('rec', 'speaking'); m.btn.style.removeProperty('--lvl'); }
 
 // Первая 🎤 без файла для речи: спросить, скачать, загрузить модель с ним — и предложить говорить.
 async function micPrepare() {
@@ -8749,6 +9297,7 @@ async function runTalkTest() {
   if (!lang) { toast(t('Для «Теста разговора» нужен голос языка интерфейса или английского: скачайте Supertonic 3 в меню моделей.')); return; }
   const md = navigator.mediaDevices;
   if (!md || !md.getUserMedia) { toast(t('В этом окне нет доступа к микрофону.')); return; }
+  askAutoOff();
   if (mic) micStop(false);
   stopSpeech();
   const st = talkTest = { started: new Date(), stamp: reportStamp(new Date()), model: (activeModel() || {}).id || '', lang,
@@ -8806,6 +9355,7 @@ async function runTalkTest() {
       else { s2.out = ''; talkLine(r2, t('Распознала модель:'), '—', 'tr'); }
       s2.cer = s2.out ? charErrors(st.phrase, s2.out, lang) : 1;
       s2.verdict = s2.out && s2.cer < 0.5 ? 'words' : s2.snr <= TALK.quiet && s2.cer >= 0.8 ? 'quiet' : 'noise';
+      store.set('talkEcho', { verdict: s2.verdict, time: Date.now() });   // разговор без кнопки (1.6): перебивать ли голосом
       testIdle();
       talkLine(r2, t('Итог:'), talkEchoText(s2.verdict));
     }
@@ -9532,6 +10082,33 @@ const I18N = {
   'Готово: нажмите 🎤 и говорите': ['Ready: click 🎤 and speak', 'Fertig: Klicken Sie auf 🎤 und sprechen Sie', 'Listo: pulse 🎤 y hable', '准备就绪：点击 🎤 开始说话'],
   'Запись {t} из {max} — говорите; ещё раз 🎤 — готово': ['Recording {t} of {max} — speak; 🎤 again — done', 'Aufnahme {t} von {max} – sprechen Sie; noch einmal 🎤 – fertig', 'Grabando {t} de {max}: hable; 🎤 otra vez para terminar', '录音 {t}／{max}——请说话；再点 🎤 结束'],
   'Запись {t} из {max} — говорите; ещё раз 🎤 — готово, Esc — отмена': ['Recording {t} of {max} — speak; 🎤 again — done, Esc — cancel', 'Aufnahme {t} von {max} – sprechen Sie; noch einmal 🎤 – fertig, Esc – abbrechen', 'Grabando {t} de {max}: hable; 🎤 otra vez para terminar, Esc para cancelar', '录音 {t}／{max}——请说话；再点 🎤 结束，Esc 取消'],
+  // переводчик для двоих (1.6)
+  'Для двоих': ['For two', 'Zu zweit', 'Para dos', '双人'],
+  'Переводчик для двоих: каждый говорит на своём языке, программа переводит и читает перевод вслух': ['Translator for two: each speaks their own language, the program translates and reads the translation aloud', 'Übersetzer für zwei: Jeder spricht seine Sprache, das Programm übersetzt und liest die Übersetzung vor', 'Traductor para dos: cada uno habla su idioma; el programa traduce y lee la traducción en voz alta', '双人翻译：各说各的语言，程序翻译并朗读译文'],
+  'Переводчик для двоих': ['Translator for two', 'Übersetzer für zwei', 'Traductor para dos', '双人翻译'],
+  'Копировать весь разговор: реплики и переводы': ['Copy the whole conversation: what was said and the translations', 'Das ganze Gespräch kopieren: das Gesagte und die Übersetzungen', 'Copiar toda la conversación: lo dicho y las traducciones', '复制整段对话：原话和译文'],
+  'Сохранить разговор в файл .txt': ['Save the conversation to a .txt file', 'Das Gespräch in eine .txt-Datei speichern', 'Guardar la conversación en un archivo .txt', '将对话保存为 .txt 文件'],
+  'Стереть разговор': ['Erase the conversation', 'Das Gespräch löschen', 'Borrar la conversación', '清除对话'],
+  'Язык A': ['Language A', 'Sprache A', 'Idioma A', '语言 A'],
+  'Язык B': ['Language B', 'Sprache B', 'Idioma B', '语言 B'],
+  'голос: {v}': ['voice: {v}', 'Stimme: {v}', 'voz: {v}', '语音：{v}'],
+  'нет голоса — перевод на этот язык только текстом (голос — в меню моделей)': ['no voice — translations into this language are text only (voices are in the model menu)', 'keine Stimme – Übersetzungen in diese Sprache nur als Text (Stimmen im Modellmenü)', 'sin voz: las traducciones a este idioma solo en texto (las voces están en el menú de modelos)', '无语音——译成这种语言时只显示文字（语音在模型菜单中）'],
+  'Нажмите «Говорить» и говорите на своём языке — собеседник услышит перевод.': ['Press “Speak” and speak your language — the other person will hear the translation.', 'Drücken Sie „Sprechen“ und sprechen Sie Ihre Sprache – Ihr Gegenüber hört die Übersetzung.', 'Pulse «Hablar» y hable en su idioma: la otra persona oirá la traducción.', '按“说话”，用您的语言说——对方会听到译文。'],
+  'Говорить': ['Speak', 'Sprechen', 'Hablar', '说话'],
+  'Говорит {w}: нажмите и говорите на языке «{l}» (до 10 минут), нажмите ещё раз — перевод прозвучит голосом собеседника': ['{w} speaks: click and speak {l} (up to 10 minutes), click again — the translation is read in the voice of the other language', '{w} spricht: klicken und auf {l} sprechen (bis zu 10 Minuten), noch einmal klicken – die Übersetzung wird mit der Stimme der anderen Sprache vorgelesen', 'Habla {w}: pulse y hable en {l} (hasta 10 minutos), pulse otra vez y la traducción sonará con la voz del otro idioma', '{w} 说话：点击后用{l}说（最长 10 分钟），再点一次——译文会用对方语言的语音读出'],
+  'Готово: нажмите «Говорить» и говорите': ['Ready: press “Speak” and speak', 'Fertig: Drücken Sie „Sprechen“ und sprechen Sie', 'Listo: pulse «Hablar» y hable', '就绪：按“说话”开始说'],
+  'Разговора ещё нет': ['There is no conversation yet', 'Noch kein Gespräch', 'Todavía no hay conversación', '还没有对话'],
+  'Разговор для двоих': ['Conversation for two', 'Gespräch zu zweit', 'Conversación para dos', '双人对话'],
+  'Сохранить .txt': ['Save .txt', '.txt speichern', 'Guardar .txt', '保存 .txt'],
+  // разговор без кнопки (1.6)
+  'Запись {t} — говорите; пауза — вопрос готов': ['Recording {t} — speak; a pause ends the question', 'Aufnahme {t} – sprechen Sie; eine Pause beendet die Frage', 'Grabando {t}: hable; una pausa termina la pregunta', '录音 {t}——请说话；停顿即结束提问'],
+  'Запись {t} — говорите; пауза — вопрос готов, Esc — выключить': ['Recording {t} — speak; a pause ends the question, Esc turns it off', 'Aufnahme {t} – sprechen Sie; eine Pause beendet die Frage, Esc schaltet aus', 'Grabando {t}: hable; una pausa termina la pregunta, Esc para desactivar', '录音 {t}——请说话；停顿即结束提问，Esc 关闭'],
+  'Слушаю… Говорите — после паузы модель ответит': ['Listening… Speak — after a pause the model answers', 'Ich höre zu … Sprechen Sie – nach einer Pause antwortet das Modell', 'Escuchando… Hable: tras una pausa, el modelo responde', '正在聆听……请说话——停顿后模型会回答'],
+  'Разговор без кнопки: говорите, когда хотите, — можно и перебить ответ голосом.': ['Conversation without the button: speak whenever you like — you can even interrupt the answer by voice.', 'Gespräch ohne Taste: Sprechen Sie, wann Sie wollen – Sie können die Antwort auch mit der Stimme unterbrechen.', 'Conversación sin botón: hable cuando quiera; también puede interrumpir la respuesta con la voz.', '免按键对话：随时说话即可——也可以用语音打断回答。'],
+  'Разговор без кнопки: говорите после «Слушаю…»; пока программа говорит, микрофон молчит.': ['Conversation without the button: speak after “Listening…”; while the program speaks, the microphone is off.', 'Gespräch ohne Taste: Sprechen Sie nach „Ich höre zu …“; während das Programm spricht, ist das Mikrofon aus.', 'Conversación sin botón: hable después de «Escuchando…»; mientras el programa habla, el micrófono está apagado.', '免按键对话：看到“正在聆听……”后再说话；程序说话时麦克风关闭。'],
+  'Разговор без кнопки выключен: {n} секунд тишины.': ['Conversation without the button is off: {n} seconds of silence.', 'Gespräch ohne Taste ausgeschaltet: {n} Sekunden Stille.', 'Conversación sin botón desactivada: {n} segundos de silencio.', '免按键对话已关闭：{n} 秒无人说话。'],
+  'Разговор без кнопки: модель слушает сама — говорите, после паузы она ответит голосом и снова будет слушать. Нажмите ещё раз — выключить': ['Conversation without the button: the model listens by itself — speak, after a pause it answers by voice and listens again. Click again to turn it off', 'Gespräch ohne Taste: Das Modell hört selbst zu – sprechen Sie, nach einer Pause antwortet es per Stimme und hört wieder zu. Noch einmal klicken – ausschalten', 'Conversación sin botón: el modelo escucha por sí solo; hable, y tras una pausa responde de viva voz y vuelve a escuchar. Pulse otra vez para desactivarla', '免按键对话：模型自己聆听——请说话，停顿后它会用语音回答并继续聆听。再点一次——关闭'],
+  'Разговор без кнопки': ['Conversation without the button', 'Gespräch ohne Taste', 'Conversación sin botón', '免按键对话'],
   'Нет разрешения на микрофон. Разрешите его Ttranslator в настройках Android: Приложения → Ttranslator → Разрешения.': ['No permission for the microphone. Allow it for Ttranslator in the Android settings: Apps → Ttranslator → Permissions.', 'Keine Berechtigung für das Mikrofon. Erlauben Sie es Ttranslator in den Android-Einstellungen: Apps → Ttranslator → Berechtigungen.', 'No hay permiso para el micrófono. Permítalo para Ttranslator en los ajustes de Android: Aplicaciones → Ttranslator → Permisos.', '没有麦克风权限。请在 Android 设置中允许 Ttranslator：应用 → Ttranslator → 权限。'],
   'Нет доступа к микрофону. Разрешите его в Windows: Параметры → Конфиденциальность и защита → Микрофон (и для классических приложений).': ['No access to the microphone. Allow it in Windows: Settings → Privacy & security → Microphone (also for desktop apps).', 'Kein Zugriff auf das Mikrofon. Erlauben Sie es in Windows: Einstellungen → Datenschutz und Sicherheit → Mikrofon (auch für Desktop-Apps).', 'No hay acceso al micrófono. Permítalo en Windows: Configuración → Privacidad y seguridad → Micrófono (también para las aplicaciones de escritorio).', '无法使用麦克风。请在 Windows 中允许：设置 → 隐私和安全性 → 麦克风（包括桌面应用）。'],
   'Нет доступа к микрофону. Разрешите его Ttranslator в macOS: Системные настройки → Конфиденциальность и безопасность → Микрофон.': ['No access to the microphone. Allow it for Ttranslator in macOS: System Settings → Privacy & Security → Microphone.', 'Kein Zugriff auf das Mikrofon. Erlauben Sie es Ttranslator in macOS: Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon.', 'No hay acceso al micrófono. Permítalo para Ttranslator en macOS: Ajustes del Sistema → Privacidad y seguridad → Micrófono.', '无法使用麦克风。请在 macOS 中允许 Ttranslator 使用：系统设置 → 隐私与安全性 → 麦克风。'],
@@ -10515,6 +11092,7 @@ function init() {
   $('#lessonMore').innerHTML = ICON.caret;
   initDocs();
   initListen();
+  initDuo();
   $('#srcSpeak').innerHTML = ICON.speaker; $('#ownSpeak').innerHTML = ICON.speaker;
   $('#srcSpeak').onclick = () => speakToggle($('#srcSpeak'), $('#src'), $('#src').value, resolveDir($('#src').value).src);
   $('#ownSpeak').onclick = () => speakToggle($('#ownSpeak'), $('#ownText'), $('#ownText').value, OWN.run ? OWN.run.dir.tgt : '');
@@ -10564,11 +11142,13 @@ function init() {
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (docOpen()) docTranslate(); else translate(); }
     else if (e.key === 'Escape') {
+      if (askAuto) askAutoOff();             // разговор без кнопки (1.6) — выключить
       if (mic) { micStop(false); return; }   // запись 🎤 — отменить
       if (!$('#welcomeView').hidden) { closeWelcome(); return; }
       if (!$('#docZoom').hidden) { closeDocZoom(); return; }
       disarmQuit(); disarmRandom(); disarmLesson(); disarmField();
       if (!$('#popMenu').hidden) { closePop(); return; }
+      if (!$('#duoView').hidden && duoStop()) { stopSpeech(); return; }   // переводчик для двоих (1.6): запись и перевод
       if (speech) { stopSpeech(); if (!busy && !askCtl && !docCtl) return; }
       if (askReader) { askReaderStop(); if (!busy && !askCtl && !docCtl) return; }
       if (busy) stop(); else if (askCtl) askCtl.abort(); else if (docCtl) docCtl.abort();
@@ -10582,7 +11162,7 @@ function init() {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.stopPropagation(); if (!askCtl) askSend(); }
     else if (e.key === 'Escape' && (askCtl || askReader)) { e.stopPropagation(); if (askCtl) askCtl.abort(); else askReaderStop(); }
   });
-  $('#askSend').onclick = () => { if (!askCtl && askReader) { askReaderStop(); return; } askSend(); };
+  $('#askSend').onclick = () => { askAutoOff(); if (!askCtl && askReader) { askReaderStop(); return; } askSend(); };
   $('#askReset').onclick = askReset;
   $('#glossIcon').innerHTML = ICON.book;
   $('#tabAsk').onclick = () => showLowerTab('ask');
