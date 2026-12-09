@@ -5,9 +5,11 @@
 #     models/), no build leftovers (ui_fallback, __pycache__); executable bits in the tar.gz; SHA256SUMS.txt right;
 #   - the Linux archive unpacked into a fresh folder: the launcher sees the engine at once (engine present before any
 #     download), the first-start download fetches only the model (the engine address is a dead one), the engine
-#     starts with it (phase "ready").
+#     starts with it (phase "ready");
+#   - 1.6: the titles of README.txt (the English and the Russian one) and of ARCHITECTURE.md name the version of the
+#     launcher (07.12.2026 they still said 1.4, and the release 1.5 had to be made again).
 # Usage: release_check.py <work> <dist-dir> <bin-dir> <models.json> <port>
-import hashlib, io, json, os, shutil, subprocess, sys, tarfile, time, urllib.request, zipfile
+import hashlib, io, json, os, re, shutil, subprocess, sys, tarfile, time, urllib.request, zipfile
 W, DIST, BIN, MODELS, PORT = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
 res = []
 def ok(c, m): res.append(('OK  ' if c else 'FAIL') + ' ' + m); print(res[-1], flush=True)
@@ -40,6 +42,14 @@ def check(files, read, isexec, plat, progs, server_name, start):
     ok(meta.get('server', '').endswith('/' + server_name) and server in files, '%s: engine.json → %s' % (plat, meta))
     if isexec:
         ok(all(isexec(x) for x in ['Ttranslator/' + p for p in progs] + ['Ttranslator/' + start, server]), '%s: programs are executable' % plat)
+    # 1.6: the version in the titles of the documents
+    v = re.search(r'appVersion\s*=\s*"([^"]+)"', read('Ttranslator/source/launcher/main.go').decode('utf-8'))
+    v = v.group(1) if v else '?'
+    rd = read('Ttranslator/README.txt').decode('utf-8-sig').split('\r\n')
+    ru = [l for l in rd if l.startswith('TTRANSLATOR — ')]
+    arch = read('Ttranslator/source/docs/ARCHITECTURE.md').decode('utf-8').split('\n', 1)[0] if 'Ttranslator/source/docs/ARCHITECTURE.md' in files else ''
+    ok(rd[0].startswith('TTRANSLATOR %s ' % v) and len(ru) == 1 and ru[0].endswith('версия ' + v) and arch.endswith('(версия %s)' % v),
+       '%s: README.txt (both titles) and ARCHITECTURE.md name the version %s: %r / %r / %r' % (plat, v, rd[0], ru[:1], arch))
     tp = read('Ttranslator/THIRD-PARTY.txt').decode('utf-8')
     ok('llama.cpp' in tp and 'webview' in tp and 'WebView2' in tp and 'sherpa-onnx' in tp and '\r\n' in tp, '%s: THIRD-PARTY.txt names the components' % plat)
     # the MIT licences need their text in every copy: llama.cpp (its Windows archive has no LICENSE file) and webview
