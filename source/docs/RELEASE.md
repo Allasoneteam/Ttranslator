@@ -1,38 +1,32 @@
 <!-- The text of the release on GitHub for the version in source/launcher/main.go (appVersion): the release job of
 .github/workflows/ci.yml puts it into the draft release made by a push to main. Rewrite it for each version. -->
-**Ttranslator 1.5** works through whole documents: **Recognize and translate all** goes page by page, and the result is saved as a **Word or LibreOffice file** — the translation alone or side by side with the original. It also opens **DjVu** scans and the pictures inside .docx and .odt files, reads aloud **without a pause before each phrase** and says English names in English. The free, open-source **offline translator** runs on Windows, Linux, macOS and Android — a local language model on your own device: no cloud, no account, no telemetry.
+**Ttranslator 1.6** listens longer and talks hands-free: **dictation of up to 10 minutes** with the text appearing while you speak, a **conversation with the model without the button**, and a **translator for two** — each person speaks their own language and hears the other in it. Big books open **from page … to page …**. The free, open-source **offline translator** runs on Windows, Linux, macOS and Android — a local language model on your own device: no cloud, no account, no telemetry.
 
 ## Downloads
 
 | System | File |
 |---|---|
-| Windows 10/11, x86-64 | `Ttranslator-1.5-windows-x64.zip` |
-| Linux, x86-64 (glibc 2.34+: Ubuntu 22.04+, Debian 12+, Fedora 36+, Arch, CachyOS, openSUSE…) | `Ttranslator-1.5-linux-x64.tar.gz` |
-| macOS 13.3 or newer, Apple Silicon (M1 and newer) | `Ttranslator-1.5-macos-arm64.zip` |
-| macOS 13.3 or newer, Intel | `Ttranslator-1.5-macos-x64.zip` |
-| Android 9 or newer, 64-bit ARM (8 GB of memory or more is best) | `Ttranslator-1.5-android-arm64.apk` |
+| Windows 10/11, x86-64 | `Ttranslator-1.6-windows-x64.zip` |
+| Linux, x86-64 (glibc 2.34+: Ubuntu 22.04+, Debian 12+, Fedora 36+, Arch, CachyOS, openSUSE…) | `Ttranslator-1.6-linux-x64.tar.gz` |
+| macOS 13.3 or newer, Apple Silicon (M1 and newer) | `Ttranslator-1.6-macos-arm64.zip` |
+| macOS 13.3 or newer, Intel | `Ttranslator-1.6-macos-x64.zip` |
+| Android 9 or newer, 64-bit ARM (8 GB of memory or more is best) | `Ttranslator-1.6-android-arm64.apk` |
 
 SHA-256 checksums are in `SHA256SUMS.txt`. Which Mac: Apple menu → About This Mac — “Chip Apple M…” is Apple Silicon, “Processor … Intel” is Intel.
 
-## What’s new in 1.5
+## What’s new in 1.6
 
-- **Save as .docx or .odt** in the document window: page headings, paragraphs, LaTeX formulas and the language of each paragraph (for spell checking; Arabic right to left). Choose **what to save**: the translation only; the original and the translation — as a two-column table, paragraph by paragraph, or **page by page**, the text of a page followed by its translation; or **only the text of the pages**, recognized by the model or taken from the file. Plain text (.txt) as before.
-- **Recognize and translate all**: page after page, a scanned page (or a part of a speech recording) is recognized and translated at once; the top line shows the page and the total time, **Stop** stops. While a document is being processed, the screen stays on. Every page also has the same buttons for itself alone — recognize and translate, recognize, translate and **save just that page** — when one page is all you need.
-- **Stop** during recognition restarts the model in a few seconds instead of letting it finish the picture (up to a minute), so the next request does not wait.
-- **DjVu**: scans of books and articles open with the **File** button too. Pages with a text layer are taken as text at once, the other pages are recognized by the model. The DjVu reader (djvu-rs, WebAssembly) lies next to the page and works offline.
-- **A bad text layer** in a PDF or DjVu: **Recognize with the model** on a page — or the **recognize pages with text too** checkbox for the whole document — has the model read such pages as pictures, and its text replaces the text from the file.
-- **Pictures inside .docx and .odt** become pages of their own right after their part of the text; the model recognizes their text, as with scans.
-- **Reading aloud without a pause before each phrase**: the voice is loaded once and stays in memory — it is unloaded after 10 minutes of silence, from the ⏏ **Memory** menu or when you exit.
-- **English names in English**: the Supertonic voices read words in Latin letters within Russian, Greek, Arabic, Hindi, Japanese and Korean texts in English — “Python”, “Windows”, “C++” (“C plus plus”).
-- **Long texts**: a text longer than 1000 characters can be translated as a document, in pages of up to 3000 characters — the **Translate as a document** button, or the **Do not limit the length of the text** setting.
-- **History of translations** — off by default; turn it on in Settings or in the welcome window. It keeps the translations of the main window and whole documents, with search, **Translate again**, **Open** and **Erase all**; the History window shows the folder and the file of each entry.
-- Updating from 1.0–1.4 keeps your models, voices, glossaries and settings.
+- **Dictation 🎤 and voice questions of up to 10 minutes**: the recording is divided at the pauses into pieces, and the model recognizes them one after another while you go on speaking — the text appears in the field as you speak. Press 🎤 again and the rest is recognized; if the languages differ, the text is translated, as before. Esc or **Stop** stops it; the text recognized so far stays.
+- **Conversation with the model without the button**: the button next to 🎤 in **Ask the model** turns on a mode in which the model listens by itself — speak, after a pause of 1.5 seconds it answers by voice and listens again. While the program speaks, the microphone waits; where the **Conversation test** showed that the program does not hear itself, you can interrupt the answer by voice. 30 seconds of silence, the same button or Esc turn the mode off.
+- **A translator for two**: the **For two** button at the top (on a phone — in the ⋮ menu) opens a window with two halves, each with its own language, voice and **Speak** button. One person speaks and presses the button again (or the other person presses theirs) — the program recognizes the speech, translates it and reads the translation aloud in the other person’s voice. On a phone the halves are at the top and the bottom, the top one upside down for the person opposite. **Copy** and **Save .txt** keep the whole conversation.
+- **Big books — pages from … to …**: for a PDF or DjVu of more than 50 pages the program first asks which pages to open — all, or from one page to another. In the document window the row **Pages … to …** shows only the chosen pages, and **Recognize and translate all**, **Recognize**, **Translate** and **Save** work with them; what is recognized and translated on other pages is kept. Up to 1000 pages open at a time (500 before); a file saved from part of a book has the pages in its name.
+- Updating from 1.0–1.5 keeps your models, voices, glossaries and settings.
 
 ## Getting started on Android
 
-1. Open `Ttranslator-1.5-android-arm64.apk` on the phone or tablet and allow installing apps from this source (the browser or the file manager). Google Play Protect may say it does not know the developer: **More details → Install anyway**.
+1. Open `Ttranslator-1.6-android-arm64.apk` on the phone or tablet and allow installing apps from this source (the browser or the file manager). Google Play Protect may say it does not know the developer: **More details → Install anyway**.
 2. Start Ttranslator and press **Download** to get the model once (3.35 GB; better over Wi-Fi), or **Skip** and choose a model later. After that the app works offline.
-3. The APK is signed with the project's own key. Its certificate's SHA-256 fingerprint: `E3:50:90:EC:9E:C7:60:64:84:D4:9B:AF:AF:6B:AE:EC:03:38:0D:70:04:81:99:0E:72:E1:30:40:01:68:0C:C8`. It installs over 1.2–1.4 as an update, keeping the models and data. Uninstalling the app deletes its models, voices, saved translations and glossaries — export what you need first.
+3. The APK is signed with the project's own key. Its certificate's SHA-256 fingerprint: `E3:50:90:EC:9E:C7:60:64:84:D4:9B:AF:AF:6B:AE:EC:03:38:0D:70:04:81:99:0E:72:E1:30:40:01:68:0C:C8`. It installs over 1.2–1.5 as an update, keeping the models and data. Uninstalling the app deletes its models, voices, saved translations and glossaries — export what you need first.
 
 **Windows, Linux and Mac:** unpack the archive (Windows, Linux) or drag `Ttranslator.app` into Applications (Mac) — details in [README.md](https://github.com/Allasoneteam/Ttranslator#getting-started). To update, close the program and unpack the new archive over the old folder, or replace the app on a Mac.
 
