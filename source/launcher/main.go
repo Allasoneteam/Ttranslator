@@ -274,6 +274,9 @@ type Config struct {
 	// translated by parts without asking (a user's wish); the history of translations (off by default, data/history).
 	NoTextLimit bool `json:"no_text_limit"`
 	History     bool `json:"history"`
+	// 1.6 (the author's decisions of 15.12.2026): «Свои настройки разговора» — the instruction and the parameters of
+	// «Спросить модель» from a file next to the model (dialog.go); off by default
+	DialogFile bool `json:"dialog_file"`
 	// read aloud: the voice chosen for each language (language code → voice id, tts.go)
 	Voices map[string]string `json:"voices,omitempty"`
 	// the speaker of the Supertonic voice in every language it reads (1.3): 0–4 female, 5–9 male (tts.go); not set —
@@ -342,7 +345,8 @@ func (a *App) settingsJSON() map[string]any { // call under a.mu
 	return map[string]any{"ui_language": a.cfg.UILanguage, "theme": a.cfg.Theme, "font_scale": a.cfg.FontScale,
 		"show_welcome": a.cfg.ShowWelcome, "launch_mode": a.cfg.LaunchMode, "load_model_at_start": a.cfg.LoadModelAtStart,
 		"start_maximized": a.cfg.StartMaximized, "chat_temperature": a.cfg.ChatTemperature, "chat_answers": a.cfg.ChatAnswers,
-		"speech_speed": a.cfg.SpeechSpeed, "no_text_limit": a.cfg.NoTextLimit, "history": a.cfg.History}
+		"speech_speed": a.cfg.SpeechSpeed, "no_text_limit": a.cfg.NoTextLimit, "history": a.cfg.History,
+		"dialog_file": a.cfg.DialogFile}
 }
 
 func defaultConfig() Config {
@@ -826,6 +830,7 @@ func (a *App) stateJSON() map[string]any {
 		"engine_info":       a.engInfo,
 		"saved_dir":         a.savedDir(),
 		"settings":          a.settingsJSON(),
+		"dialog":            dialogInfoFor(a.modelsDir, active, a.cfg.DialogFile, false), // 1.6: the settings of the conversation
 		"history_count":     a.historyCount(),
 		"data_dir":          a.dataDir,
 		"data_root":         a.root,       // config.json, data, models, engine (macOS: ~/Library/Application Support/Ttranslator)
@@ -1801,6 +1806,9 @@ func (a *App) routes() http.Handler {
 		case "history": // 1.5: the history window shows its folder (the author's request of 07.12.2026)
 			p = a.historyDir()
 			_ = os.MkdirAll(p, 0o755)
+		case "models": // 1.6: the editor of the conversation settings — the folder of their files
+			p = a.modelsDir
+			_ = os.MkdirAll(p, 0o755)
 		}
 		if err := openFolder(p); err != nil {
 			jsonError(w, 500, err.Error())
@@ -1830,6 +1838,7 @@ func (a *App) routes() http.Handler {
 				SpeechSpeed      *int     `json:"speech_speed"`
 				NoTextLimit      *bool    `json:"no_text_limit"`
 				History          *bool    `json:"history"`
+				DialogFile       *bool    `json:"dialog_file"`
 			}
 			if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
 				jsonError(w, 400, tr("неверный запрос"))
@@ -1883,6 +1892,9 @@ func (a *App) routes() http.Handler {
 			if req.History != nil {
 				a.cfg.History = *req.History
 			}
+			if req.DialogFile != nil {
+				a.cfg.DialogFile = *req.DialogFile
+			}
 			a.saveConfig(a.cfg)
 			lang := a.cfg.UILanguage
 			st := a.settingsJSON()
@@ -1905,6 +1917,7 @@ func (a *App) routes() http.Handler {
 	a.docTextRoutes(mux)
 	a.docExportRoutes(mux)
 	a.historyRoutes(mux)
+	a.dialogRoutes(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { jsonError(w, 404, "not found") })
 
 	proxy := http.HandlerFunc(a.handleProxy)

@@ -329,6 +329,18 @@ label.check input { width: 15px; height: 15px; margin: 0; accent-color: var(--ac
 .menu.pop input[type=text] { padding: 5px 8px; font-size: .9286rem; }
 .menu.pop .title { font-size: .8571rem; color: var(--muted); padding: 4px 10px 2px; }
 .ask-note { font-size: .8571rem; color: var(--warn); background: var(--warn-bg); padding: 4px 10px; }
+/* свои настройки разговора (1.6): строка над перепиской и окно правки файла */
+.ask-dialog { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; font-size: .8571rem; color: var(--muted); padding: 2px 10px; border-bottom: 1px solid var(--border); }
+.ask-dialog.warn { color: var(--warn); background: var(--warn-bg); }
+.ask-dialog button { font-size: inherit; padding: 1px 8px; }
+.dialog-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 8px; }
+.dialog-scope label.check { white-space: normal; }
+#dialogNew, #dialogHint { margin-bottom: 8px; }
+.dialog-text { width: 100%; box-sizing: border-box; min-height: 52vh; font-family: Consolas, "Cascadia Mono", "DejaVu Sans Mono", monospace; font-size: .9286rem; line-height: 1.45; }
+.dialog-info { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
+.dialog-info .warn-note { color: var(--warn); }
+#dialogPath { margin-top: 4px; overflow-wrap: anywhere; }
+#setTemp:disabled, #ansSeg button:disabled { opacity: .45; cursor: default; }   /* их место — в файле настроек разговора */
 .ask-log { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
 .ask-empty { margin: auto 8px; text-align: center; font-size: .9286rem; color: var(--faint); }
 .msg { max-width: 94%; border-radius: 10px; padding: 6px 10px; font-size: 1rem; line-height: 1.5; word-wrap: break-word; overflow-wrap: anywhere; }
@@ -645,6 +657,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
       <div id="askPane" class="pane" role="tabpanel">
         <div id="askNote" class="ask-note" hidden></div>
         <div id="askVoiceNote" class="ask-note" hidden></div>
+        <div id="askDialogNote" class="ask-dialog" hidden></div>
         <div id="askLog" class="ask-log" aria-live="polite">
           <div id="askEmpty" class="ask-empty">Вопрос выбранной модели: как перевести термин, чем различаются варианты, верна ли фраза. Модель видит только эту переписку. Кнопка «?» у варианта перевода задаёт вопрос о нём.<span id="askVoiceHint"> Кнопка 🎤 — спросить голосом: модель ответит вслух.</span></div>
         </div>
@@ -766,6 +779,28 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
       <div id="duoBox" class="duo"></div>
     </div>
 
+    <div id="dialogView" hidden>
+      <div class="pane-head">
+        <h2>Настройки разговора</h2>
+        <span class="spacer"></span>
+        <button id="dialogTplBtn" class="ghost" type="button" title="Заменить текст шаблоном — тем, что программа говорит модели сейчас">Шаблон</button>
+        <button id="dialogLoadBtn" class="ghost" type="button" title="Взять текст из файла .txt на этом устройстве; чтобы модель его использовала, нажмите «Сохранить»">Загрузить файл…</button>
+        <button id="dialogFolderBtn" class="ghost" type="button" title="Открыть папку models: там лежат файлы настроек разговора">Открыть папку</button>
+        <button id="dialogSaveBtn" class="primary" type="button" title="Сохранить файл (Ctrl+S): модель будет использовать его со следующего вопроса">Сохранить</button>
+        <button id="closeDialogBtn" type="button">Назад</button>
+      </div>
+      <div class="dialog-scope">
+        <label class="check"><input type="radio" name="dialogScope" value="common" id="dialogScopeCommon"> <span id="dialogScopeCommonText"></span></label>
+        <label class="check" id="dialogScopeOwnRow"><input type="radio" name="dialogScope" value="own" id="dialogScopeOwn"> <span id="dialogScopeOwnText"></span></label>
+        <button id="dialogDelBtn" class="ghost" type="button" title="Удалить файл этой модели: она снова будет использовать dialog.txt" hidden>Удалить файл</button>
+      </div>
+      <div id="dialogNew" class="hint" hidden></div>
+      <div id="dialogHint" class="hint" hidden></div>
+      <textarea id="dialogText" class="dialog-text" spellcheck="false" autocomplete="off" aria-label="Текст файла настроек разговора"></textarea>
+      <div id="dialogInfo" class="note dialog-info"></div>
+      <div id="dialogPath" class="note"></div>
+    </div>
+
     <div id="settingsView" hidden>
       <div class="pane-head">
         <h2>Настройки</h2>
@@ -811,6 +846,10 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
           <div class="set-ctl">
             <div class="set-line"><span>Температура</span><select id="setTemp" aria-label="Температура"></select><span class="note">ниже — точнее и однообразнее, выше — свободнее</span></div>
             <div class="set-line"><span>Ответы</span><div id="ansSeg" class="seg"><button data-v="short">Коротко</button><button data-v="normal">Обычно</button><button data-v="detailed">Подробно</button></div></div>
+            <div id="dialogRow" hidden>
+              <div class="set-line"><label class="check"><input type="checkbox" id="setDialog"> <span>Свои настройки разговора</span></label><button id="dialogEditBtn" class="ghost" type="button" hidden>Изменить…</button></div>
+              <div id="dialogSetNote" class="note"></div>
+            </div>
             <div class="note">Только для вопросов в «Спросить модель»; у переводов — свои настройки.</div>
           </div>
         </div>
@@ -937,6 +976,7 @@ details.licenses pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; 
 <div id="popMenu" class="menu pop" hidden></div>
 <input id="glossImportFile" type="file" accept=".tsv,.csv,.txt,text/plain,text/csv,text/tab-separated-values" hidden>
 <input id="savedImportFile" type="file" accept=".tsv,.csv,.txt,text/plain,text/csv,text/tab-separated-values" hidden>
+<input id="dialogImportFile" type="file" accept=".txt,text/plain" hidden>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1235,7 +1275,10 @@ const MATH_TESTS = [
 
 // «Спросить модель»: инструкция для модели, параметры генерации, предел длины ответа (в токенах).
 const ASK = {
-  system: "You are a helpful assistant built into an offline translator application. Users ask about translations, terminology, grammar, style and wording, and sometimes general questions. Reply in the language of the user's question unless asked otherwise. Be accurate and concise; if you are not sure, say so.",
+  // инструкция — кто модель и как отвечает (1.6: шаблон своих настроек разговора кладёт части в разные разделы)
+  who: "You are a helpful assistant built into an offline translator application. Users ask about translations, terminology, grammar, style and wording, and sometimes general questions.",
+  how: "Reply in the language of the user's question unless asked otherwise. Be accurate and concise; if you are not sure, say so.",
+  get system() { return this.who + ' ' + this.how; },
   sampling: { temperature: 0.6, top_p: 0.95, top_k: 64, repeat_penalty: 1.0 },   // temperature — из «Настроек»
   maxTokens: 1024,
   // «Ответы» в «Настройках» (просьба автора от 25.10.2026): добавка к инструкции и предел длины ответа (в токенах)
@@ -1246,6 +1289,316 @@ const ASK = {
   },
   temperatures: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],   // выбор температуры в «Настройках»
   hymtNote: 'Hy-MT2 обучена только переводу и на вопросы отвечает плохо — для вопросов лучше выбрать Gemma 4.',
+};
+
+// Свои настройки разговора (1.6, просьба автора от 14.12.2026, решения от 15.12.2026). «Настройки» → «Спросить модель»
+// → «Свои настройки разговора» (по умолчанию галочки и файла нет): инструкция и параметры «Спросить модель» (вопросы
+// текстом и голосом, разговор без кнопки, вопросы кнопки «?») берутся из файла вместо ASK.who, ASK.how, ASK_VOICE,
+// температуры и «Ответов» из «Настроек». Файл — в папке models рядом с моделью: <файл модели без .gguf>.dialog.txt —
+// только для неё (главнее), dialog.txt — для всех моделей без своего файла. Правка — в окне «Настройки разговора»
+// (там же шаблон и «Загрузить файл…») или в любом редакторе: файл читается перед каждым вопросом (/api/dialog,
+// source/launcher/dialog.go). Переводы, документы и тесты (окно «Тест») его не используют.
+// Устройство файла: строки с # — пояснения; [Название] — начало раздела. Текст разделов модель получает по порядку как
+// инструкцию (строки абзаца склеиваются через пробел, пустая строка — новый абзац, строки с «-», «•», «1.» — пункты
+// списка); особые разделы (названия — sections, на пяти языках, заглавные и строчные буквы не различаются): voice —
+// добавка к инструкции для вопроса голосом, examples — пары «Вопрос:» / «Ответ:» в начале переписки, params — строки
+// «имя = число» (params ниже: пределы; 'int' — только целое). Чего в параметрах нет — значения ASK.sampling и
+// ASK.maxTokens (не «Настроек»).
+const DIALOG = {
+  maxBytes: 65536,   // больше — программа запуска файл не читает и не сохраняет
+  adviseWords: 400,  // инструкция длиннее — подсказка в окне правки: модель дольше её читает
+  sections: {
+    voice: ['голосом', 'голос', 'voice', 'by voice', 'per stimme', 'stimme', 'por voz', 'voz', '语音'],
+    examples: ['пример разговора', 'примеры разговора', 'пример', 'примеры', 'example conversation', 'examples', 'example',
+      'beispielgespräch', 'beispiele', 'beispiel', 'conversación de ejemplo', 'ejemplos', 'ejemplo', '对话示例', '示例'],
+    params: ['параметры', 'parameters', 'parameter', 'parámetros', 'parametros', '参数'],
+  },
+  question: ['вопрос', 'question', 'q', 'frage', 'pregunta', '问'],   // метки пар в примере разговора
+  answer: ['ответ', 'answer', 'a', 'antwort', 'respuesta', '答'],
+  params: {
+    temperature: [0, 2], top_p: [0, 1], top_k: [0, 1000, 'int'], min_p: [0, 1], repeat_penalty: [0.5, 2],
+    max_tokens: [16, 8192, 'int'], max_tokens_voice: [16, 8192, 'int'], seed: [0, 2147483647, 'int'],
+  },
+};
+
+// Шаблон файла настроек разговора (кнопка «Шаблон» и первый файл) — на языке интерфейса. Строки пояснений — без «# »
+// (его добавляет dialogTemplate), до 76 знаков; сами тексты инструкции — ASK.who, ASK.how, ASK_VOICE и добавка
+// «Ответов» из «Настроек», параметры — нынешние: шаблон без правок даёт модели то же, что и без файла. who … voice —
+// образцы строк после «Например:»; q и a — метки пар примера разговора (их же понимает dialogParse); quotes — кавычки
+// вокруг «Коротко» и «Подробно».
+const DIALOG_TEMPLATE = {
+  ru: {
+    title: 'Ttranslator — настройки разговора с моделью',
+    forAll: 'Для всех моделей без своего файла.',
+    forModel: 'Для модели {model}.',
+    head: [
+      'Что это. Инструкция и параметры окна «Спросить модель» (вопросы текстом',
+      'и голосом, разговор без кнопки, вопросы кнопки «?») вместо тех, что',
+      'программа задаёт сама. Переводы, документы и тесты этот файл не меняет.',
+      '',
+      'Как читается.',
+      '- Строка, которая начинается с #, — пояснение: модель её не видит.',
+      '- [Название] — начало раздела. Текст всех разделов, кроме трёх особых',
+      '  (голосом, пример разговора, параметры), модель получает слово в слово',
+      '  и по порядку: это её инструкция. Писать можно на любом языке.',
+      '- Строки абзаца склеиваются в одну, пустая строка начинает новый абзац;',
+      '  строки, начинающиеся с «-», остаются пунктами списка.',
+      '- Программа от себя ничего не добавляет: из пустого или удалённого',
+      '  раздела модель ничего не получает.',
+      '- Ниже — ровно то, что программа говорит модели сейчас (по-английски):',
+      '  без правок разговор не изменится. Строки после «Например:» — образцы:',
+      '  уберите # и поправьте под себя.',
+      '- Совет: не больше 300–400 слов. Длинная инструкция занимает память',
+      '  разговора и замедляет первый ответ после перевода.',
+      '',
+      'Где лежит. Папка models рядом с моделью: dialog.txt — для всех моделей,',
+      '<имя файла модели>.dialog.txt — только для неё (её файл главнее).',
+      'Править можно в программе (окно «Настройки разговора») и в любом',
+      'редакторе: программа перечитывает файл перед каждым вопросом.',
+    ],
+    eg: 'Например:',
+    sec: { who: 'Кто ты', user: 'Собеседник', how: 'Как вести разговор', ctx: 'Контекст', voice: 'Голосом', examples: 'Пример разговора', params: 'Параметры' },
+    who: ['Тебя зовут Тэя. Ты — помощник переводчика Ttranslator и работаешь', 'прямо на этом устройстве, без интернета. На вопрос «Кто ты?» так и', 'отвечай.'],
+    user: ['Обращайся ко мне на «вы» и по имени: <имя>.', 'Я учёный: объясняй точно, без упрощений, но и без лишних слов.'],
+    how: ['Если вопрос неясен, сначала задай один уточняющий вопрос.', 'Не хвали вопрос и не пересказывай его — сразу отвечай.', 'Термины давай с английским оригиналом в скобках.'],
+    howCmp: 'Для сравнения — что добавляют сюда «Ответы» в «Настройках»:',
+    ctxWhat: ['Что модели полезно знать всегда: тема, ваши термины, текущая работа.'],
+    ctx: ['Я перевожу в основном научные статьи. Термины — как принято в', 'русскоязычной научной литературе; если перевод термина спорный, давай', 'и английский термин в скобках.'],
+    voiceWhat: ['Добавляется к инструкции, только когда вопрос задан голосом (🎤 или', 'разговор без кнопки): ответ прочитают вслух.'],
+    voice: ['Отвечай одной-тремя короткими фразами, как в живом разговоре.'],
+    exWhat: ['Необязательно. Пары «вопрос — ответ», которые модель увидит как начало', 'переписки: так проще всего показать нужный стиль. Пары тоже занимают', 'память разговора.'],
+    q: 'Вопрос', a: 'Ответ', colon: ': ', quotes: ['«', '»'],
+    exQ: ['Как перевести «to take it with a grain of salt»?'],
+    exA: ['«Относиться к этому с долей скепсиса» или, разговорно, «делить', 'на два».'],
+    p: {
+      temperature: ['Температура: ниже — ответы точнее и однообразнее, выше — свободнее', '(от 0 до 2).'],
+      top: ['Выбор следующего слова: top_k — из скольких самых вероятных, top_p —', 'какую долю вероятности оставить; min_p — отбросить совсем', 'маловероятные (необязательно).'],
+      repeat: ['Штраф за повторы: 1.0 — без штрафа.'],
+      max: ['Предел длины ответа в токенах (токен — около 3/4 английского слова,', 'русское слово — 1,5–2 токена).'],
+      maxVoice: ['Предел для ответа на вопрос голосом; нет строки — как max_tokens.'],
+      seed: ['Зерно случайности: с одним и тем же числом на тот же вопрос — тот же', 'ответ (удобно сравнивать правки инструкции); нет строки — каждый раз', 'по-новому.'],
+    },
+  },
+  en: {
+    title: 'Ttranslator — settings of the conversation with the model',
+    forAll: 'For all models without a file of their own.',
+    forModel: 'For the model {model}.',
+    head: [
+      'What it is. The instruction and the parameters of “Ask the model”',
+      '(questions in text and by voice, the conversation without the button,',
+      'the questions of the “?” button) instead of those the program sets',
+      'itself. Translations, documents and tests do not use this file.',
+      '',
+      'How it is read.',
+      '- A line that starts with # is a note: the model does not see it.',
+      '- [Name] starts a section. The model gets the text of all sections',
+      '  except the three special ones (voice, example conversation,',
+      '  parameters) word for word and in order: this is its instruction.',
+      '  Write in any language.',
+      '- The lines of a paragraph are joined into one, an empty line starts a',
+      '  new paragraph; lines starting with “-” stay list items.',
+      '- The program adds nothing of its own: from an empty or deleted section',
+      '  the model gets nothing.',
+      '- Below is exactly what the program tells the model now (in English):',
+      '  without changes the conversation stays as it is. The lines after',
+      '  “For example:” are samples: remove the # and adapt them.',
+      '- Tip: no more than 300–400 words. A long instruction takes the memory',
+      '  of the conversation and slows the first answer after a translation.',
+      '',
+      'Where it is. The folder models next to the model: dialog.txt is for',
+      'all models, <the model’s file name>.dialog.txt only for that model (its',
+      'own file wins). Edit it in the program (the window “Conversation',
+      'settings”) or in any text editor: the program reads the file again',
+      'before every question.',
+    ],
+    eg: 'For example:',
+    sec: { who: 'Who you are', user: 'The user', how: 'How to talk', ctx: 'Context', voice: 'Voice', examples: 'Example conversation', params: 'Parameters' },
+    who: ['Your name is Teya. You are the assistant of the Ttranslator translator', 'and work right on this device, without the internet. When asked who you', 'are, answer just that.'],
+    user: ['Address me formally, by my name: <name>.', 'I am a scientist: explain precisely, without simplifications, but', 'without extra words either.'],
+    how: ['If the question is unclear, first ask one clarifying question.', 'Do not praise the question or repeat it — answer at once.', 'Give terms with the original in brackets.'],
+    howCmp: 'For comparison, what “Answers” in Settings adds here:',
+    ctxWhat: ['What the model should always know: the subject, your terms, the', 'current work.'],
+    ctx: ['I translate mostly scientific papers. Terms as usual in the scientific', 'literature; if the translation of a term is debatable, give the original', 'term in brackets too.'],
+    voiceWhat: ['Added to the instruction only when the question is spoken (🎤 or the', 'conversation without the button): the answer will be read aloud.'],
+    voice: ['Answer in one to three short sentences, as in a live conversation.'],
+    exWhat: ['Optional. Question–answer pairs the model sees as the beginning of the', 'conversation: the simplest way to show the style you want. They take', 'the memory of the conversation too.'],
+    q: 'Question', a: 'Answer', colon: ': ', quotes: ['“', '”'],
+    exQ: ['How do you say “Schadenfreude” in English?'],
+    exA: ['There is no single word: “pleasure at someone else’s misfortune”;', 'English often borrows the German word itself.'],
+    p: {
+      temperature: ['Temperature: lower — more precise and uniform answers, higher —', 'freer (0 to 2).'],
+      top: ['Choosing the next word: top_k — among how many of the most likely,', 'top_p — what share of the probability to keep; min_p — drop the very', 'unlikely ones (optional).'],
+      repeat: ['Repetition penalty: 1.0 — none.'],
+      max: ['The limit of an answer in tokens (a token is about 3/4 of an English', 'word).'],
+      maxVoice: ['The limit for an answer to a spoken question; without this line — as', 'max_tokens.'],
+      seed: ['The random seed: with the same number the same question gets the', 'same answer (handy to compare changes of the instruction); without this', 'line, a new answer every time.'],
+    },
+  },
+  de: {
+    title: 'Ttranslator – Einstellungen des Gesprächs mit dem Modell',
+    forAll: 'Für alle Modelle ohne eigene Datei.',
+    forModel: 'Für das Modell {model}.',
+    head: [
+      'Was das ist. Die Anweisung und die Parameter von „Modell fragen“',
+      '(Fragen als Text und per Stimme, das Gespräch ohne Taste, die Fragen der',
+      'Taste „?“) anstelle derer, die das Programm selbst setzt. Übersetzungen,',
+      'Dokumente und Tests verwenden diese Datei nicht.',
+      '',
+      'Wie sie gelesen wird.',
+      '- Eine Zeile, die mit # beginnt, ist ein Hinweis: Das Modell sieht sie',
+      '  nicht.',
+      '- [Name] beginnt einen Abschnitt. Den Text aller Abschnitte außer den',
+      '  drei besonderen (per Stimme, Beispielgespräch, Parameter) erhält das',
+      '  Modell wörtlich und der Reihe nach: Das ist seine Anweisung. Schreiben',
+      '  Sie in jeder beliebigen Sprache.',
+      '- Die Zeilen eines Absatzes werden zu einer verbunden, eine leere Zeile',
+      '  beginnt einen neuen Absatz; Zeilen mit „-“ am Anfang bleiben',
+      '  Listenpunkte.',
+      '- Das Programm fügt nichts Eigenes hinzu: Aus einem leeren oder',
+      '  gelöschten Abschnitt erhält das Modell nichts.',
+      '- Unten steht genau das, was das Programm dem Modell jetzt sagt (auf',
+      '  Englisch): Ohne Änderungen bleibt das Gespräch, wie es ist. Die Zeilen',
+      '  nach „Zum Beispiel:“ sind Muster: Entfernen Sie das # und passen Sie',
+      '  sie an.',
+      '- Tipp: nicht mehr als 300–400 Wörter. Eine lange Anweisung belegt den',
+      '  Speicher des Gesprächs und verzögert die erste Antwort nach einer',
+      '  Übersetzung.',
+      '',
+      'Wo sie liegt. Im Ordner models neben dem Modell: dialog.txt gilt für',
+      'alle Modelle, <Dateiname des Modells>.dialog.txt nur für dieses (seine',
+      'eigene Datei hat Vorrang). Bearbeiten Sie sie im Programm (Fenster',
+      '„Gesprächseinstellungen“) oder in einem beliebigen Texteditor: Das',
+      'Programm liest die Datei vor jeder Frage neu.',
+    ],
+    eg: 'Zum Beispiel:',
+    sec: { who: 'Wer du bist', user: 'Gesprächspartner', how: 'Gesprächsführung', ctx: 'Kontext', voice: 'Per Stimme', examples: 'Beispielgespräch', params: 'Parameter' },
+    who: ['Du heißt Teya. Du bist der Assistent des Übersetzers Ttranslator und', 'arbeitest direkt auf diesem Gerät, ohne Internet. Auf die Frage „Wer', 'bist du?“ antworte genau so.'],
+    user: ['Sprich mich mit „Sie“ und meinem Namen an: <Name>.', 'Ich bin Wissenschaftler: Erkläre genau, ohne Vereinfachungen, aber', 'auch ohne überflüssige Worte.'],
+    how: ['Wenn die Frage unklar ist, stelle zuerst eine Rückfrage.', 'Lobe die Frage nicht und wiederhole sie nicht – antworte sofort.', 'Gib Fachbegriffe mit dem englischen Original in Klammern an.'],
+    howCmp: 'Zum Vergleich – was „Antworten“ in den Einstellungen hier hinzufügt:',
+    ctxWhat: ['Was das Modell immer wissen sollte: das Thema, Ihre Begriffe, die', 'aktuelle Arbeit.'],
+    ctx: ['Ich übersetze vor allem wissenschaftliche Artikel. Fachbegriffe so, wie', 'es in der deutschsprachigen Fachliteratur üblich ist; ist die', 'Übersetzung eines Begriffs strittig, gib auch den englischen in Klammern', 'an.'],
+    voiceWhat: ['Wird nur dann zur Anweisung hinzugefügt, wenn die Frage gesprochen ist', '(🎤 oder das Gespräch ohne Taste): Die Antwort wird vorgelesen.'],
+    voice: ['Antworte in ein bis drei kurzen Sätzen, wie in einem echten Gespräch.'],
+    exWhat: ['Optional. Paare aus Frage und Antwort, die das Modell als Anfang des', 'Gesprächs sieht: So zeigt man den gewünschten Stil am einfachsten. Auch', 'sie belegen den Speicher des Gesprächs.'],
+    q: 'Frage', a: 'Antwort', colon: ': ', quotes: ['„', '“'],
+    exQ: ['Wie übersetzt man „to take it with a grain of salt“?'],
+    exA: ['„Etwas mit Vorsicht genießen“.'],
+    p: {
+      temperature: ['Temperatur: niedriger – genauere und gleichförmigere Antworten,', 'höher – freiere (0 bis 2).'],
+      top: ['Wahl des nächsten Wortes: top_k – unter wie vielen der', 'wahrscheinlichsten, top_p – welcher Anteil der Wahrscheinlichkeit', 'bleibt; min_p – sehr unwahrscheinliche verwerfen (optional).'],
+      repeat: ['Strafe für Wiederholungen: 1.0 – keine.'],
+      max: ['Höchstlänge einer Antwort in Token (ein Token ist etwa 3/4 eines', 'englischen Wortes).'],
+      maxVoice: ['Höchstlänge der Antwort auf eine gesprochene Frage; ohne diese', 'Zeile – wie max_tokens.'],
+      seed: ['Startwert des Zufalls: Mit derselben Zahl bekommt dieselbe Frage', 'dieselbe Antwort (praktisch, um Änderungen der Anweisung zu', 'vergleichen); ohne diese Zeile – jedes Mal neu.'],
+    },
+  },
+  es: {
+    title: 'Ttranslator: ajustes de la conversación con el modelo',
+    forAll: 'Para todos los modelos sin archivo propio.',
+    forModel: 'Para el modelo {model}.',
+    head: [
+      'Qué es. Las instrucciones y los parámetros de «Preguntar al modelo»',
+      '(preguntas por escrito y por voz, la conversación sin botón, las',
+      'preguntas del botón «?») en lugar de los que pone el propio programa.',
+      'Las traducciones, los documentos y las pruebas no usan este archivo.',
+      '',
+      'Cómo se lee.',
+      '- Una línea que empieza por # es una nota: el modelo no la ve.',
+      '- [Nombre] empieza una sección. El modelo recibe el texto de todas las',
+      '  secciones, salvo las tres especiales (por voz, conversación de',
+      '  ejemplo, parámetros), palabra por palabra y en orden: son sus',
+      '  instrucciones. Puede escribir en cualquier idioma.',
+      '- Las líneas de un párrafo se unen en una; una línea vacía empieza un',
+      '  párrafo nuevo; las líneas que empiezan por «-» siguen siendo puntos',
+      '  de una lista.',
+      '- El programa no añade nada por su cuenta: de una sección vacía o',
+      '  borrada el modelo no recibe nada.',
+      '- Abajo está exactamente lo que el programa le dice ahora al modelo (en',
+      '  inglés): sin cambios, la conversación sigue igual. Las líneas después',
+      '  de «Por ejemplo:» son muestras: quite el # y adáptelas.',
+      '- Consejo: no más de 300–400 palabras. Unas instrucciones largas ocupan',
+      '  la memoria de la conversación y retrasan la primera respuesta',
+      '  después de una traducción.',
+      '',
+      'Dónde está. En la carpeta models, junto al modelo: dialog.txt sirve',
+      'para todos los modelos, <nombre del archivo del modelo>.dialog.txt solo',
+      'para ese modelo (su propio archivo tiene prioridad). Puede editarlo en',
+      'el programa (ventana «Ajustes de la conversación») o en cualquier',
+      'editor de texto: el programa vuelve a leer el archivo antes de cada',
+      'pregunta.',
+    ],
+    eg: 'Por ejemplo:',
+    sec: { who: 'Quién eres', user: 'Interlocutor', how: 'Cómo conversar', ctx: 'Contexto', voice: 'Por voz', examples: 'Conversación de ejemplo', params: 'Parámetros' },
+    who: ['Te llamas Teya. Eres el asistente del traductor Ttranslator y', 'trabajas directamente en este dispositivo, sin internet. Si te', 'preguntan quién eres, responde exactamente eso.'],
+    user: ['Trátame de usted y por mi nombre: <nombre>.', 'Soy científico: explica con precisión, sin simplificaciones, pero', 'también sin palabras de más.'],
+    how: ['Si la pregunta no está clara, primero haz una pregunta para aclararla.', 'No elogies la pregunta ni la repitas: responde directamente.', 'Da los términos con el original inglés entre paréntesis.'],
+    howCmp: 'Para comparar: lo que añaden aquí las «Respuestas» de los Ajustes:',
+    ctxWhat: ['Lo que el modelo debe saber siempre: el tema, sus términos, el', 'trabajo actual.'],
+    ctx: ['Traduzco sobre todo artículos científicos. Los términos, como es', 'habitual en la literatura científica en español; si la traducción de', 'un término es discutible, da también el término inglés entre', 'paréntesis.'],
+    voiceWhat: ['Se añade a las instrucciones solo cuando la pregunta es hablada (🎤 o', 'la conversación sin botón): la respuesta se leerá en voz alta.'],
+    voice: ['Responde con una a tres frases cortas, como en una conversación real.'],
+    exWhat: ['Opcional. Pares de pregunta y respuesta que el modelo verá como el', 'comienzo de la conversación: la forma más sencilla de mostrar el estilo', 'deseado. También ocupan la memoria de la conversación.'],
+    q: 'Pregunta', a: 'Respuesta', colon: ': ', quotes: ['«', '»'],
+    exQ: ['¿Cómo se traduce «to take it with a grain of salt»?'],
+    exA: ['«Tomarlo con pinzas» o «no creérselo del todo».'],
+    p: {
+      temperature: ['Temperatura: más baja, respuestas más precisas y uniformes; más', 'alta, más libres (de 0 a 2).'],
+      top: ['Elección de la palabra siguiente: top_k, entre cuántas de las más', 'probables; top_p, qué parte de la probabilidad conservar; min_p,', 'descartar las muy improbables (opcional).'],
+      repeat: ['Penalización por repeticiones: 1.0, ninguna.'],
+      max: ['Longitud máxima de la respuesta en tokens (un token es unas 3/4', 'partes de una palabra inglesa).'],
+      maxVoice: ['Longitud máxima de la respuesta a una pregunta hablada; sin esta', 'línea, como max_tokens.'],
+      seed: ['Semilla del azar: con el mismo número, la misma pregunta recibe la', 'misma respuesta (útil para comparar cambios en las instrucciones); sin', 'esta línea, una respuesta nueva cada vez.'],
+    },
+  },
+  zh: {
+    title: 'Ttranslator——与模型对话的设置',
+    forAll: '适用于没有自己文件的所有模型。',
+    forModel: '适用于模型 {model}。',
+    head: [
+      '这是什么。“询问模型”（文字和语音提问、免按键对话、“?”按钮的问题）的',
+      '指令和参数，代替程序自己设定的那些。翻译、文档和测试不使用这个文件。',
+      '',
+      '怎样读取。',
+      '- 以 # 开头的行是说明：模型看不到。',
+      '- [名称] 开始一个部分。除了三个特殊部分（语音、对话示例、参数）之外，',
+      '  所有部分的文字都原样、按顺序交给模型：这就是它的指令。可以用任何',
+      '  语言书写。',
+      '- 同一段落的各行合并为一行，空行开始新段落；以“-”开头的行保持为列表项。',
+      '- 程序自己不添加任何内容：空的或删除的部分，模型什么也得不到。',
+      '- 下面正是程序现在对模型说的话（英文）：不修改，对话就保持原样。',
+      '  “例如：”之后的行是示例：去掉 # 并按需要修改。',
+      '- 建议：不超过 300–400 个词。长指令会占用对话的内存，并使翻译之后的',
+      '  第一个回答变慢。',
+      '',
+      '在哪里。在模型旁边的 models 文件夹中：dialog.txt 适用于所有模型，',
+      '<模型文件名>.dialog.txt 只适用于该模型（它自己的文件优先）。可以在程序',
+      '中（“对话设置”窗口）或任何文本编辑器中编辑：程序在每次提问前都会重新',
+      '读取文件。',
+    ],
+    eg: '例如：',
+    sec: { who: '你是谁', user: '对话者', how: '对话方式', ctx: '背景', voice: '语音', examples: '对话示例', params: '参数' },
+    who: ['你叫 Teya。你是翻译程序 Ttranslator 的助手，直接在这台设备上工作，', '不需要互联网。被问到“你是谁？”时就这样回答。'],
+    user: ['请用“您”称呼我，并称呼我的名字：<名字>。', '我是科学家：解释要准确，不要简化，但也不要多余的话。'],
+    how: ['如果问题不清楚，先提出一个澄清问题。', '不要夸奖问题，也不要复述问题——直接回答。', '术语请在括号中附上英文原文。'],
+    howCmp: '作为比较——“设置”中的“回答”会在这里添加：',
+    ctxWhat: ['模型应始终了解的内容：主题、您的术语、当前的工作。'],
+    ctx: ['我主要翻译科学论文。术语按中文科学文献的习惯；如果某个术语的译法', '有争议，请在括号中同时给出英文术语。'],
+    voiceWhat: ['只有在用语音提问时（🎤 或免按键对话）才加入指令：回答会被朗读出来。'],
+    voice: ['用一到三个简短的句子回答，就像真实的对话一样。'],
+    exWhat: ['可选。问答对，模型会把它们看作对话的开头：这是展示所需风格最简单的', '方法。它们同样占用对话的内存。'],
+    q: '问', a: '答', colon: '：', quotes: ['“', '”'],
+    exQ: ['“to take it with a grain of salt”怎么翻译？'],
+    exA: ['“对此持保留态度”或“半信半疑”。'],
+    p: {
+      temperature: ['温度：越低，回答越准确、越单一；越高，越自由（0 到 2）。'],
+      top: ['选择下一个词：top_k——在多少个最可能的词中选择，top_p——保留多少', '概率；min_p——舍弃极不可能的词（可选）。'],
+      repeat: ['重复惩罚：1.0——不惩罚。'],
+      max: ['回答长度上限，以 token 计（一个 token 约为一个英文单词的 3/4）。'],
+      maxVoice: ['语音提问时回答的长度上限；没有这一行时与 max_tokens 相同。'],
+      seed: ['随机种子：使用同一个数字时，同一个问题得到同一个回答（便于比较对', '指令的修改）；没有这一行时，每次都是新的回答。'],
+    },
+  },
 };
 
 // Вопросы кнопки «?» у варианта — на языке интерфейса (русский, английский, немецкий, испанский, китайский) (модель отвечает на языке вопроса); label и sub
@@ -1612,30 +1965,35 @@ const WHATS_NEW = {
     'Диктовка 🎤 и вопрос голосом — до 10 минут: запись делится по паузам на куски, и модель распознаёт их, пока вы говорите дальше, — текст появляется в поле по ходу речи. Esc или «Стоп» останавливают, уже распознанный текст остаётся.',
     'Разговор с моделью без кнопки: кнопка рядом с 🎤 в «Спросить модель» включает режим, в котором модель слушает сама — говорите, после паузы она отвечает голосом и снова слушает. Перебить ответ голосом можно там, где «Тест разговора» показал, что программа себя не слышит; 30 секунд тишины или Esc выключают режим.',
     'Переводчик для двоих — кнопка «Для двоих» вверху: каждый говорит на своём языке в своей половине окна (кнопка «Говорить»), программа переводит и читает перевод вслух голосом собеседника. На телефоне половины — сверху и снизу, верхняя перевёрнута для собеседника напротив. Разговор можно скопировать и сохранить в .txt.',
+    'Свои настройки разговора: в «Настройках» → «Спросить модель» инструкцию модели и параметры можно взять из файла рядом с моделью — кто она, как к вам обращаться, стиль, контекст, температура и длина ответов. Окно «Настройки разговора» открывается с шаблоном (ровно то, что программа говорит модели сейчас), там же — «Загрузить файл…»; файл можно править и в любом редакторе. По умолчанию выключено.',
   ],
   en: [
     'Big books: for a PDF or DjVu of more than 50 pages the program first asks which pages to open — all (Enter) or “… to …”. In the document window the row “Pages … to …” shows only the chosen pages — “Recognize and translate all”, “Recognize”, “Translate” and “Save” work with them; what is recognized and translated on other pages is kept. Up to 1000 pages open at a time (500 before).',
     'Dictation 🎤 and voice questions — up to 10 minutes: the recording is divided at the pauses into pieces, and the model recognizes them while you go on speaking — the text appears in the field as you speak. Esc or “Stop” stops it; the text recognized so far stays.',
     'Conversation with the model without the button: the button next to 🎤 in “Ask the model” turns on a mode in which the model listens by itself — speak, after a pause it answers by voice and listens again. You can interrupt the answer by voice where the “Conversation test” showed that the program does not hear itself; 30 seconds of silence or Esc turn the mode off.',
     'A translator for two — the “For two” button at the top: each person speaks their own language in their half of the window (the “Speak” button), the program translates and reads the translation aloud in the other person’s voice. On a phone the halves are at the top and the bottom, the top one upside down for the person opposite. The conversation can be copied and saved as .txt.',
+    'Custom conversation settings: in Settings → “Ask the model” the model’s instruction and parameters can come from a file next to the model — who it is, how to address you, the style, the context, the temperature and the answer length. The window “Conversation settings” opens with a template (exactly what the program tells the model now) and “Load file…”; the file can also be edited in any text editor. Off by default.',
   ],
   de: [
     'Große Bücher: Bei einem PDF oder DjVu mit mehr als 50 Seiten fragt das Programm zuerst, welche Seiten geöffnet werden sollen – alle (Enter) oder „… bis …“. Im Dokumentfenster zeigt die Zeile „Seiten … bis …“ nur die gewählten Seiten – mit ihnen arbeiten „Alles erkennen und übersetzen“, „Erkennen“, „Übersetzen“ und „Speichern“; was auf anderen Seiten erkannt und übersetzt ist, bleibt erhalten. Auf einmal werden bis zu 1000 Seiten geöffnet (bisher 500).',
     'Diktieren 🎤 und Fragen per Stimme – bis zu 10 Minuten: Die Aufnahme wird an den Pausen in Teile geteilt, und das Modell erkennt sie, während Sie weitersprechen – der Text erscheint schon beim Sprechen im Feld. Esc oder „Stopp“ hält an; der schon erkannte Text bleibt.',
     'Gespräch mit dem Modell ohne Taste: Die Schaltfläche neben 🎤 in „Modell fragen“ schaltet einen Modus ein, in dem das Modell selbst zuhört – sprechen Sie, nach einer Pause antwortet es per Stimme und hört wieder zu. Die Antwort mit der Stimme unterbrechen können Sie dort, wo der „Gesprächstest“ zeigte, dass das Programm sich selbst nicht hört; 30 Sekunden Stille oder Esc schalten den Modus aus.',
     'Ein Übersetzer für zwei – die Schaltfläche „Zu zweit“ oben: Jeder spricht seine Sprache in seiner Hälfte des Fensters (Schaltfläche „Sprechen“), das Programm übersetzt und liest die Übersetzung mit der Stimme des Gegenübers vor. Auf dem Telefon liegen die Hälften oben und unten, die obere steht für das Gegenüber auf dem Kopf. Das Gespräch lässt sich kopieren und als .txt speichern.',
+    'Eigene Gesprächseinstellungen: Unter Einstellungen → „Modell fragen“ können Anweisung und Parameter des Modells aus einer Datei neben dem Modell kommen – wer es ist, wie es Sie anspricht, der Stil, der Kontext, die Temperatur und die Länge der Antworten. Das Fenster „Gesprächseinstellungen“ öffnet sich mit einer Vorlage (genau dem, was das Programm dem Modell jetzt sagt) und „Datei laden…“; die Datei lässt sich auch in jedem Texteditor bearbeiten. Standardmäßig aus.',
   ],
   es: [
     'Libros grandes: en un PDF o DjVu de más de 50 páginas, el programa pregunta primero qué páginas abrir: todas (Enter) o «de la … a la …». En la ventana del documento, la fila «Páginas de la … a la …» muestra solo las páginas elegidas; con ellas trabajan «Reconocer y traducir todo», «Reconocer», «Traducir» y «Guardar»; lo reconocido y traducido en las demás páginas se conserva. Se abren hasta 1000 páginas a la vez (antes, 500).',
     'Dictado 🎤 y preguntas de viva voz: hasta 10 minutos. La grabación se divide en las pausas en partes, y el modelo las reconoce mientras usted sigue hablando: el texto aparece en el campo mientras habla. Esc o «Detener» lo detienen; el texto ya reconocido se conserva.',
     'Conversación con el modelo sin botón: el botón junto a 🎤 en «Preguntar al modelo» activa un modo en el que el modelo escucha por sí solo; hable, y tras una pausa responde de viva voz y vuelve a escuchar. Puede interrumpir la respuesta con la voz donde la «Prueba de conversación» mostró que el programa no se oye a sí mismo; 30 segundos de silencio o Esc desactivan el modo.',
     'Un traductor para dos: el botón «Para dos» de arriba. Cada persona habla su idioma en su mitad de la ventana (el botón «Hablar»); el programa traduce y lee la traducción en voz alta con la voz del otro idioma. En el teléfono las mitades están arriba y abajo, y la de arriba, invertida para la persona de enfrente. La conversación se puede copiar y guardar en .txt.',
+    'Ajustes propios de la conversación: en Ajustes → «Preguntar al modelo», las instrucciones y los parámetros del modelo pueden venir de un archivo junto al modelo: quién es, cómo dirigirse a usted, el estilo, el contexto, la temperatura y la longitud de las respuestas. La ventana «Ajustes de la conversación» se abre con una plantilla (exactamente lo que el programa le dice ahora al modelo) y «Cargar archivo…»; el archivo también puede editarse en cualquier editor de texto. Desactivado por defecto.',
   ],
   zh: [
     '大部头的书：PDF 或 DjVu 超过 50 页时，程序会先询问要打开哪些页面——全部（Enter）或“第 … 至 … 页”。在文档窗口中，“第 … 至 … 页”一行只显示所选页面——“全部识别并翻译”“识别”“翻译”和“保存”只处理它们；其他页面上已识别和翻译的内容会保留。一次最多打开 1000 页（以前为 500 页）。',
     '听写 🎤 和语音提问——最长 10 分钟：录音按停顿分成若干段，您继续说话时模型就在识别——文字随说随出。按 Esc 或“停止”即可停止，已识别的文字保留。',
     '免按键与模型对话：“询问模型”中 🎤 旁边的按钮开启一种模式，模型会自己聆听——您说话，停顿后它用语音回答并继续聆听。如果“对话测试”显示程序听不到自己，可以用语音打断回答；30 秒无人说话或按 Esc 即关闭该模式。',
     '双人翻译——顶部的“双人”按钮：每人在自己的半个窗口里用自己的语言说话（“说话”按钮），程序翻译并用对方语言的语音朗读译文。手机上两半分在上下，上面一半倒置，方便对面的人看。对话可以复制并保存为 .txt。',
+    '自定义对话设置：在“设置”→“询问模型”中，可以让模型的指令和参数来自模型旁边的文件——它是谁、怎样称呼您、风格、背景、温度和回答长度。“对话设置”窗口打开时带有模板（正是程序现在对模型说的话）和“加载文件…”；也可以用任何文本编辑器编辑该文件。默认关闭。',
   ],
 };
 
@@ -1661,7 +2019,8 @@ const HELP = {
     ['Спросить модель',
       'Внизу слева — переписка с моделью: вопросы о переводе, терминах, грамматике. Модель видит только эту переписку; «Обновить» начинает разговор заново.',
       '- Разговор голосом (1.4): 🎤 в строке вопроса — нажмите и говорите (до 10 минут), нажмите ещё раз — модель расшифрует вопрос (он останется в переписке, кнопка под ним копирует его текст) и ответит: голос читает ответ по предложениям, пока модель пишет дальше. Язык разговора выбирается в заголовке окна; длина ответа и температура — как в «Настройках». 🎤 во время ответа останавливает его и включает микрофон; «Стоп» и Esc — остановить; «Обновить» — стереть всё. Пока модель слушает и думает, окно — в фиолетовой рамке.',
-      '- Разговор без кнопки (1.6): кнопка рядом с 🎤 включает режим, в котором модель слушает сама: говорите, после паузы (1,5 секунды) вопрос уходит модели, она отвечает голосом и снова слушает («Слушаю…» в переписке). Пока программа говорит, микрофон молчит; если «Тест разговора» показал, что программа себя не слышит, можно перебить ответ голосом. 30 секунд тишины, та же кнопка, Esc, «Стоп», 🎤 или «Обновить» выключают режим.'],
+      '- Разговор без кнопки (1.6): кнопка рядом с 🎤 включает режим, в котором модель слушает сама: говорите, после паузы (1,5 секунды) вопрос уходит модели, она отвечает голосом и снова слушает («Слушаю…» в переписке). Пока программа говорит, микрофон молчит; если «Тест разговора» показал, что программа себя не слышит, можно перебить ответ голосом. 30 секунд тишины, та же кнопка, Esc, «Стоп», 🎤 или «Обновить» выключают режим.',
+      '- Свои настройки разговора (1.6): «Настройки» → «Спросить модель» → галочка «Свои настройки разговора». Тогда инструкцию модели (кто она, как к Вам обращаться, стиль, что ей знать о Вас и о теме) и параметры (температура, длина ответа и другие) программа берёт из текстового файла в папке models рядом с моделью: dialog.txt — для всех моделей, <имя файла модели>.dialog.txt — только для этой модели (он главнее). При включении открывается окно «Настройки разговора» с шаблоном — ровно тем, что программа говорит модели сейчас; там же «Загрузить файл…», выбор «для всех моделей» или «только для модели» и «Сохранить». Как устроен файл, объясняют строки с # в самом шаблоне. Файл читается перед каждым вопросом, поэтому его можно править и в любом редакторе. Пока галочка стоит, температура и «Ответы» из «Настроек» не действуют, а над перепиской видно, по какому файлу идёт разговор (кнопка «Изменить…» открывает окно правки). Переводы, документы и тесты файл не меняет.'],
     ['Словарь терминов',
       'Вкладка «Словарь» рядом с перепиской. Термины, найденные в тексте, передаются модели; кнопка рядом с «Перевести» показывает, сколько их. Словарей может быть несколько; меню «⋯» — новый словарь, копия, импорт таблицы (.tsv, .csv, .txt, в том числе из Excel) и экспорт.'],
     ['Сохранённые',
@@ -1747,7 +2106,8 @@ const HELP = {
     ['Ask the model',
       'At the bottom left is a chat with the model: questions about the translation, terms, grammar. The model sees only this chat; “Reset” starts the conversation anew.',
       '- Voice conversation (1.4): 🎤 in the question row — click and speak (up to 10 minutes), click again — the model transcribes the question (it stays in the chat; the button under it copies its text) and answers: the voice reads the answer sentence by sentence while the model is still writing. The language of the conversation is chosen in the window header; the answer length and temperature are as in “Settings”. 🎤 during an answer stops it and turns on the microphone; “Stop” and Esc stop; “Reset” erases everything. While the model listens and thinks, the window has a purple frame.',
-      '- Conversation without the button (1.6): the button next to 🎤 turns on a mode in which the model listens by itself: speak, and after a pause (1.5 seconds) the question goes to the model, it answers by voice and listens again (“Listening…” in the chat). While the program speaks, the microphone is off; if the “Conversation test” showed that the program does not hear itself, you can interrupt the answer by voice. 30 seconds of silence, the same button, Esc, “Stop”, 🎤 or “Reset” turn the mode off.'],
+      '- Conversation without the button (1.6): the button next to 🎤 turns on a mode in which the model listens by itself: speak, and after a pause (1.5 seconds) the question goes to the model, it answers by voice and listens again (“Listening…” in the chat). While the program speaks, the microphone is off; if the “Conversation test” showed that the program does not hear itself, you can interrupt the answer by voice. 30 seconds of silence, the same button, Esc, “Stop”, 🎤 or “Reset” turn the mode off.',
+      '- Custom conversation settings (1.6): Settings → “Ask the model” → the checkbox “Custom conversation settings”. Then the program takes the model’s instruction (who it is, how to address you, the style, what it should know about you and the subject) and its parameters (temperature, answer length and others) from a text file in the folder models next to the model: dialog.txt for all models, <the model’s file name>.dialog.txt only for that model (it wins). Turning it on opens the window “Conversation settings” with a template — exactly what the program tells the model now; there you also find “Load file…”, the choice “for all models” or “only for the model” and “Save”. The lines with # in the template itself explain how the file works. The file is read before every question, so you can also edit it in any text editor. While the box is checked, the temperature and “Answers” of Settings do not apply, and above the conversation you see which file it follows (the button “Edit…” opens the editor). Translations, documents and tests do not use the file.'],
     ['Glossary',
       'The “Glossary” tab next to the chat. Terms found in the text are passed to the model; the button next to “Translate” shows how many. You can have several glossaries; the “⋯” menu offers a new glossary, a copy, import of a table (.tsv, .csv, .txt, also from Excel) and export.'],
     ['Saved',
@@ -1833,7 +2193,8 @@ const HELP = {
     ['Modell fragen',
       'Unten links ist ein Chat mit dem Modell: Fragen zur Übersetzung, zu Begriffen, zur Grammatik. Das Modell sieht nur diesen Chat; „Neu beginnen“ startet das Gespräch von vorn.',
       '- Gespräch per Stimme (1.4): 🎤 in der Fragezeile – klicken und sprechen (bis zu 10 Minuten), noch einmal klicken – das Modell schreibt die Frage auf (sie bleibt im Chat; die Schaltfläche darunter kopiert ihren Text) und antwortet: Die Stimme liest die Antwort Satz für Satz, während das Modell weiterschreibt. Die Sprache des Gesprächs wird in der Kopfzeile des Fensters gewählt; Länge der Antwort und Temperatur – wie in den „Einstellungen“. 🎤 während einer Antwort hält sie an und schaltet das Mikrofon ein; „Stopp“ und Esc halten an; „Neu beginnen“ löscht alles. Solange das Modell zuhört und nachdenkt, hat das Fenster einen violetten Rahmen.',
-      '- Gespräch ohne Taste (1.6): Die Schaltfläche neben 🎤 schaltet einen Modus ein, in dem das Modell selbst zuhört: Sprechen Sie, nach einer Pause (1,5 Sekunden) geht die Frage an das Modell, es antwortet per Stimme und hört wieder zu („Ich höre zu …“ im Chat). Während das Programm spricht, ist das Mikrofon aus; zeigte der „Gesprächstest“, dass das Programm sich selbst nicht hört, können Sie die Antwort mit der Stimme unterbrechen. 30 Sekunden Stille, dieselbe Schaltfläche, Esc, „Stopp“, 🎤 oder „Neu beginnen“ schalten den Modus aus.'],
+      '- Gespräch ohne Taste (1.6): Die Schaltfläche neben 🎤 schaltet einen Modus ein, in dem das Modell selbst zuhört: Sprechen Sie, nach einer Pause (1,5 Sekunden) geht die Frage an das Modell, es antwortet per Stimme und hört wieder zu („Ich höre zu …“ im Chat). Während das Programm spricht, ist das Mikrofon aus; zeigte der „Gesprächstest“, dass das Programm sich selbst nicht hört, können Sie die Antwort mit der Stimme unterbrechen. 30 Sekunden Stille, dieselbe Schaltfläche, Esc, „Stopp“, 🎤 oder „Neu beginnen“ schalten den Modus aus.',
+      '- Eigene Gesprächseinstellungen (1.6): Einstellungen → „Modell fragen“ → das Kästchen „Eigene Gesprächseinstellungen“. Dann nimmt das Programm die Anweisung an das Modell (wer es ist, wie es Sie ansprechen soll, der Stil, was es über Sie und das Thema wissen soll) und seine Parameter (Temperatur, Länge der Antwort und andere) aus einer Textdatei im Ordner models neben dem Modell: dialog.txt für alle Modelle, <Dateiname des Modells>.dialog.txt nur für dieses Modell (sie hat Vorrang). Beim Einschalten öffnet sich das Fenster „Gesprächseinstellungen“ mit einer Vorlage – genau dem, was das Programm dem Modell jetzt sagt; dort gibt es auch „Datei laden…“, die Wahl „für alle Modelle“ oder „nur für das Modell“ und „Speichern“. Wie die Datei funktioniert, erklären die Zeilen mit # in der Vorlage selbst. Die Datei wird vor jeder Frage gelesen, Sie können sie also auch in einem beliebigen Texteditor bearbeiten. Solange das Kästchen gesetzt ist, gelten die Temperatur und „Antworten“ der Einstellungen nicht, und über dem Gespräch steht, nach welcher Datei es geführt wird (die Schaltfläche „Bearbeiten…“ öffnet den Editor). Übersetzungen, Dokumente und Tests verwenden die Datei nicht.'],
     ['Glossar',
       'Der Reiter „Glossar“ neben dem Chat. Im Text gefundene Begriffe werden an das Modell übergeben; die Schaltfläche neben „Übersetzen“ zeigt, wie viele. Es kann mehrere Glossare geben; das Menü „⋯“ bietet ein neues Glossar, eine Kopie, den Import einer Tabelle (.tsv, .csv, .txt, auch aus Excel) und den Export.'],
     ['Gespeichert',
@@ -1919,7 +2280,8 @@ const HELP = {
     ['Preguntar al modelo',
       'Abajo a la izquierda hay una conversación con el modelo: preguntas sobre la traducción, los términos o la gramática. El modelo solo ve esta conversación; «Reiniciar» la empieza de nuevo.',
       '- Conversación de viva voz (1.4): 🎤 en la fila de la pregunta: pulse y hable (hasta 10 minutos), pulse otra vez: el modelo transcribe la pregunta (queda en la conversación; el botón de debajo copia su texto) y responde; la voz lee la respuesta frase a frase mientras el modelo sigue escribiendo. El idioma de la conversación se elige en la cabecera de la ventana; la longitud de la respuesta y la temperatura son las de «Ajustes». 🎤 durante una respuesta la detiene y enciende el micrófono; «Detener» y Esc detienen; «Reiniciar» lo borra todo. Mientras el modelo escucha y piensa, la ventana tiene un marco morado.',
-      '- Conversación sin botón (1.6): el botón junto a 🎤 activa un modo en el que el modelo escucha por sí solo: hable, y tras una pausa (1,5 segundos) la pregunta va al modelo, que responde de viva voz y vuelve a escuchar («Escuchando…» en la conversación). Mientras el programa habla, el micrófono está apagado; si la «Prueba de conversación» mostró que el programa no se oye a sí mismo, puede interrumpir la respuesta con la voz. 30 segundos de silencio, el mismo botón, Esc, «Detener», 🎤 o «Reiniciar» desactivan el modo.'],
+      '- Conversación sin botón (1.6): el botón junto a 🎤 activa un modo en el que el modelo escucha por sí solo: hable, y tras una pausa (1,5 segundos) la pregunta va al modelo, que responde de viva voz y vuelve a escuchar («Escuchando…» en la conversación). Mientras el programa habla, el micrófono está apagado; si la «Prueba de conversación» mostró que el programa no se oye a sí mismo, puede interrumpir la respuesta con la voz. 30 segundos de silencio, el mismo botón, Esc, «Detener», 🎤 o «Reiniciar» desactivan el modo.',
+      '- Ajustes propios de la conversación (1.6): Ajustes → «Preguntar al modelo» → la casilla «Ajustes propios de la conversación». Entonces el programa toma las instrucciones del modelo (quién es, cómo dirigirse a usted, el estilo, lo que debe saber de usted y del tema) y sus parámetros (temperatura, longitud de la respuesta y otros) de un archivo de texto en la carpeta models, junto al modelo: dialog.txt para todos los modelos, <nombre del archivo del modelo>.dialog.txt solo para ese modelo (tiene prioridad). Al activarla se abre la ventana «Ajustes de la conversación» con una plantilla: exactamente lo que el programa le dice ahora al modelo; allí también están «Cargar archivo…», la opción «para todos los modelos» o «solo para el modelo» y «Guardar». Las líneas con # de la propia plantilla explican cómo funciona el archivo. El archivo se lee antes de cada pregunta, así que también puede editarlo en cualquier editor de texto. Mientras la casilla está marcada, la temperatura y las «Respuestas» de los Ajustes no se aplican, y encima de la conversación se ve qué archivo sigue (el botón «Editar…» abre el editor). Las traducciones, los documentos y las pruebas no usan el archivo.'],
     ['Glosario',
       'La pestaña «Glosario», junto a la conversación. Los términos que aparecen en el texto se envían al modelo; el botón junto a «Traducir» muestra cuántos. Puede tener varios glosarios; el menú «⋯» ofrece un glosario nuevo, una copia, importar una tabla (.tsv, .csv, .txt, también de Excel) y exportar.'],
     ['Guardados',
@@ -2005,7 +2367,8 @@ const HELP = {
     ['询问模型',
       '左下方是与模型的对话：可以询问译文、术语、语法等问题。模型只能看到这段对话；“重置”会重新开始对话。',
       '- 语音对话（1.4）：提问栏中的 🎤——点击后说话（最长 10 分钟），再点一次——模型转写问题（问题留在对话中，下方按钮可复制文字）并回答：模型一边写，语音一边逐句朗读回答。对话语言在窗口标题栏中选择；回答长度和温度与“设置”中相同。回答时点击 🎤 会停止回答并打开麦克风；“停止”和 Esc 用于停止；“重置”清除全部内容。模型听和思考时，窗口显示紫色边框。',
-      '- 免按键对话（1.6）：🎤 旁边的按钮开启一种模式，模型会自己聆听：您说话，停顿（1.5 秒）后问题发给模型，模型用语音回答后继续聆听（对话中显示“正在聆听……”）。程序说话时麦克风关闭；如果“对话测试”显示程序听不到自己，可以用语音打断回答。30 秒无人说话、再点同一按钮、Esc、“停止”、🎤 或“重置”都会关闭该模式。'],
+      '- 免按键对话（1.6）：🎤 旁边的按钮开启一种模式，模型会自己聆听：您说话，停顿（1.5 秒）后问题发给模型，模型用语音回答后继续聆听（对话中显示“正在聆听……”）。程序说话时麦克风关闭；如果“对话测试”显示程序听不到自己，可以用语音打断回答。30 秒无人说话、再点同一按钮、Esc、“停止”、🎤 或“重置”都会关闭该模式。',
+      '- 自定义对话设置（1.6）：“设置”→“询问模型”→勾选“自定义对话设置”。这样，程序会从模型旁边 models 文件夹中的文本文件读取给模型的指令（它是谁、怎样称呼您、风格、它应了解的关于您和主题的情况）和参数（温度、回答长度等）：dialog.txt 适用于所有模型，<模型文件名>.dialog.txt 只适用于该模型（它优先）。开启时会打开“对话设置”窗口，其中是一个模板——正是程序现在对模型说的话；那里还有“加载文件…”、“所有模型”或“仅限该模型”的选择和“保存”。模板中以 # 开头的行说明了文件的用法。每次提问前都会读取该文件，所以也可以在任何文本编辑器中编辑它。勾选期间，“设置”中的温度和“回答”不起作用，对话上方会显示正在使用哪个文件（“编辑…”按钮打开编辑窗口）。翻译、文档和测试不使用该文件。'],
     ['术语表',
       '对话旁边的“术语表”标签页。文本中出现的词条会发送给模型；“翻译”旁的按钮显示词条数量。可以有多个术语表；“⋯”菜单可新建术语表、创建副本、导入表格（.tsv、.csv、.txt，也可来自 Excel）和导出。'],
     ['已保存',
@@ -2534,7 +2897,7 @@ async function chatOnce(prompt, { seed, maxTokens, signal, onText, temperature, 
     messages: messages || [{ role: 'user', content: prompt }],
     stream: true,
     temperature: temperature != null ? temperature : S.temperature,
-    top_p: S.top_p, top_k: S.top_k, repeat_penalty: S.repeat_penalty,
+    top_p: S.top_p, top_k: S.top_k, repeat_penalty: S.repeat_penalty, min_p: S.min_p,
     max_tokens: maxTokens, seed, cache_prompt: true,
   };
   let res;
@@ -4607,19 +4970,23 @@ function copyBtn(text, title) {
 }
 
 // Переписка для модели: инструкция и последние реплики, которые помещаются в контекст.
-// Отбрасываются самые старые пары «вопрос — ответ»; extraDrop — сколько пар убрать сверх оценки; extra — дописать к
-// инструкции (разговор голосом).
-function askMessages(nCtx, extraDrop, extra) {
-  const system = askSystem() + (extra ? ' ' + extra : ''), maxTokens = askMaxTokens();
+// Отбрасываются самые старые пары «вопрос — ответ»; extraDrop — сколько пар убрать сверх оценки; voice — вопрос голосом
+// (к инструкции — просьба писать простым текстом); D — свои настройки разговора (1.6, dialogConfig): их инструкция и
+// добавка для голоса, пары примера разговора (в начале переписки, не отбрасываются) и предел длины ответа.
+function askMessages(nCtx, extraDrop, voice, D) {
+  const system = D ? [D.system, voice ? D.voice : ''].filter(Boolean).join('\n\n') : askSystem() + (voice ? ' ' + ASK_VOICE : '');
+  const maxTokens = D ? (voice && D.maxTokensVoice) || D.maxTokens : askMaxTokens();
+  const pre = D ? D.examples.flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]) : [];
   const reserve = Math.min(maxTokens, Math.floor(nCtx / 4));
   const budget = nCtx - reserve - 64;
-  const sum = (from) => estTokens(system) + askHistory.slice(from).reduce((s, x) => s + estTokens(x.content), 0);
+  const fixed = estTokens(system) + pre.reduce((n, x) => n + estTokens(x.content), 0);
+  const sum = (from) => fixed + askHistory.slice(from).reduce((n, x) => n + estTokens(x.content), 0);
   const lastUser = askHistory.length - 1;   // переписка всегда заканчивается вопросом
   let first = 0;
   while (first < lastUser && sum(first) > budget) first += 2;
   first = Math.min(first + 2 * extraDrop, lastUser);
-  const messages = [{ role: 'system', content: system }]
-    .concat(askHistory.slice(first).map(x => ({ role: x.role, content: x.content })));
+  const messages = (system ? [{ role: 'system', content: system }] : []).concat(pre,
+    askHistory.slice(first).map(x => ({ role: x.role, content: x.content })));
   const est = sum(first);
   return { messages, first, maxTokens: Math.max(128, Math.min(maxTokens, nCtx - est - 32)) };
 }
@@ -4631,6 +4998,216 @@ function askMaxTokens() { return askAnswers().maxTokens || ASK.maxTokens; }
 function askSampling() {
   const x = Number(SETTINGS.chat_temperature);
   return Object.assign({}, ASK.sampling, x >= 0.1 && x <= 1 ? { temperature: Math.round(x * 10) / 10 } : {});
+}
+
+/* ----- Свои настройки разговора (1.6): файл → инструкция и параметры «Спросить модель» (DIALOG в «Настройках») ----- */
+
+// Разбор файла: { system — инструкция (разделы по порядку), voice — добавка для вопроса голосом, examples — пары
+// { q, a } для начала переписки, params — числа по DIALOG.params, problems — [{ n: номер строки, m: что не так }] }.
+function dialogParse(text) {
+  let src = String(text || '');
+  if (src.charCodeAt(0) === 0xFEFF) src = src.slice(1);
+  const r = { system: '', voice: '', examples: [], params: {}, problems: [] };
+  let cur = { kind: 'text', lines: [] };
+  const blocks = [cur];
+  src.split(/\r\n|\r|\n/).forEach((line, i) => {
+    const x = line.trim();
+    if (x.startsWith('#')) return;
+    const h = x.match(/^\[(.+)\]$/);
+    if (h) { cur = { kind: dialogKind(h[1]), lines: [] }; blocks.push(cur); return; }
+    cur.lines.push({ s: line, n: i + 1 });
+  });
+  const main = [], voice = [];
+  for (const b of blocks) {
+    if (b.kind === 'params') dialogParams(b.lines, r);
+    else if (b.kind === 'examples') dialogExamples(b.lines, r);
+    else {
+      const txt = dialogReflow(b.lines.map(x => x.s));
+      if (txt) (b.kind === 'voice' ? voice : main).push(txt);
+    }
+  }
+  r.system = main.join('\n\n'); r.voice = voice.join('\n\n');
+  return r;
+}
+const dialogNorm = (s) => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[:：]\s*$/, '').replace(/\s+/g, ' ').trim();
+const dialogIs = (list, s) => list.some(x => dialogNorm(x) === dialogNorm(s));
+function dialogKind(name) {
+  for (const [k, v] of Object.entries(DIALOG.sections)) if (dialogIs(v, name)) return k;
+  return 'text';
+}
+
+// Строки раздела → текст: строки абзаца — через пробел, пустая строка — новый абзац, пункт списка («-», «•», «1.»,
+// «2)») — с новой строки.
+const DIALOG_ITEM = /^([-–—•*]|\d{1,3}[.)])\s/;
+function dialogReflow(lines) {
+  const paras = [];
+  let p = '';
+  for (const raw of lines) {
+    const x = String(raw).trim();
+    if (!x) { if (p) { paras.push(p); p = ''; } continue; }
+    p = !p ? x : DIALOG_ITEM.test(x) ? p + '\n' + x : p + ' ' + x;
+  }
+  if (p) paras.push(p);
+  return paras.join('\n\n');
+}
+
+// Раздел параметров: «имя = число» (или «имя: число»; запятая вместо точки — тоже число).
+function dialogParams(lines, r) {
+  for (const { s, n } of lines) {
+    const x = s.trim();
+    if (!x) continue;
+    const m = x.match(/^([A-Za-z_]+)\s*[=:]\s*(\S+)$/);
+    if (!m) { r.problems.push({ n, m: t('ожидается «имя = число»') }); continue; }
+    const key = m[1].toLowerCase(), spec = DIALOG.params[key];
+    if (!spec) { r.problems.push({ n, m: t('неизвестный параметр «{k}»', { k: m[1] }) }); continue; }
+    const v = Number(m[2].replace(',', '.'));
+    if (!/^[-+]?\d*[.,]?\d+$/.test(m[2]) || !isFinite(v)) { r.problems.push({ n, m: t('«{v}» — не число', { v: m[2] }) }); continue; }
+    if (spec[2] === 'int' && !Number.isInteger(v)) { r.problems.push({ n, m: t('{k}: нужно целое число', { k: key }) }); continue; }
+    if (v < spec[0] || v > spec[1]) { r.problems.push({ n, m: t('{k}: от {a} до {b}', { k: key, a: spec[0], b: spec[1] }) }); continue; }
+    r.params[key] = v;
+  }
+}
+
+// Пример разговора: «Вопрос: …» и «Ответ: …» (метки — DIALOG.question и DIALOG.answer); строки после метки — её
+// продолжение.
+function dialogExamples(lines, r) {
+  let pair = null, part = '', buf = [];
+  const flush = () => { if (pair && part) pair[part] = dialogReflow(buf); buf = []; };
+  const close = () => {
+    if (pair && pair.q && pair.a) r.examples.push({ q: pair.q, a: pair.a });
+    else if (pair) r.problems.push({ n: pair.n, m: t('вопрос без ответа') });
+    pair = null; part = '';
+  };
+  for (const { s, n } of lines) {
+    const x = s.trim();
+    const m = x.match(/^([^:：]{1,24}?)\s*[:：]\s*(.*)$/);
+    const kind = !m ? '' : dialogIs(DIALOG.question, m[1]) ? 'q' : dialogIs(DIALOG.answer, m[1]) ? 'a' : '';
+    if (kind === 'q') { flush(); if (pair) close(); pair = { n, q: '', a: '' }; part = 'q'; buf = [m[2]]; continue; }
+    if (kind === 'a') {
+      if (!pair || part !== 'q') { flush(); if (pair) close(); r.problems.push({ n, m: t('ответ без вопроса') }); continue; }
+      flush(); part = 'a'; buf = [m[2]]; continue;
+    }
+    if (!x) { if (part) buf.push(''); continue; }
+    if (!part) { r.problems.push({ n, m: t('ожидается «Вопрос:» или «Ответ:»') }); continue; }
+    buf.push(x);
+  }
+  flush(); if (pair) close();
+}
+
+const dialogProblemText = (p) => t('строка {n}: {m}', { n: p.n, m: p.m });
+// Файл в работе: свой у модели (он главнее) или общий; null — нет ни того, ни другого.
+const dialogInUse = (info) => !info ? null : info.active === 'own' ? info.own : info.active === 'common' ? info.common : null;
+
+// Разобранный файл → настройки для askMessages и chat: чего в параметрах нет — значения ASK (не «Настроек»).
+function dialogConfig(p) {
+  const P = p.params, sampling = Object.assign({}, ASK.sampling);
+  for (const k of ['temperature', 'top_p', 'top_k', 'repeat_penalty', 'min_p']) if (P[k] != null) sampling[k] = P[k];
+  return { system: p.system, voice: p.voice, examples: p.examples, sampling, maxTokens: P.max_tokens || ASK.maxTokens,
+    maxTokensVoice: P.max_tokens_voice || 0, seed: P.seed };
+}
+
+async function dialogGet() {
+  const r = await fetch('/api/dialog', { cache: 'no-store' });
+  let j = {}; try { j = await r.json(); } catch (e) { /* пусто */ }
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+// Перед каждым вопросом: галочка стоит — прочитать файл в работе (правка в редакторе или в окне «Настройки разговора»
+// действует сразу). null — автоматические настройки: галочки нет, файла нет или он не прочитан (тогда — пометка над
+// перепиской).
+let askDialogLast = null;   // последний прочитанный файл: { name, problems } или { name, error }, { missing: true }
+async function dialogForAsk() {
+  if (MODE !== 'launcher' || SETTINGS.dialog_file !== true) return null;
+  let info;
+  try { info = await dialogGet(); } catch (e) { askDialogLast = { name: '', error: e.message }; renderAskDialog(); return null; }
+  const f = dialogInUse(info);
+  if (!info.enabled) { askDialogLast = null; renderAskDialog(); return null; }
+  if (!f) { askDialogLast = { missing: true }; renderAskDialog(); return null; }
+  if (f.error) { askDialogLast = { name: f.name, error: f.error === 'too_big' ? t('файл больше 64 КБ') : f.error }; renderAskDialog(); return null; }
+  const p = dialogParse(f.text || '');
+  askDialogLast = { name: f.name, problems: p.problems };
+  renderAskDialog();
+  return dialogConfig(p);
+}
+
+// Пометка над перепиской, пока галочка стоит: по какому файлу идёт разговор (и первая ошибка в нём), кнопка
+// «Изменить…» — окно правки.
+let askDialogShown = '';
+function renderAskDialog() {
+  const n = $('#askDialogNote');
+  const on = MODE === 'launcher' && SETTINGS.dialog_file === true;
+  if (!on) { n.hidden = true; askDialogShown = ''; return; }
+  const st = STATE && STATE.dialog, inUse = dialogInUse(st), last = askDialogLast;
+  const name = inUse ? inUse.name : '';
+  let text, warn = false;
+  if (last && last.error && (!last.name || last.name === name)) {
+    text = t('Файл настроек разговора {f} не прочитан: {e}. Модель отвечает как обычно.', { f: last.name || name, e: last.error }); warn = true;
+  } else if (!name) {
+    text = t('Свои настройки разговора включены, но файла нет: модель отвечает как обычно.'); warn = true;
+  } else {
+    text = t('Свои настройки разговора: {f}', { f: name });
+    const pr = last && last.name === name ? last.problems || [] : [];
+    if (pr.length) { text += ' · ' + dialogProblemText(pr[0]) + (pr.length > 1 ? ' …' : ''); warn = true; }
+  }
+  const key = text + '|' + warn;
+  n.hidden = false;
+  if (key === askDialogShown) return;
+  askDialogShown = key;
+  n.innerHTML = '';
+  n.classList.toggle('warn', warn);
+  n.appendChild(el('span', '', text));
+  const b = el('button', 'ghost', t('Изменить…'));
+  b.type = 'button';
+  b.onclick = () => openDialogEditor({ from: 'ask' });
+  n.appendChild(b);
+}
+
+// Слова строки по ширине (для текстов инструкции в шаблоне: строки абзаца dialogReflow склеит обратно через пробел).
+function wrapText(s, width) {
+  const out = [];
+  let line = '';
+  for (const w of String(s).split(/\s+/).filter(Boolean)) {
+    if (line && line.length + 1 + w.length > width) { out.push(line); line = w; } else line = line ? line + ' ' + w : w;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+// Шаблон файла на языке lang (DIALOG_TEMPLATE): нынешняя инструкция (ASK.who, ASK.how, добавка «Ответов», ASK_VOICE)
+// и нынешние параметры («Температура» и предел «Ответов» из «Настроек») — без правок модель получит то же, что и без
+// файла; model — для своего файла модели (её название — в заголовке).
+function dialogTemplate(lang, model) {
+  const T = DIALOG_TEMPLATE[lang] || DIALOG_TEMPLATE.en;
+  const L = [];
+  const c = (lines) => { for (const s of [].concat(lines)) L.push(s ? '# ' + s : '#'); };
+  const eg = (lines) => { c(T.eg); c(lines); };
+  const text = (s) => { L.push(...wrapText(s, 78)); };
+  const sec = (k) => L.push('[' + T.sec[k] + ']');
+  const num = (x) => Number.isInteger(x) ? x.toFixed(1) : String(x);
+  c(T.title);
+  c((model ? T.forModel : T.forAll).replace('{model}', model || ''));
+  c(''); c(T.head); L.push('');
+  const A = askAnswers(), S = askSampling();
+  sec('who'); text(ASK.who); eg(T.who); L.push('');
+  sec('user'); eg(T.user); L.push('');
+  sec('how'); text(ASK.how + (A.system ? ' ' + A.system : '')); eg(T.how); c(T.howCmp);
+  for (const k of ['short', 'detailed']) {
+    wrapText(T.quotes[0] + tIn(lang, k === 'short' ? 'Коротко' : 'Подробно') + T.quotes[1] + ': ' + ASK.answers[k].system, 72)
+      .forEach((s, i) => c((i ? '    ' : '  ') + s));
+  }
+  L.push('');
+  sec('ctx'); c(T.ctxWhat); eg(T.ctx); L.push('');
+  sec('voice'); c(T.voiceWhat); text(ASK_VOICE); eg(T.voice); L.push('');
+  sec('examples'); c(T.exWhat); c(T.q + T.colon + T.exQ[0]); c(T.exQ.slice(1)); c(T.a + T.colon + T.exA[0]); c(T.exA.slice(1)); L.push('');
+  sec('params');
+  c(T.p.temperature); L.push('temperature = ' + num(S.temperature));
+  c(T.p.top); L.push('top_p = ' + num(S.top_p), 'top_k = ' + S.top_k, '# min_p = 0.05');
+  c(T.p.repeat); L.push('repeat_penalty = ' + num(S.repeat_penalty));
+  c(T.p.max); L.push('max_tokens = ' + askMaxTokens());
+  c(T.p.maxVoice); L.push('# max_tokens_voice = 300');
+  c(T.p.seed); L.push('# seed = 42');
+  return L.join('\n') + '\n';
 }
 
 function markForgotten() {
@@ -4674,10 +5251,13 @@ async function askAnswer(q, um, opts = {}) {
   try {
     let r = null;
     const nCtx = askCtx();
+    const D = await dialogForAsk();   // 1.6: свои настройки разговора из файла (null — автоматические)
+    if (epoch !== askEpoch) return;
     for (let drop = 0; !r; drop++) {
-      const req = askMessages(nCtx, drop, opts.voice ? ASK_VOICE : '');
+      const req = askMessages(nCtx, drop, !!opts.voice, D);
       try {
-        r = await chat(null, { messages: req.messages, sampling: opts.sampling || askSampling(), maxTokens: req.maxTokens, signal: askCtl.signal,
+        r = await chat(null, { messages: req.messages, sampling: opts.sampling || (D ? D.sampling : askSampling()), maxTokens: req.maxTokens,
+          seed: D && !opts.sampling ? D.seed : undefined, signal: askCtl.signal,
           onText: (x) => { partial = x; work.done(); renderBotSoon(bm, x); if (reader) askReaderFeed(reader, cleanAnswer(x)); } });
         askFirst = req.first;
       } catch (e) {
@@ -6304,7 +6884,7 @@ async function finishTest(results, started, totalMs, kind) {
 
 function showPane(which) {
   const was = document.body.classList.contains('pane-open');
-  for (const k of ['results', 'doc', 'saved', 'history', 'duo', 'test', 'settings', 'help', 'about']) $('#' + k + 'View').hidden = which !== k;
+  for (const k of ['results', 'doc', 'saved', 'history', 'duo', 'dialog', 'test', 'settings', 'help', 'about']) $('#' + k + 'View').hidden = which !== k;
   document.body.classList.toggle('doc-open', which === 'doc');   // окно документа — во всю ширину
   if (typeof renderDocButton === 'function') renderDocButton();
   fitSrc();   // подпись кнопки «Файл» / «Документ» — помещается ли она в строку под полем текста
@@ -6378,7 +6958,7 @@ window.ttwBack = function () {
   if (!$('#welcomeView').hidden) { closeWelcome(); return true; }
   if (!$('#popMenu').hidden) { closePop(); return true; }
   if (!$('#modelMenu').hidden) { $('#modelMenu').hidden = true; return true; }
-  for (const k of ['saved', 'duo', 'test', 'settings', 'help', 'about']) {
+  for (const k of ['saved', 'duo', 'dialog', 'test', 'settings', 'help', 'about']) {
     if (!$('#' + k + 'View').hidden) { $('#close' + k[0].toUpperCase() + k.slice(1) + 'Btn').click(); return true; }
   }
   return false;
@@ -6759,12 +7339,14 @@ async function refreshState() {
   // настройки «при запуске» могли поменять в другом окне; ответ, запрошенный до изменения в этом окне, не в счёт
   if (s.settings && seq === settingsSeq) {
     let changed = false;
-    for (const k of ['show_welcome', 'launch_mode', 'load_model_at_start', 'start_maximized', 'history', ...SETTINGS_OWN]) if (k in s.settings && SETTINGS[k] !== s.settings[k]) { SETTINGS[k] = s.settings[k]; changed = true; }
+    for (const k of ['show_welcome', 'launch_mode', 'load_model_at_start', 'start_maximized', 'history', 'dialog_file', ...SETTINGS_OWN]) if (k in s.settings && SETTINGS[k] !== s.settings[k]) { SETTINGS[k] = s.settings[k]; changed = true; }
     if (changed && !$('#settingsView').hidden) renderSettings();
     if (changed && !$('#welcomeView').hidden) renderWelcome();
     if (changed) updateCounter();
   }
   renderHistoryBtn();
+  renderAskDialog();   // 1.6: по какому файлу идёт разговор
+  if (!$('#settingsView').hidden) renderDialogSetting();
   if (!eventsStarted) { eventsStarted = true; try { new EventSource('/api/events?page=' + PAGE_ID + (OWN_WINDOW ? '&ttw=1' : '')); } catch (e) { /* без подписки */ } }
   renderModelBtn();
   renderModeHint(resolveDir($('#src').value));
@@ -9677,6 +10259,8 @@ const SETTINGS = {
   // 1.5: длинный текст — сразу как документ, без вопроса (по умолчанию — нет: сначала сообщение с кнопкой);
   // история переводов (только с программой запуска: файлы в data/history) — по умолчанию не ведётся
   no_text_limit: false, history: false,
+  // 1.6: свои настройки разговора (только с программой запуска: файл в папке models) — по умолчанию нет
+  dialog_file: false,
 };
 // без программы запуска эти настройки — в памяти браузера (с ней — из /api/state)
 (function () {
@@ -9744,6 +10328,199 @@ function renderSettings() {
   $('#settingsNote').textContent = MODE !== 'launcher' ? t('Настройки сохраняются в этом браузере: программа запущена без Ttranslator.exe.')
     : mac ? t('Настройки сохраняются сразу — в файле config.json в папке данных.')
     : t('Настройки сохраняются сразу — в файле config.json в папке программы.');
+  renderDialogSetting();
+}
+
+// Свои настройки разговора (1.6): строка в «Настройках» → «Спросить модель» и окно правки файла «Настройки
+// разговора» (#dialogView). Галочка стоит — «Температура» и «Ответы» не действуют (их место — в файле).
+function renderDialogSetting() {
+  const launcher = MODE === 'launcher';
+  $('#dialogRow').hidden = !launcher;
+  const on = launcher && SETTINGS.dialog_file === true;
+  $('#setDialog').checked = on;
+  $('#dialogEditBtn').hidden = !on;
+  $('#setTemp').disabled = on;
+  for (const b of $('#ansSeg').children) b.disabled = on;
+  const st = STATE && STATE.dialog, f = dialogInUse(st);
+  $('#dialogSetNote').textContent = !on
+    ? t('Инструкция модели и параметры — из файла: кто она, как к вам обращаться, стиль, контекст. Температура и «Ответы» тогда тоже берутся из файла.')
+    : !f ? t('Файла нет: модель отвечает как обычно. «Изменить…» — создать его.')
+    : st.active === 'own' ? t('По файлу {f} — только для модели {m}.', { f: f.name, m: st.model || '' })
+    : t('По файлу {f} — для всех моделей.', { f: f.name });
+}
+
+// Галочка: выключить — сразу; включить — сразу, если файл уже есть (свой у модели или общий), иначе — окно правки с
+// шаблоном: галочка встанет после «Сохранить», а «Назад» без сохранения оставит всё как было (ни файла, ни галочки).
+async function toggleDialogSetting(on) {
+  if (!on) {
+    try { await saveSettings({ dialog_file: false }); } catch (e) { toast(e.message); }
+    renderSettings(); renderAskDialog(); return;
+  }
+  $('#setDialog').checked = false;
+  let info;
+  try { info = await dialogGet(); } catch (e) { toast(e.message); return; }
+  if (dialogInUse(info)) {
+    try { await saveSettings({ dialog_file: true }); } catch (e) { toast(e.message); return; }
+    askDialogLast = null; renderSettings(); renderAskDialog(); refreshState();
+    return;
+  }
+  openDialogEditor({ from: 'settings', info });
+}
+
+// Окно правки: scope — какой файл правится ('common' — dialog.txt, 'own' — файл модели); initial — текст, с которым он
+// открыт или сохранён (отличается от поля — есть несохранённое); from — куда вернуться («Настройки» или переписка).
+const DLG = { info: null, scope: 'common', initial: '', from: 'settings' };
+const dialogDirty = () => $('#dialogText').value !== DLG.initial;
+
+async function openDialogEditor(opts = {}) {
+  let info = opts.info;
+  if (!info) { try { info = await dialogGet(); } catch (e) { toast(e.message); return; } }
+  DLG.info = info; DLG.from = opts.from || 'settings';
+  dialogHint('');
+  dialogShowScope(info.active === 'own' ? 'own' : 'common');
+  showPane('dialog');
+  if (!narrow()) $('#dialogText').focus({ preventScroll: true });
+}
+
+// Текст файла scope; если файла нет — у своего файла модели для начала текст общего (если он есть), иначе шаблон.
+function dialogShowScope(scope) {
+  const info = DLG.info, f = scope === 'own' ? info.own : info.common;
+  DLG.scope = scope;
+  let text;
+  if (f && f.exists) text = f.error ? '' : f.text || '';
+  else if (scope === 'own' && info.common && info.common.exists && !info.common.error) text = info.common.text || '';
+  else text = dialogTemplate(UI_LANG, scope === 'own' ? info.model : '');
+  DLG.initial = text;
+  const ta = $('#dialogText');
+  ta.value = text; ta.setSelectionRange(0, 0); ta.scrollTop = 0;   // с начала файла: заголовок и пояснения
+  renderDialogEditor();
+}
+
+function renderDialogEditor() {
+  const info = DLG.info, own = info.own, f = DLG.scope === 'own' ? own : info.common;
+  $('#dialogScopeCommon').checked = DLG.scope === 'common';
+  $('#dialogScopeOwn').checked = DLG.scope === 'own';
+  $('#dialogScopeOwnRow').hidden = !own;
+  $('#dialogScopeCommonText').textContent = t('Для всех моделей ({f})', { f: info.common.name });
+  $('#dialogScopeOwnText').textContent = own ? t('Только для модели {m} ({f})', { m: info.model || '', f: own.name }) : '';
+  $('#dialogDelBtn').hidden = !(DLG.scope === 'own' && own && own.exists);
+  const msg = f.exists
+    ? (f.error ? t('Файл {f} не прочитан: {e}. «Сохранить» заменит его.', { f: f.name, e: f.error === 'too_big' ? t('файл больше 64 КБ') : f.error }) : '')
+    : DLG.scope === 'own'
+      ? t('У модели ещё нет своего файла: ниже — текст для начала. «Сохранить» — и она будет использовать его вместо {c}.', { c: info.common.name })
+      : t('Файла ещё нет. Ниже — шаблон: ровно то, что программа говорит модели сейчас. Сохраните его как есть, поправьте или загрузите свой файл.');
+  $('#dialogNew').textContent = msg; $('#dialogNew').hidden = !msg;
+  $('#dialogFolderBtn').hidden = ANDROID;
+  $('#dialogPath').textContent = ANDROID || !STATE || !STATE.models_dir ? '' : t('Папка: {p}', { p: STATE.models_dir });
+  dialogInfoUpdate();
+}
+
+// Под полем: сколько в инструкции слов (и токенов — по той же оценке, что у переписки), что ещё есть в файле и что в
+// нём не так.
+function dialogInfoUpdate() {
+  const text = $('#dialogText').value, p = dialogParse(text), box = $('#dialogInfo');
+  const words = (s) => (s.match(/\S+/g) || []).length;
+  const parts = [t('Инструкция: слов — {w}, токенов — около {n}', { w: words(p.system), n: estTokens(p.system) })];
+  if (p.voice) parts.push(t('голосом: слов — {w}', { w: words(p.voice) }));
+  if (p.examples.length) parts.push(t('пар в примере: {n}', { n: p.examples.length }));
+  const np = Object.keys(p.params).length;
+  if (np) parts.push(t('параметров: {n}', { n: np }));
+  box.innerHTML = '';
+  box.appendChild(el('div', '', parts.join(' · ')));
+  const warn = (s) => box.appendChild(el('div', 'warn-note', s));
+  if (!p.system) warn(t('Инструкции нет: модель получит только переписку.'));
+  if (words(p.system) > DIALOG.adviseWords) warn(t('Длинная инструкция: модель дольше её читает и раньше забывает начало переписки.'));
+  if (new TextEncoder().encode(text).length > DIALOG.maxBytes) warn(t('Файл больше 64 КБ — так много модели не прочитать.'));
+  for (const pr of p.problems.slice(0, 8)) warn(dialogProblemText(pr));
+}
+
+// Подсказка над полем; второе нажатие той же кнопки в течение 6 секунд подтверждает действие, которое потеряет
+// несохранённое («Шаблон», «Назад», «Удалить файл»).
+let dlgArm = null;
+function dialogHint(msg, keepArm) {
+  const h = $('#dialogHint');
+  h.textContent = msg || ''; h.hidden = !msg;
+  if (!keepArm) dlgArm = null;
+}
+function dialogConfirm(key, msg) {
+  if (dlgArm && dlgArm.key === key && Date.now() - dlgArm.t < 6000) { dialogHint(''); return true; }
+  dialogHint(msg, true);
+  dlgArm = { key, t: Date.now() };
+  return false;
+}
+
+async function dialogSave() {
+  const text = $('#dialogText').value;
+  if (new TextEncoder().encode(text).length > DIALOG.maxBytes) { dialogHint(t('Файл больше 64 КБ — так много модели не прочитать.')); return; }
+  try { DLG.info = await post('/api/dialog', { scope: DLG.scope, text }); }
+  catch (e) { dialogHint(t('Не удалось сохранить: {e}', { e: e.message })); return; }
+  const f = DLG.scope === 'own' ? DLG.info.own : DLG.info.common;
+  DLG.initial = text;
+  if (SETTINGS.dialog_file !== true) { try { await saveSettings({ dialog_file: true }); } catch (e) { toast(e.message); } }
+  dialogHint('');
+  renderDialogEditor();
+  toast(t('Сохранено: {f}. Действует со следующего вопроса.', { f: f.name }));
+  askDialogLast = null; renderAskDialog(); refreshState();
+}
+
+function dialogScopeChange(scope) {
+  if (scope === DLG.scope) return;
+  if (dialogDirty()) { renderDialogEditor(); dialogHint(t('Изменения не сохранены: сначала «Сохранить» (или «Назад» — выйти без них).')); return; }
+  dialogHint('');
+  dialogShowScope(scope);
+}
+
+function dialogUseTemplate() {
+  const tpl = dialogTemplate(UI_LANG, DLG.scope === 'own' ? DLG.info.model : '');
+  if ($('#dialogText').value === tpl) return;
+  if (dialogDirty() && !dialogConfirm('tpl', t('Текст изменён: нажмите «Шаблон» ещё раз — заменить его шаблоном.'))) return;
+  $('#dialogText').value = tpl; $('#dialogText').scrollTop = 0;
+  dialogInfoUpdate();
+  dialogHint(dialogDirty() ? t('Вставлен шаблон: чтобы модель его использовала, нажмите «Сохранить».') : '');
+}
+
+async function dialogLoadFile(file) {
+  if (!file) return;
+  const tooBig = () => dialogHint(t('Файл больше 64 КБ — так много модели не прочитать.'));
+  if (file.size > DIALOG.maxBytes * 4) { tooBig(); return; }
+  const text = decodeBytes(new Uint8Array(await file.arrayBuffer())).replace(/\r\n?/g, '\n');
+  if (new TextEncoder().encode(text).length > DIALOG.maxBytes) { tooBig(); return; }
+  $('#dialogText').value = text; $('#dialogText').scrollTop = 0;
+  dialogInfoUpdate();
+  dialogHint(t('Загружен файл {f}: проверьте текст и нажмите «Сохранить».', { f: file.name }));
+}
+
+async function dialogDeleteOwn() {
+  const own = DLG.info.own;
+  if (!own || !own.exists) return;
+  if (!dialogConfirm('del', t('Нажмите «Удалить файл» ещё раз — удалить {f}: модель снова будет использовать {c}.', { f: own.name, c: DLG.info.common.name }))) return;
+  try { DLG.info = await post('/api/dialog', { scope: 'own', remove: true }); } catch (e) { dialogHint(e.message); return; }
+  toast(t('Файл удалён: {f}', { f: own.name }));
+  dialogShowScope('common');
+  askDialogLast = null; renderAskDialog(); refreshState();
+}
+
+function closeDialogEditor() {
+  if (dialogDirty() && !dialogConfirm('back', t('Изменения не сохранены: нажмите «Назад» ещё раз — выйти без сохранения.'))) return;
+  dialogHint('');
+  if (DLG.from === 'settings') { showPane('settings'); renderSettings(); } else showPane('results');
+}
+
+function initDialog() {
+  $('#setDialog').addEventListener('change', (e) => toggleDialogSetting(e.target.checked));
+  $('#dialogEditBtn').onclick = () => openDialogEditor({ from: 'settings' });
+  $('#dialogSaveBtn').onclick = () => dialogSave();
+  $('#dialogTplBtn').onclick = () => dialogUseTemplate();
+  $('#dialogLoadBtn').onclick = () => $('#dialogImportFile').click();
+  $('#dialogImportFile').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; dialogLoadFile(f); });
+  $('#dialogFolderBtn').onclick = () => { post('/api/open', { what: 'models' }).catch(e => toast(e.message)); };
+  $('#dialogDelBtn').onclick = () => dialogDeleteOwn();
+  $('#closeDialogBtn').onclick = () => closeDialogEditor();
+  for (const r of document.querySelectorAll('input[name="dialogScope"]')) r.addEventListener('change', () => dialogScopeChange(r.value));
+  let timer = 0;
+  const text = $('#dialogText');
+  text.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(dialogInfoUpdate, 250); if (dlgArm) dialogHint(''); });
+  text.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); dialogSave(); } });
 }
 
 // Mac: данные программы — в отдельной папке (~/Library/Application Support/Ttranslator); в Windows и Linux они в
@@ -10074,6 +10851,56 @@ function ownFromVariant(btn) {
 // числа (plural): ключ — русская форма для 1, значение — [[единственное, множественное], [Einzahl, Mehrzahl]].
 // Полноту переводов проверяет автотест source/tests/i18n_check.py.
 const I18N = {
+  // свои настройки разговора (1.6)
+  'Свои настройки разговора': ['Custom conversation settings', 'Eigene Gesprächseinstellungen', 'Ajustes propios de la conversación', '自定义对话设置'],
+  'Изменить…': ['Edit…', 'Bearbeiten…', 'Editar…', '编辑…'],
+  'Инструкция модели и параметры — из файла: кто она, как к вам обращаться, стиль, контекст. Температура и «Ответы» тогда тоже берутся из файла.': ['The model’s instruction and parameters come from a file: who it is, how to address you, the style, the context. The temperature and “Answers” then come from the file too.', 'Anweisung und Parameter des Modells kommen aus einer Datei: wer es ist, wie es Sie anspricht, der Stil, der Kontext. Temperatur und „Antworten“ kommen dann ebenfalls aus der Datei.', 'Las instrucciones y los parámetros del modelo vienen de un archivo: quién es, cómo dirigirse a usted, el estilo, el contexto. La temperatura y las «Respuestas» también se toman entonces del archivo.', '模型的指令和参数来自文件：它是谁、怎样称呼您、风格、背景。届时温度和“回答”也取自该文件。'],
+  'Файла нет: модель отвечает как обычно. «Изменить…» — создать его.': ['There is no file: the model answers as usual. “Edit…” creates it.', 'Es gibt keine Datei: Das Modell antwortet wie gewohnt. „Bearbeiten…“ legt sie an.', 'No hay archivo: el modelo responde como siempre. «Editar…» lo crea.', '没有文件：模型照常回答。“编辑…”可以创建它。'],
+  'По файлу {f} — только для модели {m}.': ['Following {f} — only for the model {m}.', 'Nach der Datei {f} – nur für das Modell {m}.', 'Según el archivo {f}, solo para el modelo {m}.', '按照文件 {f}——仅限模型 {m}。'],
+  'По файлу {f} — для всех моделей.': ['Following {f} — for all models.', 'Nach der Datei {f} – für alle Modelle.', 'Según el archivo {f}, para todos los modelos.', '按照文件 {f}——适用于所有模型。'],
+  'Свои настройки разговора: {f}': ['Custom conversation settings: {f}', 'Eigene Gesprächseinstellungen: {f}', 'Ajustes propios de la conversación: {f}', '自定义对话设置：{f}'],
+  'Свои настройки разговора включены, но файла нет: модель отвечает как обычно.': ['Custom conversation settings are on, but there is no file: the model answers as usual.', 'Eigene Gesprächseinstellungen sind an, aber es gibt keine Datei: Das Modell antwortet wie gewohnt.', 'Los ajustes propios de la conversación están activados, pero no hay archivo: el modelo responde como siempre.', '自定义对话设置已开启，但没有文件：模型照常回答。'],
+  'Файл настроек разговора {f} не прочитан: {e}. Модель отвечает как обычно.': ['The conversation settings file {f} could not be read: {e}. The model answers as usual.', 'Die Datei der Gesprächseinstellungen {f} wurde nicht gelesen: {e}. Das Modell antwortet wie gewohnt.', 'No se pudo leer el archivo de ajustes de la conversación {f}: {e}. El modelo responde como siempre.', '无法读取对话设置文件 {f}：{e}。模型照常回答。'],
+  'файл больше 64 КБ': ['the file is larger than 64 KB', 'die Datei ist größer als 64 KB', 'el archivo ocupa más de 64 KB', '文件超过 64 KB'],
+  'строка {n}: {m}': ['line {n}: {m}', 'Zeile {n}: {m}', 'línea {n}: {m}', '第 {n} 行：{m}'],
+  'ожидается «имя = число»': ['expected “name = number”', 'erwartet: „Name = Zahl“', 'se espera «nombre = número»', '应为“名称 = 数字”'],
+  'неизвестный параметр «{k}»': ['unknown parameter “{k}”', 'unbekannter Parameter „{k}“', 'parámetro desconocido «{k}»', '未知参数“{k}”'],
+  '«{v}» — не число': ['“{v}” is not a number', '„{v}“ ist keine Zahl', '«{v}» no es un número', '“{v}”不是数字'],
+  '{k}: нужно целое число': ['{k}: a whole number is needed', '{k}: eine ganze Zahl ist nötig', '{k}: se necesita un número entero', '{k}：需要整数'],
+  '{k}: от {a} до {b}': ['{k}: from {a} to {b}', '{k}: von {a} bis {b}', '{k}: de {a} a {b}', '{k}：从 {a} 到 {b}'],
+  'вопрос без ответа': ['a question without an answer', 'eine Frage ohne Antwort', 'una pregunta sin respuesta', '有问无答'],
+  'ответ без вопроса': ['an answer without a question', 'eine Antwort ohne Frage', 'una respuesta sin pregunta', '有答无问'],
+  'ожидается «Вопрос:» или «Ответ:»': ['expected “Question:” or “Answer:”', 'erwartet: „Frage:“ oder „Antwort:“', 'se espera «Pregunta:» o «Respuesta:»', '应为“问：”或“答：”'],
+  'Настройки разговора': ['Conversation settings', 'Gesprächseinstellungen', 'Ajustes de la conversación', '对话设置'],
+  'Шаблон': ['Template', 'Vorlage', 'Plantilla', '模板'],
+  'Заменить текст шаблоном — тем, что программа говорит модели сейчас': ['Replace the text with the template — what the program tells the model now', 'Den Text durch die Vorlage ersetzen – das, was das Programm dem Modell jetzt sagt', 'Sustituir el texto por la plantilla: lo que el programa le dice ahora al modelo', '用模板替换文本——即程序现在对模型说的话'],
+  'Загрузить файл…': ['Load file…', 'Datei laden…', 'Cargar archivo…', '加载文件…'],
+  'Взять текст из файла .txt на этом устройстве; чтобы модель его использовала, нажмите «Сохранить»': ['Take the text from a .txt file on this device; to make the model use it, press “Save”', 'Den Text aus einer .txt-Datei auf diesem Gerät übernehmen; damit das Modell ihn verwendet, drücken Sie „Speichern“', 'Tomar el texto de un archivo .txt de este dispositivo; para que el modelo lo use, pulse «Guardar»', '从本设备上的 .txt 文件读取文本；要让模型使用它，请按“保存”'],
+  'Открыть папку models: там лежат файлы настроек разговора': ['Open the folder models: the files of the conversation settings are there', 'Den Ordner models öffnen: Dort liegen die Dateien der Gesprächseinstellungen', 'Abrir la carpeta models: allí están los archivos de ajustes de la conversación', '打开 models 文件夹：对话设置文件就在那里'],
+  'Сохранить файл (Ctrl+S): модель будет использовать его со следующего вопроса': ['Save the file (Ctrl+S): the model uses it from the next question', 'Datei speichern (Strg+S): Das Modell verwendet sie ab der nächsten Frage', 'Guardar el archivo (Ctrl+S): el modelo lo usará a partir de la próxima pregunta', '保存文件（Ctrl+S）：模型从下一个问题起使用它'],
+  'Удалить файл этой модели: она снова будет использовать dialog.txt': ['Delete this model’s file: it goes back to dialog.txt', 'Die Datei dieses Modells löschen: Es verwendet wieder dialog.txt', 'Eliminar el archivo de este modelo: volverá a usar dialog.txt', '删除此模型的文件：它将重新使用 dialog.txt'],
+  'Текст файла настроек разговора': ['The text of the conversation settings file', 'Text der Datei der Gesprächseinstellungen', 'Texto del archivo de ajustes de la conversación', '对话设置文件的文本'],
+  'Для всех моделей ({f})': ['For all models ({f})', 'Für alle Modelle ({f})', 'Para todos los modelos ({f})', '所有模型（{f}）'],
+  'Только для модели {m} ({f})': ['Only for the model {m} ({f})', 'Nur für das Modell {m} ({f})', 'Solo para el modelo {m} ({f})', '仅限模型 {m}（{f}）'],
+  'Файл {f} не прочитан: {e}. «Сохранить» заменит его.': ['The file {f} could not be read: {e}. “Save” replaces it.', 'Die Datei {f} wurde nicht gelesen: {e}. „Speichern“ ersetzt sie.', 'No se pudo leer el archivo {f}: {e}. «Guardar» lo sustituye.', '无法读取文件 {f}：{e}。“保存”会替换它。'],
+  'У модели ещё нет своего файла: ниже — текст для начала. «Сохранить» — и она будет использовать его вместо {c}.': ['The model has no file of its own yet: below is a text to start with. Press “Save” and it will use it instead of {c}.', 'Das Modell hat noch keine eigene Datei: Unten steht ein Text für den Anfang. Drücken Sie „Speichern“, dann verwendet es ihn statt {c}.', 'El modelo aún no tiene archivo propio: abajo hay un texto para empezar. Pulse «Guardar» y lo usará en lugar de {c}.', '该模型还没有自己的文件：下面是起始文本。按“保存”后，它将使用此文件代替 {c}。'],
+  'Файла ещё нет. Ниже — шаблон: ровно то, что программа говорит модели сейчас. Сохраните его как есть, поправьте или загрузите свой файл.': ['There is no file yet. Below is the template: exactly what the program tells the model now. Save it as it is, edit it or load your own file.', 'Es gibt noch keine Datei. Unten steht die Vorlage: genau das, was das Programm dem Modell jetzt sagt. Speichern Sie sie unverändert, bearbeiten Sie sie oder laden Sie Ihre eigene Datei.', 'Aún no hay archivo. Abajo está la plantilla: exactamente lo que el programa le dice ahora al modelo. Guárdela tal cual, edítela o cargue su propio archivo.', '还没有文件。下面是模板：正是程序现在对模型说的话。可以原样保存、修改，或加载您自己的文件。'],
+  'Папка: {p}': ['Folder: {p}', 'Ordner: {p}', 'Carpeta: {p}', '文件夹：{p}'],
+  'Инструкция: слов — {w}, токенов — около {n}': ['Instruction: {w} words, about {n} tokens', 'Anweisung: {w} Wörter, etwa {n} Token', 'Instrucciones: {w} palabras, unos {n} tokens', '指令：{w} 个词，约 {n} 个 token'],
+  'голосом: слов — {w}': ['by voice: {w} words', 'per Stimme: {w} Wörter', 'por voz: {w} palabras', '语音：{w} 个词'],
+  'пар в примере: {n}': ['example pairs: {n}', 'Beispielpaare: {n}', 'pares de ejemplo: {n}', '示例问答对：{n}'],
+  'параметров: {n}': ['parameters: {n}', 'Parameter: {n}', 'parámetros: {n}', '参数：{n}'],
+  'Инструкции нет: модель получит только переписку.': ['There is no instruction: the model gets only the conversation.', 'Es gibt keine Anweisung: Das Modell erhält nur das Gespräch.', 'No hay instrucciones: el modelo recibirá solo la conversación.', '没有指令：模型只会收到对话内容。'],
+  'Длинная инструкция: модель дольше её читает и раньше забывает начало переписки.': ['A long instruction: the model takes longer to read it and forgets the start of the conversation sooner.', 'Eine lange Anweisung: Das Modell liest sie länger und vergisst den Anfang des Gesprächs früher.', 'Instrucciones largas: el modelo tarda más en leerlas y olvida antes el comienzo de la conversación.', '指令较长：模型读取它需要更久，也会更早忘记对话的开头。'],
+  'Файл больше 64 КБ — так много модели не прочитать.': ['The file is larger than 64 KB — too much for the model to read.', 'Die Datei ist größer als 64 KB – so viel kann das Modell nicht lesen.', 'El archivo ocupa más de 64 KB: es demasiado para que el modelo lo lea.', '文件超过 64 KB——模型读不了这么多。'],
+  'Сохранено: {f}. Действует со следующего вопроса.': ['Saved: {f}. It applies from the next question.', 'Gespeichert: {f}. Gilt ab der nächsten Frage.', 'Guardado: {f}. Se aplica a partir de la próxima pregunta.', '已保存：{f}。从下一个问题起生效。'],
+  'Изменения не сохранены: сначала «Сохранить» (или «Назад» — выйти без них).': ['The changes are not saved: “Save” first (or “Back” to leave without them).', 'Die Änderungen sind nicht gespeichert: zuerst „Speichern“ (oder „Zurück“, um ohne sie zu gehen).', 'Los cambios no están guardados: primero «Guardar» (o «Atrás» para salir sin ellos).', '更改尚未保存：请先“保存”（或按“返回”放弃更改并退出）。'],
+  'Нажмите «Удалить файл» ещё раз — удалить {f}: модель снова будет использовать {c}.': ['Press “Delete the file” again to delete {f}: the model goes back to {c}.', 'Drücken Sie noch einmal „Datei löschen“, um {f} zu löschen: Das Modell verwendet wieder {c}.', 'Pulse otra vez «Eliminar el archivo» para eliminar {f}: el modelo volverá a usar {c}.', '再按一次“删除文件”即可删除 {f}：模型将重新使用 {c}。'],
+  'Файл удалён: {f}': ['File deleted: {f}', 'Datei gelöscht: {f}', 'Archivo eliminado: {f}', '文件已删除：{f}'],
+  'Текст изменён: нажмите «Шаблон» ещё раз — заменить его шаблоном.': ['The text was changed: press “Template” again to replace it with the template.', 'Der Text wurde geändert: Drücken Sie noch einmal „Vorlage“, um ihn durch die Vorlage zu ersetzen.', 'El texto ha cambiado: pulse otra vez «Plantilla» para sustituirlo por la plantilla.', '文本已更改：再按一次“模板”即可用模板替换它。'],
+  'Вставлен шаблон: чтобы модель его использовала, нажмите «Сохранить».': ['The template is in: to make the model use it, press “Save”.', 'Die Vorlage ist eingefügt: Damit das Modell sie verwendet, drücken Sie „Speichern“.', 'Se ha insertado la plantilla: para que el modelo la use, pulse «Guardar».', '已插入模板：要让模型使用它，请按“保存”。'],
+  'Загружен файл {f}: проверьте текст и нажмите «Сохранить».': ['Loaded {f}: check the text and press “Save”.', '{f} geladen: Prüfen Sie den Text und drücken Sie „Speichern“.', 'Se ha cargado {f}: revise el texto y pulse «Guardar».', '已加载 {f}：请检查文本并按“保存”。'],
+  'Изменения не сохранены: нажмите «Назад» ещё раз — выйти без сохранения.': ['The changes are not saved: press “Back” again to leave without saving.', 'Die Änderungen sind nicht gespeichert: Drücken Sie noch einmal „Zurück“, um ohne Speichern zu gehen.', 'Los cambios no están guardados: pulse otra vez «Atrás» para salir sin guardar.', '更改尚未保存：再按一次“返回”即可不保存退出。'],
   // 1.4: речь — диктовка (🎤 у поля текста), записи речи в окне документа, «Тест речи»
   'Диктовка': ['Dictation', 'Diktieren', 'Dictado', '听写'],
   'Диктовка: нажмите и говорите (до 10 минут — текст появляется по ходу речи), нажмите ещё раз — готово': ['Dictation: click and speak (up to 10 minutes — the text appears as you speak), click again — done', 'Diktieren: klicken und sprechen (bis zu 10 Minuten – der Text erscheint schon beim Sprechen), noch einmal klicken – fertig', 'Dictado: pulse y hable (hasta 10 minutos; el texto aparece mientras habla) y pulse otra vez para terminar', '听写：点击后说话（最长 10 分钟，文字随说随出），再点一次——完成'],
@@ -11140,7 +11967,7 @@ function init() {
   $('#lessonMore').onclick = (e) => { e.stopPropagation(); disarmLesson(); if (popAnchor === e.currentTarget) closePop(); else openLessonMenu(e.currentTarget); };
   $('#quitBtn').onclick = quitApp;
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (docOpen()) docTranslate(); else translate(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!$('#dialogView').hidden) return; if (docOpen()) docTranslate(); else translate(); }
     else if (e.key === 'Escape') {
       if (askAuto) askAutoOff();             // разговор без кнопки (1.6) — выключить
       if (mic) { micStop(false); return; }   // запись 🎤 — отменить
@@ -11259,6 +12086,7 @@ function init() {
   $('#themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.v); });
   $('#setTemp').addEventListener('change', () => setStartOption({ chat_temperature: Number($('#setTemp').value) }));
   $('#ansSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStartOption({ chat_answers: b.dataset.v }); });
+  initDialog();   // 1.6: свои настройки разговора
   $('#speedSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStartOption({ speech_speed: Number(b.dataset.v) }); });
   $('#fontSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setFontScale(Number(b.dataset.v)); });
   $('#quit2Btn').onclick = quitApp;

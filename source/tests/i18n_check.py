@@ -61,6 +61,8 @@ with sync_playwright() as p:
     lesson = page.evaluate("({ bad: Object.values(LESSON.topics).flat().filter(x => !(x.en && x.ru && x.de && x.es && x.zh)).map(x => x.en || JSON.stringify(x)), n: Object.values(LESSON.topics).flat().length, ask: Object.values(LESSON_ASK).map(v => Object.keys(v).sort().join(',')) })")
     ui_langs = page.evaluate('Object.keys(UI_LANGS)')
     starter = page.evaluate("GLOSS_STARTER.filter(x => !(x.en && x.ru && x.de && x.es && x.zh)).map(x => x.en)")
+    # 1.6: the template of the conversation settings file (DIALOG_TEMPLATE) — the same parts in every language
+    dtpl = page.evaluate("Object.fromEntries(Object.entries(DIALOG_TEMPLATE).map(([l, v]) => [l, { keys: [Object.keys(v), Object.keys(v.sec), Object.keys(v.p)].map(k => k.sort().join(',')).join('|'), text: JSON.stringify(v) }]))")
     b.close()
 
 ph = re.compile(r'\{\w+\}')
@@ -91,6 +93,9 @@ ok(all(v == 'de,en,es,ru,zh' or all(x == 'de,en,es,ru,zh' for x in v) for v in a
 ok(not lesson['bad'] and lesson['n'] > 60, 'topics of «Учебный пример» have names in five languages (%d topics): %s' % (lesson['n'], lesson['bad'][:5]))
 ok(len(lesson['ask']) == 2 and all(x == 'de,en,es,ru,zh' for x in lesson['ask']), 'questions of «Учебный пример» in five languages: %s' % lesson['ask'])
 ok(not starter, 'the first glossary has terms in five languages: %s' % starter)
+ok(sorted(dtpl) == ['de', 'en', 'es', 'ru', 'zh'] and len({v['keys'] for v in dtpl.values()}) == 1
+   and not any(CYR.search(dtpl[l]['text']) for l in ('en', 'de', 'es', 'zh')),
+   'the template of the conversation settings (DIALOG_TEMPLATE) in five languages with the same parts, no Cyrillic outside Russian')
 ok(all(isinstance(news.get(l), list) and len(news[l]) == len(news['ru']) > 0 for l in ('ru', 'en', 'de', 'es', 'zh'))
    and not any(CYR.search(x) for l in ('en', 'de', 'es', 'zh') for x in news[l]), '«Что нового» (WHATS_NEW %s) in five languages, %d items each' % (news.get('version'), len(news.get('ru', []))))
 go = open(PATH.replace('/ui/index.html', '/source/launcher/main.go'), encoding='utf-8').read() if '/ui/index.html' in PATH else ''
