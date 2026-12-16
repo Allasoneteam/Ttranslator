@@ -1,6 +1,6 @@
 <!-- The text of the release on GitHub for the version in source/launcher/main.go (appVersion): the release job of
 .github/workflows/ci.yml puts it into the draft release made by a push to main. Rewrite it for each version. -->
-**Ttranslator 1.6** listens longer and talks hands-free: **dictation of up to 10 minutes** with the text appearing while you speak, a **conversation with the model without the button**, and a **translator for two** — each person speaks their own language and hears the other in it. Big books open **from page … to page …**. The free, open-source **offline translator** runs on Windows, Linux, macOS and Android — a local language model on your own device: no cloud, no account, no telemetry.
+**Ttranslator 1.6** listens longer and talks hands-free: **dictation of up to 10 minutes** with the text appearing while you speak, a **conversation with the model without the button**, and a **translator for two** — each person speaks their own language and hears the other in it. The model can also get **your own instruction** — who it is, how it addresses you, its style. Big books open **from page … to page …**. The free, open-source **offline translator** runs on Windows, Linux, macOS and Android — a local language model on your own device: no cloud, no account, no telemetry.
 
 ## Downloads
 
@@ -34,7 +34,7 @@ SHA-256 checksums are in `SHA256SUMS.txt`. Which Mac: Apple menu → About This 
 ## What it does
 
 - Translation between **15 languages** — English, Russian, German, French, Spanish, Italian, Portuguese (Brazil), Greek, Arabic, Japanese, Korean, Hindi, Simplified Chinese, Latin, Swedish — with several variants in different styles, back translation and “why like this?”; editing in the same language; your own glossary; LaTeX formulas kept intact.
-- **Documents** page by page: pictures and scans, PDF and DjVu, Word and LibreOffice files, text files — saved as .docx, .odt or .txt; **speech**: dictation, a voice conversation with the model and recordings.
+- **Documents** page by page: pictures and scans, PDF and DjVu, Word and LibreOffice files, text files — saved as .docx, .odt or .txt; **speech**: dictation, a voice conversation with the model (also without the button), a translator for two and recordings.
 - **Ask the model** about translations, terms and grammar; **reading aloud** with Supertonic and Piper voices; a built-in **test** to compare models on your device.
 - **Interface in five languages**: English, Russian, German, Spanish and Chinese.
 

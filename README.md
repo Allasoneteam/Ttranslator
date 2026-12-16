@@ -2,10 +2,11 @@
 
 A free, open-source **offline translator** that runs a local language model on your own computer — no cloud, no
 account, no telemetry. It shows several translation variants in different styles, edits text in the same language,
-follows your own glossary, answers questions about a translation — also by voice — takes dictation, reads texts aloud
-and translates documents page by page — pictures and scans, PDFs, DjVu, Word and LibreOffice files.
+follows your own glossary, answers questions about a translation — also by voice, without pressing a button — takes
+dictation, interprets a conversation between two people, reads texts aloud and translates documents page by page —
+pictures and scans, PDFs, DjVu, Word and LibreOffice files.
 
-> **Version 1.5** for **Windows, Linux, macOS and Android** — [download](#download). The interface is in English,
+> **Version 1.6** for **Windows, Linux, macOS and Android** — [download](#download). The interface is in English,
 > Russian, German, Spanish and Chinese; the program has its full guide (Help) in each of them.
 > [README.txt](README.txt) has the installation in these five languages and the full guide in Russian; the
 > installation is also [below](#installation-in-other-languages) in Russian, German, Spanish and Chinese.
@@ -22,13 +23,19 @@ and translates documents page by page — pictures and scans, PDFs, DjVu, Word a
   pages are read by the model — and so can be the pages whose text layer is bad); pictures inside .docx and .odt files
   become pages of their own; **Recognize and translate all** goes page by page, and every page has the same buttons
   for itself alone; **save** as .docx, .odt or .txt — the translation, the original and the translation (a two-column
-  table or page by page) or the text of the pages alone.
+  table or page by page) or the text of the pages alone. Since 1.6 a big book opens from one page to another (up to 1000
+  pages at a time; the program asks when a PDF or DjVu has more than 50 pages).
 - **Dictation and voice conversation** (1.4): 🎤 next to the text field — speak, and the text appears in the field
   (translated at once if the languages differ); 🎤 in “Ask the model” — ask by voice, and the model answers aloud,
   sentence by sentence while it is still writing; speech recordings (MP3, WAV, M4A, OGG — a voice message, for
   example) open with “File”. Speech is recognized by the Gemma 4 model itself, with the same file as for pictures, in
   all 15 languages; the Speech test and the Conversation test show how accurately and how fast it listens on your
   device. The ⏏ button menu loads this file in advance (🎤 then starts at once) or unloads it to free memory.
+  Since 1.6: dictation and spoken questions of up to 10 minutes, the text appearing while you speak; a **conversation
+  without the button** — the model listens by itself, answers aloud after a pause and listens again.
+- **Translator for two** (1.6): a window with two halves — each person speaks their own language and presses their own
+  button, and the other hears the translation in their own voice; on a phone the upper half is turned for the person
+  opposite; the conversation can be copied or saved.
 - **Several variants at once:** neutral first, then the styles you choose (scientific, business, casual, concise or
   your own description), with optional context; another variant, back translation and “why like this?” for each.
 - **Editing in the same language:** a corrected version with the changes highlighted, rephrasings and remarks.
@@ -51,7 +58,10 @@ and translates documents page by page — pictures and scans, PDFs, DjVu, Word a
   *Audentes fortuna iuvat* and *Cogito, ergo sum*, into the interface language and back — about a minute) and a full
   one with phrase pairs in any two of the fifteen languages; each task shows the source text, the model translation
   and the reference.
-- **Settings** for the chat (temperature; short, normal or detailed answers) and the speed of reading aloud.
+- **Settings** for the chat (temperature; short, normal or detailed answers) and the speed of reading aloud. Since 1.6,
+  **custom conversation settings**: the model’s instruction — who it is, how it addresses you, its style, what it should
+  know about you and the subject — and its parameters come from a text file next to the model, edited in the program
+  or in any text editor (off by default).
 - **Interface in five languages:** English (on the first start), Russian, German, Spanish and Chinese.
 - **Android:** the same program on a phone or a tablet — translate text selected in any app (“Ttranslator” in the
   menu of the selection, or Share), a layout for the phone screen, a notification while a model downloads or a
@@ -71,14 +81,14 @@ and translates documents page by page — pictures and scans, PDFs, DjVu, Word a
 
 | System | Download |
 |---|---|
-| **Windows** 10/11, x64 | [⬇ Download for Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-windows-x64.zip) |
-| **Linux**, x86-64 | [⬇ Download for Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-linux-x64.tar.gz) |
-| **macOS** 13.3+, Apple Silicon (M1 and newer) | [⬇ Download for Mac (Apple Silicon)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-macos-arm64.zip) |
-| **macOS** 13.3+, Intel | [⬇ Download for Mac (Intel)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-macos-x64.zip) |
-| **Android** 9+, 64-bit ARM | [⬇ Download for Android (APK)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-android-arm64.apk) |
+| **Windows** 10/11, x64 | [⬇ Download for Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-windows-x64.zip) |
+| **Linux**, x86-64 | [⬇ Download for Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-linux-x64.tar.gz) |
+| **macOS** 13.3+, Apple Silicon (M1 and newer) | [⬇ Download for Mac (Apple Silicon)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-macos-arm64.zip) |
+| **macOS** 13.3+, Intel | [⬇ Download for Mac (Intel)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-macos-x64.zip) |
+| **Android** 9+, 64-bit ARM | [⬇ Download for Android (APK)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-android-arm64.apk) |
 
 Which Mac: Apple menu → About This Mac — “Chip Apple M…” is Apple Silicon, “Processor … Intel” is Intel. Checksums:
-[SHA256SUMS.txt](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/SHA256SUMS.txt). All versions and what is new in each:
+[SHA256SUMS.txt](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/SHA256SUMS.txt). All versions and what is new in each:
 [Releases](https://github.com/Allasoneteam/Ttranslator/releases). The archives contain the program and the engine;
 the model (3.35 GB) is downloaded on the first start, after your confirmation. Installation: Windows — below,
 [Linux](#linux), [macOS](#macos), [Android](#android).
@@ -311,9 +321,9 @@ Third-party components:
 
 Простая инструкция по шагам — одной ссылкой, удобно переслать друзьям: [INSTALL.ru.md](INSTALL.ru.md).
 
-Скачать: [Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-windows-x64.zip) · [Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-linux-x64.tar.gz) ·
-[Mac — Apple Silicon](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-macos-arm64.zip) · [Mac — Intel](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-macos-x64.zip)
-· [Android (APK)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-android-arm64.apk)
+Скачать: [Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-windows-x64.zip) · [Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-linux-x64.tar.gz) ·
+[Mac — Apple Silicon](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-macos-arm64.zip) · [Mac — Intel](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-macos-x64.zip)
+· [Android (APK)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-android-arm64.apk)
 (все версии — [Releases](https://github.com/Allasoneteam/Ttranslator/releases)).
 
 1. Распакуйте архив `Ttranslator-<версия>-windows-x64.zip` (Windows) или `…-linux-x64.tar.gz` (Linux) в любую папку,
@@ -349,9 +359,9 @@ Play Защита может предупредить о неизвестном 
 <details>
 <summary>Deutsch</summary>
 
-Herunterladen: [Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-windows-x64.zip) · [Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-linux-x64.tar.gz) ·
-[Mac – Apple Silicon](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-macos-arm64.zip) · [Mac – Intel](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-macos-x64.zip)
-· [Android (APK)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-android-arm64.apk)
+Herunterladen: [Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-windows-x64.zip) · [Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-linux-x64.tar.gz) ·
+[Mac – Apple Silicon](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-macos-arm64.zip) · [Mac – Intel](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-macos-x64.zip)
+· [Android (APK)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-android-arm64.apk)
 (alle Versionen: [Releases](https://github.com/Allasoneteam/Ttranslator/releases)).
 
 1. Entpacken Sie das Archiv `Ttranslator-<Version>-windows-x64.zip` (Windows) oder `…-linux-x64.tar.gz` (Linux) in
@@ -389,9 +399,9 @@ behalten).
 <details>
 <summary>Español</summary>
 
-Descargar: [Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-windows-x64.zip) · [Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-linux-x64.tar.gz) ·
-[Mac — Apple Silicon](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-macos-arm64.zip) · [Mac — Intel](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-macos-x64.zip)
-· [Android (APK)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-android-arm64.apk)
+Descargar: [Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-windows-x64.zip) · [Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-linux-x64.tar.gz) ·
+[Mac — Apple Silicon](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-macos-arm64.zip) · [Mac — Intel](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-macos-x64.zip)
+· [Android (APK)](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-android-arm64.apk)
 (todas las versiones: [Releases](https://github.com/Allasoneteam/Ttranslator/releases)).
 
 1. Descomprima el archivo `Ttranslator-<versión>-windows-x64.zip` (Windows) o `…-linux-x64.tar.gz` (Linux) en una
@@ -428,9 +438,9 @@ aplicación).
 <details>
 <summary>中文</summary>
 
-下载：[Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-windows-x64.zip) · [Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-linux-x64.tar.gz) ·
-[Mac（Apple 芯片）](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-macos-arm64.zip) · [Mac（Intel）](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-macos-x64.zip)
-· [Android（APK）](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.5/Ttranslator-1.5-android-arm64.apk)
+下载：[Windows](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-windows-x64.zip) · [Linux](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-linux-x64.tar.gz) ·
+[Mac（Apple 芯片）](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-macos-arm64.zip) · [Mac（Intel）](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-macos-x64.zip)
+· [Android（APK）](https://github.com/Allasoneteam/Ttranslator/releases/download/v1.6/Ttranslator-1.6-android-arm64.apk)
 （所有版本：[Releases](https://github.com/Allasoneteam/Ttranslator/releases)）。
 
 1. 把压缩包 `Ttranslator-<版本>-windows-x64.zip`（Windows）或 `…-linux-x64.tar.gz`（Linux）解压到您有写入权限的文件夹
