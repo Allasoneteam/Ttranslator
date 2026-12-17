@@ -1,10 +1,6 @@
 # Ttranslator
 
-A free, open-source **offline translator** that runs a local language model on your own computer — no cloud, no
-account, no telemetry. It shows several translation variants in different styles, edits text in the same language,
-follows your own glossary, answers questions about a translation — also by voice, without pressing a button — takes
-dictation, interprets a conversation between two people, reads texts aloud and translates documents page by page —
-pictures and scans, PDFs, DjVu, Word and LibreOffice files.
+A free, open-source **offline translator and language assistant** for Windows, Linux, macOS and Android: a local language model runs right on your device - no cloud, no account, no telemetry. Among other things, it shows several translation variants in different styles, edits text in the same language, follows your own glossary, answers questions about a translation - also by voice, without pressing a button - takes dictation, interprets a conversation between two people, reads texts aloud and translates documents page by page - pictures and scans, PDFs, DjVu, Word and LibreOffice files.
 
 > **Version 1.6** for **Windows, Linux, macOS and Android** — [download](#download). The interface is in English,
 > Russian, German, Spanish and Chinese; the program has its full guide (Help) in each of them.
